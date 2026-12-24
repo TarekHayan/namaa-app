@@ -19,7 +19,6 @@ class MainFlutterWindow: NSWindow {
     #else
       let flutterViewController = FlutterViewController()
     #endif
-    let windowFrame = self.frame
 
     // The app draws up to the edge, below the three buttons of the Mac. This is not left to
     // `window_manager`: it would also make the window see-through, and the Mac would have to mix
@@ -29,7 +28,14 @@ class MainFlutterWindow: NSWindow {
     self.styleMask.insert(.fullSizeContentView)
 
     self.contentViewController = flutterViewController
-    self.setFrame(windowFrame, display: true)
+
+    // Opens as large as on Windows and Linux, or as large as the screen allows. The size in
+    // `MainMenu.xib` is below the smallest one the app accepts.
+    let opening = NSSize(width: 1280, height: 720)
+    let room = NSScreen.main?.visibleFrame.size ?? opening
+    self.setContentSize(
+      NSSize(width: min(opening.width, room.width), height: min(opening.height, room.height)))
+    self.center()
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 

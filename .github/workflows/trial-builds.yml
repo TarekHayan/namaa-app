@@ -1,4 +1,4 @@
-name: Trial builds (iPhone and Mac)
+name: Trial builds (iPhone, Mac and Linux)
 
 # The trial app for an iPhone and a Mac, built here because the owner has no
 # Mac. Apple signs neither: the owner signs the iPhone file on Windows with
@@ -7,6 +7,9 @@ name: Trial builds (iPhone and Mac)
 # Anyone can download what a public repository builds, and the font may not be
 # taken out of it, so both files are locked with BUILD_PASSWORD. To open one:
 #   openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in X.enc -out X
+#
+# The Linux app is only built and opened, to know that it works; no file of it
+# is kept.
 on:
   workflow_dispatch:
   push:
@@ -78,6 +81,17 @@ jobs:
           pgrep -x namaa
           # This Mac has an Intel chip, where the app must not draw with Impeller.
           grep "Using the Skia rendering backend" checks/log.txt
+          # The window opens at 1280x720, or as large as this screen allows.
+          cat > size.swift <<'SWIFT'
+          import AppKit
+          let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
+          let ours = list.first { $0[kCGWindowOwnerName as String] as? String == "namaa" && $0[kCGWindowLayer as String] as? Int == 0 }!
+          let bounds = CGRect(dictionaryRepresentation: ours[kCGWindowBounds as String] as! CFDictionary)!
+          let room = NSScreen.main!.visibleFrame.size
+          print("window \(bounds), room \(room)")
+          exit(bounds.width == min(1280, room.width) && bounds.height == min(720, room.height) ? 0 : 1)
+          SWIFT
+          swift size.swift | tee checks/size.txt
           ditto -c -k --sequesterRsrc --keepParent "$app" Namaa-Mac.zip
           openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-Mac.zip -out out/Namaa-Mac.zip.enc
 
@@ -91,6 +105,62 @@ jobs:
         if: always()
         with:
           name: checks
+          path: checks/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  linux:
+    name: Build and open the Linux app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install what Flutter needs, and a screen to draw on
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev xvfb x11-utils imagemagick
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: false
+
+      - name: Restore the fonts
+        env:
+          FONT_1: ${{ secrets.FONT_1 }}
+          FONT_2: ${{ secrets.FONT_2 }}
+          FONT_3: ${{ secrets.FONT_3 }}
+          FONT_4: ${{ secrets.FONT_4 }}
+          FONT_5: ${{ secrets.FONT_5 }}
+        run: bash tool/restore_fonts.sh
+
+      - name: Build
+        run: flutter build linux --release -t lib/dev/trial/trial_app.dart
+
+      - name: Check the app opens and draws with Skia
+        env:
+          DISPLAY: ":99"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          mkdir -p checks
+          Xvfb :99 -screen 0 1920x1080x24 +extension GLX &
+          sleep 2
+          build/linux/x64/release/bundle/namaa > checks/log.txt 2>&1 &
+          app=$!
+          sleep 10
+          import -window root checks/open.png || true
+          xwininfo -root -tree | tee checks/windows.txt
+          cat checks/log.txt
+          kill -0 "$app"
+          if grep "Impeller rendering backend" checks/log.txt; then exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks-linux
           path: checks/
           if-no-files-found: ignore
           retention-days: 7

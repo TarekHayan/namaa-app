@@ -164,8 +164,8 @@ class FrameSummary {
   /// have a fast screen and still hold the app back.
   final int? speed;
 
-  /// Impeller, and not Skia, draws the app. Macs with an Intel chip use Skia:
-  /// see `MainFlutterWindow.swift`.
+  /// Impeller, and not Skia, draws the app. Windows, Linux and Macs with an
+  /// Intel chip use Skia: see `docs/adr/0004-desktops-draw-with-skia.md`.
   static bool get newEngine => ImageFilter.isShaderFilterSupported;
 
   static String _ms(Duration time) =>
