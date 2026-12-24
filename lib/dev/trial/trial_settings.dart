@@ -277,8 +277,7 @@ class _SmoothnessState extends State<_Smoothness> {
   FrameSummary? _last;
 
   void _read() {
-    final rate = View.of(context).display.refreshRate;
-    setState(() => _last = TrialFrames.log.read(rate > 0 ? rate : 60));
+    setState(() => _last = TrialFrames.log.read(TrialFrames.log.rate ?? 60));
     TrialFrames.log.clear();
   }
 

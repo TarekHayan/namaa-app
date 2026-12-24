@@ -72,10 +72,12 @@ jobs:
           mkdir -p checks
           lipo -archs "$app/Contents/MacOS/namaa" | tee checks/archs.txt
           codesign --verify --deep --strict "$app"
-          open "$app"
+          "$app/Contents/MacOS/namaa" 2> checks/log.txt &
           sleep 8
           screencapture -x checks/open.png || true
           pgrep -x namaa
+          # This Mac has an Intel chip, where the app must not draw with Impeller.
+          grep "Using the Skia rendering backend" checks/log.txt
           ditto -c -k --sequesterRsrc --keepParent "$app" Namaa-Mac.zip
           openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-Mac.zip -out out/Namaa-Mac.zip.enc
 

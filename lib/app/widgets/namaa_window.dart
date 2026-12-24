@@ -44,7 +44,11 @@ abstract final class NamaaWindow {
     if (!_isDesktop) return;
     WidgetsFlutterBinding.ensureInitialized();
     await windowManager.ensureInitialized();
-    await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+    // On a Mac this would also make the whole window see-through, so
+    // `MainFlutterWindow.swift` hides the title bar there.
+    if (defaultTargetPlatform != TargetPlatform.macOS) {
+      await windowManager.setTitleBarStyle(TitleBarStyle.hidden);
+    }
     await windowManager.setMinimumSize(
       const Size(NamaaDesktop.windowMinWidth, NamaaDesktop.windowMinHeight),
     );

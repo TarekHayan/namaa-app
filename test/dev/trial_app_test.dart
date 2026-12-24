@@ -380,6 +380,45 @@ void main() {
     expect(log.read(120).frames, 0);
   });
 
+  test('the speed is that of the frames, not of the screen', () {
+    const quick = Duration(milliseconds: 2);
+    final log = FrameLog();
+    // Two scrolls at 60 frames a second, with a rest between them.
+    for (final from in [0, 5000000]) {
+      log.start(from);
+      for (var i = 1; i <= 10; i++) {
+        log.add(at: from + i * 16667, build: quick, raster: quick);
+      }
+      log.end(from + 200000);
+    }
+    expect(log.read(90).speed, 60);
+    expect((FrameLog()..start(0)).read(90).speed, isNull);
+  });
+
+  testWidgets('the screen is asked while the page scrolls', (tester) async {
+    final app = await _open(tester);
+    await app.go('settings');
+    await _settle(tester);
+    TrialFrames.log.clear();
+    tester.view.display.refreshRate = 90;
+    addTearDown(tester.view.display.resetRefreshRate);
+    await tester.drag(find.byType(NamaaPage), const Offset(0, -200));
+    await _settle(tester);
+    // The page rests, and the phone slows its screen down.
+    tester.view.display.refreshRate = 60;
+    expect(TrialFrames.log.rate, 90);
+    // A test has no frame times of its own.
+    const quick = Duration(milliseconds: 2);
+    TrialFrames.log
+      ..start(10)
+      ..add(at: 11, build: quick, raster: quick)
+      ..end(20);
+    _row(tester, 'قياس السكرول').onTap!();
+    await _settle(tester);
+    expect(_row(tester, 'قياس السكرول').description, contains('الشاشة 90'));
+    expect(TrialFrames.log.rate, isNull);
+  });
+
   testWidgets('the settings tell how the scroll went', (tester) async {
     TrialFrames.log
       ..clear()
@@ -397,7 +436,8 @@ void main() {
     await _settle(tester);
     expect(
       _row(tester, 'قياس السكرول').description,
-      'اتأخر 0 من 1. الرسم 3.0، والأبطأ 3.0 مللي. الشاشة 60',
+      'اتأخر 0 من 1. الرسم 3.0، والأبطأ 3.0 مللي. السرعة -، والشاشة 60، '
+      'والمحرك القديم',
     );
   });
 

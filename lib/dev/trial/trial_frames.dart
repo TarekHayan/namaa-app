@@ -43,6 +43,9 @@ class _TrialFramesState extends State<TrialFrames> {
 
   bool _onScroll(ScrollNotification note) {
     if (note is ScrollStartNotification) TrialFrames.log.start(Timeline.now);
+    if (note is ScrollUpdateNotification) {
+      TrialFrames.log.screen(View.of(context).display.refreshRate);
+    }
     if (note is ScrollEndNotification) TrialFrames.log.end(Timeline.now);
     return false;
   }
@@ -59,6 +62,15 @@ class FrameLog {
 
   /// Enough for half a minute at 120 frames a second.
   static const int _most = 3600;
+
+  /// The fastest that the screen was during the scrolls. A phone slows its
+  /// screen down when nothing moves, so asking later gives another number.
+  double? get rate => _rate;
+  double? _rate;
+
+  void screen(double rate) {
+    if (rate > (_rate ?? 0)) _rate = rate;
+  }
 
   void start(int now) {
     end(now);
@@ -81,6 +93,7 @@ class FrameLog {
   }
 
   void clear() {
+    _rate = null;
     _scrolls.clear();
     _frames.clear();
   }
@@ -96,6 +109,8 @@ class FrameLog {
           frame,
     ];
     final raster = [for (final f in frames) f.raster]..sort();
+    final gaps = [for (final scroll in _scrolls) ..._gaps(scroll, frames)]
+      ..sort();
     Duration at(double part) => raster.isEmpty
         ? Duration.zero
         : raster[((raster.length - 1) * part).round()];
@@ -105,7 +120,22 @@ class FrameLog {
       late: frames.where((f) => f.build > room || f.raster > room).length,
       usual: at(0.5),
       slow: at(0.99),
+      speed: gaps.isEmpty ? null : (1000000 / gaps[gaps.length ~/ 2]).round(),
     );
+  }
+
+  /// The time from each frame of [scroll] to the next.
+  static Iterable<int> _gaps(
+    (int, int?) scroll,
+    List<({int at, Duration build, Duration raster})> frames,
+  ) sync* {
+    int? last;
+    for (final frame in frames) {
+      if (frame.at < scroll.$1) continue;
+      if (scroll.$2 != null && frame.at > scroll.$2!) return;
+      if (last != null && frame.at > last) yield frame.at - last;
+      last = frame.at;
+    }
   }
 }
 
@@ -117,6 +147,7 @@ class FrameSummary {
     required this.late,
     required this.usual,
     required this.slow,
+    required this.speed,
   });
 
   final int rate;
@@ -128,6 +159,14 @@ class FrameSummary {
   /// The time to draw half of the frames, and all but one in a hundred.
   final Duration usual;
   final Duration slow;
+
+  /// The number of frames that the app really drew in a second. A phone can
+  /// have a fast screen and still hold the app back.
+  final int? speed;
+
+  /// Impeller, and not Skia, draws the app. Macs with an Intel chip use Skia:
+  /// see `MainFlutterWindow.swift`.
+  static bool get newEngine => ImageFilter.isShaderFilterSupported;
 
   static String _ms(Duration time) =>
       (time.inMicroseconds / 1000).toStringAsFixed(1);
@@ -141,8 +180,10 @@ class FrameSummary {
       : tr(
           context,
           'اتأخر $late من $frames. الرسم ${_ms(usual)}، والأبطأ '
-              '${_ms(slow)} مللي. الشاشة $rate',
+              '${_ms(slow)} مللي. السرعة ${speed ?? '-'}، والشاشة $rate، '
+              'والمحرك ${newEngine ? 'الجديد' : 'القديم'}',
           '$late of $frames late. Drawing ${_ms(usual)}, slowest '
-              '${_ms(slow)} ms. Screen $rate',
+              '${_ms(slow)} ms. Speed ${speed ?? '-'}, screen $rate, '
+              '${newEngine ? 'new' : 'old'} engine',
         );
 }
