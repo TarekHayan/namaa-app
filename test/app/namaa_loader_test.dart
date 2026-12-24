@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/namaa_localizations.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
 import 'package:namaa/app/widgets/namaa_loader.dart';

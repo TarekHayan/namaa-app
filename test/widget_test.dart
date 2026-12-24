@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/launch_screen.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
 import 'package:namaa/main.dart';

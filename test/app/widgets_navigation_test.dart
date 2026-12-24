@@ -367,22 +367,19 @@ void main() {
       expect(tester.widget<NamaaStrike>(find.byType(NamaaStrike)).done, isTrue);
     });
 
-    testWidgets('the small title shows after 28 of scrolling', (tester) async {
+    testWidgets('the mobile title leaves with the page', (tester) async {
       await pumpNamaa(tester, page(), platform: mobile, center: false);
-      double shown() => tester
-          .widget<Opacity>(
-            find
-                .ancestor(
-                  of: find.text('عنوان الصفحة').last,
-                  matching: find.byType(Opacity),
-                )
-                .first,
-          )
-          .opacity;
-      expect(shown(), 0);
+      final title = find.text('عنوان الصفحة');
+      final before = tester.getTopLeft(title).dy;
       await tester.dragFrom(const Offset(200, 500), const Offset(0, -200));
       await tester.pumpAndSettle();
-      expect(shown(), 1);
+      expect(tester.getTopLeft(title).dy, lessThan(before - 100));
+      // Nothing takes its place in the bar.
+      expect(title, findsOneWidget);
+      expect(
+        find.ancestor(of: title, matching: find.byType(NamaaGlass)),
+        findsNothing,
+      );
     });
   });
 

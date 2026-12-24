@@ -116,8 +116,8 @@ abstract final class NamaaMobile {
   /// How much a thing grows while its menu is open.
   static const double lifted = 1.02;
 
-  /// The title goes up to the bar after this much scrolling.
-  static const double titleLifts = 28;
+  /// The veil behind the clock shows after this much scrolling.
+  static const double veilFrom = 28;
 }
 
 /// Sizes of the desktop design.

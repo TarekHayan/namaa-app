@@ -39,7 +39,7 @@ class NamaaPageAction {
 }
 
 /// A page with its top bar. The bar floats, and turns to glass while the
-/// content passes below it.
+/// content passes below it. On mobile the title scrolls away with the page.
 class NamaaPage extends StatefulWidget {
   const NamaaPage({
     super.key,
@@ -157,7 +157,7 @@ class _NamaaPageState extends State<NamaaPage>
   bool _onScroll(ScrollNotification note) {
     if (note.depth != 0 || note.metrics.axis != Axis.vertical) return false;
     final from = NamaaDevice.isMobile(context)
-        ? NamaaMobile.titleLifts
+        ? NamaaMobile.veilFrom
         : NamaaDesktop.titleLifts;
     final lifted = note.metrics.pixels > from;
     // Every move of the finger comes here, and starting again holds it back.
@@ -316,13 +316,7 @@ class _NamaaPageState extends State<NamaaPage>
                 width: NamaaMobile.round,
                 child: widget.onBack == null ? null : _backButton(),
               ),
-              Expanded(
-                child: Center(
-                  child: ExcludeSemantics(
-                    child: IgnorePointer(child: _pill(context)),
-                  ),
-                ),
-              ),
+              const Spacer(),
               SizedBox(
                 width: NamaaMobile.round,
                 child: menu.isNotEmpty
@@ -337,38 +331,6 @@ class _NamaaPageState extends State<NamaaPage>
       ],
     );
   }
-
-  Widget _pill(BuildContext context) => AnimatedBuilder(
-    animation: _glass,
-    builder: (context, child) => Transform.translate(
-      offset: Offset(0, NamaaSpace.s2 * (1 - _glass.value)),
-      child: child,
-    ),
-    child: NamaaGlass(
-      kind: NamaaGlassKind.bar,
-      shared: true,
-      radius: NamaaRadius.md,
-      reveal: _glass,
-      child: Container(
-        height: NamaaMobile.round,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Center(
-          widthFactor: 1,
-          child: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.25,
-            child: Text(
-              widget.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: NamaaText.label.copyWith(
-                color: NamaaColors.of(context).text,
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 
   Widget _desktop(BuildContext context) {
     final menu = _menu(mobile: false);
