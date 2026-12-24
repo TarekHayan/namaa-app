@@ -1,0 +1,553 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:namaa/app/theme/namaa_colors.dart';
+import 'package:namaa/app/theme/namaa_dimens.dart';
+import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_text.dart';
+import 'package:namaa/app/widgets/namaa_action_icon.dart';
+import 'package:namaa/app/widgets/namaa_button.dart';
+import 'package:namaa/app/widgets/namaa_command_menu.dart';
+import 'package:namaa/app/widgets/namaa_icon.dart';
+import 'package:namaa/app/widgets/namaa_place.dart';
+import 'package:namaa/app/widgets/namaa_pressable.dart';
+import 'package:namaa/app/widgets/namaa_shortcut.dart';
+import 'package:namaa/app/widgets/namaa_surface.dart';
+import 'package:namaa/app/widgets/namaa_tag.dart';
+import 'package:namaa/app/widgets/namaa_tip.dart';
+import 'package:namaa/app/widgets/namaa_window.dart';
+import 'package:namaa/l10n/namaa_strings.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
+
+/// Moves between places in the desktop design. It folds to icons by itself in
+/// a narrow window, and the user can open it again.
+class NamaaSidebar extends StatefulWidget {
+  const NamaaSidebar({
+    super.key,
+    required this.groups,
+    this.last,
+    required this.current,
+    required this.onPlace,
+    required this.adds,
+  });
+
+  final List<NamaaPlaceGroup> groups;
+
+  /// Alone at the bottom, such as the settings.
+  final NamaaPlace? last;
+  final Object current;
+  final ValueChanged<Object> onPlace;
+  final List<NamaaAddAction> adds;
+
+  static const foldShortcut = NamaaShortcut(LogicalKeyboardKey.keyB);
+
+  @override
+  State<NamaaSidebar> createState() => _NamaaSidebarState();
+}
+
+class _NamaaSidebarState extends State<NamaaSidebar> {
+  final Map<Object, FocusNode> _nodes = {};
+  bool? _narrow;
+  bool _folded = false;
+
+  List<NamaaPlace> get _places => [
+    for (final group in widget.groups) ...group.places,
+    ?widget.last,
+  ];
+
+  FocusNode _node(Object id) => _nodes[id] ??= FocusNode();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final narrow =
+        MediaQuery.sizeOf(context).width < NamaaDesktop.sidebarFoldsBelow;
+    if (narrow != _narrow) {
+      _narrow = narrow;
+      _folded = narrow;
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final node in _nodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  void _toggle() => setState(() => _folded = !_folded);
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final places = _places;
+    final at = places.indexWhere((p) => _nodes[p.id]?.hasFocus ?? false);
+    if (at < 0) return KeyEventResult.ignored;
+    final to = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowDown => at + 1,
+      LogicalKeyboardKey.arrowUp => at - 1,
+      LogicalKeyboardKey.home => 0,
+      LogicalKeyboardKey.end => places.length - 1,
+      _ => null,
+    };
+    if (to == null) return KeyEventResult.ignored;
+    _node(places[to % places.length].id).requestFocus();
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final last = widget.last;
+    return NamaaShortcutListener(
+      shortcut: NamaaSidebar.foldShortcut,
+      onInvoke: _toggle,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: _onKey,
+        child: Padding(
+          padding: const EdgeInsets.all(NamaaSpace.s2),
+          child: AnimatedContainer(
+            duration: NamaaMotion.of(context, NamaaMotion.baseEnter),
+            curve: NamaaMotion.easeEnter,
+            width: _folded ? NamaaDesktop.sidebarFolded : NamaaDesktop.sidebar,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: NamaaSpace.s2,
+              children: [
+                _Head(folded: _folded, onToggle: _toggle),
+                if (widget.adds.isNotEmpty)
+                  _AddButton(folded: _folded, adds: widget.adds),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: _Piece(
+                      child: SingleChildScrollView(
+                        primary: false,
+                        padding: const EdgeInsets.all(NamaaSpace.s2),
+                        child: _placeList(context),
+                      ),
+                    ),
+                  ),
+                ),
+                if (last != null)
+                  _Piece(
+                    child: Padding(
+                      padding: const EdgeInsets.all(NamaaSpace.s2),
+                      child: _item(last, ownMarker: true),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _item(NamaaPlace place, {bool ownMarker = false}) => _SideItem(
+    key: ValueKey(place.id),
+    place: place,
+    active: place.id == widget.current,
+    folded: _folded,
+    ownMarker: ownMarker,
+    focusNode: _node(place.id),
+    onTap: () => widget.onPlace(place.id),
+  );
+
+  /// The heights are known, so the black marker can slide between the places.
+  Widget _placeList(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final row = math.max(
+      NamaaDesktop.sidebarRow,
+      scaler.scale(NamaaText.small.fontSize!) * NamaaText.small.height! +
+          NamaaSpace.s2 * 2,
+    );
+    final title =
+        scaler.scale(NamaaText.caption.fontSize!) * NamaaText.caption.height! +
+        NamaaSpace.s1 * 2;
+    final children = <Widget>[];
+    double? marker;
+    var y = 0.0;
+    for (final (g, group) in widget.groups.indexed) {
+      if (g > 0 || group.title != null) {
+        final gap = g > 0 ? NamaaSpace.s3 : 0.0;
+        children.add(
+          Padding(
+            padding: EdgeInsets.only(top: gap),
+            child: _GroupTitle(group.title, height: title, folded: _folded),
+          ),
+        );
+        y += gap + title;
+      }
+      for (final (i, place) in group.places.indexed) {
+        if (i > 0) {
+          children.add(const SizedBox(height: 2));
+          y += 2;
+        }
+        if (place.id == widget.current) marker = y;
+        children.add(SizedBox(height: row, child: _item(place)));
+        y += row;
+      }
+    }
+    return Stack(
+      children: [
+        AnimatedPositioned(
+          duration: NamaaMotion.of(context, NamaaMotion.baseEnter),
+          curve: NamaaMotion.easeEnter,
+          top: marker ?? 0,
+          left: 0,
+          right: 0,
+          height: row,
+          child: AnimatedOpacity(
+            opacity: marker == null ? 0 : 1,
+            duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: NamaaColors.of(context).text,
+                borderRadius: BorderRadius.circular(NamaaRadius.row),
+              ),
+            ),
+          ),
+        ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ],
+    );
+  }
+}
+
+class _Piece extends StatelessWidget {
+  const _Piece({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: NamaaColors.of(context).fill,
+      borderRadius: BorderRadius.circular(NamaaRadius.md),
+    ),
+    child: child,
+  );
+}
+
+/// The name of the app and the button that folds the sidebar. It moves the
+/// window too.
+class _Head extends StatelessWidget {
+  const _Head({required this.folded, required this.onToggle});
+
+  final bool folded;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = NamaaStrings.of(context);
+    final duration = NamaaMotion.of(context, NamaaMotion.baseEnter);
+    // The three buttons of a Mac take the place of the name.
+    final mac = NamaaWindow.isMac(context);
+    final above = folded && NamaaWindow.macButtonsAtStart(context);
+    return SizedBox(
+      height: NamaaDesktop.round + NamaaSpace.s2 + (above ? 28 : 0),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: NamaaWindowDragArea()),
+          if (!mac)
+            PositionedDirectional(
+              start: 12,
+              top: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: folded ? 0 : 1,
+                  duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
+                  child: Center(
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.5,
+                      child: Text(
+                        strings.appName,
+                        style: NamaaText.label.copyWith(
+                          color: NamaaColors.of(context).text,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          AnimatedAlign(
+            duration: duration,
+            curve: NamaaMotion.easeEnter,
+            alignment: above
+                ? Alignment.bottomCenter
+                : folded
+                ? Alignment.center
+                : AlignmentDirectional.centerEnd,
+            child: NamaaIconButton(
+              icon: const NamaaIcon(
+                PhosphorIconsLight.sidebarSimple,
+                directional: true,
+              ),
+              label: folded ? strings.openSidebar : strings.foldSidebar,
+              kind: NamaaButtonKind.text,
+              shortcut: NamaaSidebar.foldShortcut,
+              runsShortcut: false,
+              tipBeside: true,
+              onPressed: onToggle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.folded, required this.adds});
+
+  final bool folded;
+  final List<NamaaAddAction> adds;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = NamaaColors.of(context);
+    final label = NamaaStrings.of(context).add;
+    return Builder(
+      builder: (context) => NamaaPressable(
+        label: label,
+        onTap: () => adds.length == 1
+            ? adds.single.onAdd()
+            : openNamaaMenu(context, [
+                for (final add in adds)
+                  NamaaCommand(
+                    label: add.label,
+                    icon: add.icon,
+                    motion: add.motion,
+                    onRun: add.onAdd,
+                  ),
+              ], keyboard: NamaaKeyboardMode.active.value),
+        builder: (context, state) => NamaaTip(
+          text: label,
+          beside: true,
+          visible: folded && (state.hovered || state.ringed),
+          child: NamaaSurface(
+            color: state.pick(
+              normal: colors.fill,
+              hover: colors.softHover,
+              press: colors.softPress,
+            ),
+            child: _SideLine(
+              icon: NamaaActionIcon(
+                NamaaActionIcons.plus,
+                size: NamaaIconSize.sm,
+                color: colors.text,
+              ),
+              side: 22,
+              label: label,
+              folded: folded,
+              style: NamaaText.labelSmall.copyWith(color: colors.text),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An icon and its name. The icon stays in its place while the name goes.
+class _SideLine extends StatelessWidget {
+  const _SideLine({
+    required this.icon,
+    required this.side,
+    this.width = NamaaDesktop.sidebar,
+    required this.label,
+    required this.folded,
+    required this.style,
+    this.end,
+  });
+
+  final Widget icon;
+  final double side;
+
+  /// The whole width when the sidebar is open. The words keep it while the
+  /// sidebar folds, so they never wrap or move.
+  final double width;
+  final String label;
+  final bool folded;
+  final TextStyle style;
+  final Widget? end;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: NamaaDesktop.sidebarRow),
+    child: Row(
+      children: [
+        SizedBox(width: side),
+        icon,
+        Expanded(
+          child: ClipRect(
+            child: OverflowBox(
+              fit: OverflowBoxFit.deferToChild,
+              alignment: AlignmentDirectional.centerStart,
+              minWidth: width - side - NamaaIconSize.sm,
+              maxWidth: width - side - NamaaIconSize.sm,
+              child: AnimatedOpacity(
+                opacity: folded ? 0 : 1,
+                duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.only(start: 12, end: side),
+                  child: Row(
+                    spacing: NamaaSpace.s2,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.fade,
+                          style: style,
+                        ),
+                      ),
+                      ?end,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _SideItem extends StatelessWidget {
+  const _SideItem({
+    super.key,
+    required this.place,
+    required this.active,
+    required this.folded,
+    required this.ownMarker,
+    required this.focusNode,
+    required this.onTap,
+  });
+
+  final NamaaPlace place;
+  final bool active;
+  final bool folded;
+
+  /// Draws the black surface itself, because no marker slides behind it.
+  final bool ownMarker;
+  final FocusNode focusNode;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = NamaaColors.of(context);
+    final color = active ? colors.bg : colors.text;
+    return NamaaPressable(
+      onTap: onTap,
+      selected: active,
+      label: place.label,
+      focusNode: focusNode,
+      scale: 1,
+      radius: NamaaRadius.row,
+      ringGap: active ? -NamaaLine.focus * 2 : -NamaaLine.focus,
+      ringColor: active ? colors.bg : colors.text,
+      builder: (context, state) => NamaaTip(
+        text: place.label,
+        beside: true,
+        visible: folded && (state.hovered || state.ringed),
+        child: NamaaSurface(
+          color: active
+              ? colors.text.withValues(alpha: ownMarker ? 1 : 0)
+              : state.pick(
+                  normal: colors.softHover.withValues(alpha: 0),
+                  hover: colors.softHover,
+                  press: colors.softPress,
+                ),
+          corners: BorderRadius.circular(NamaaRadius.row),
+          child: _SideLine(
+            icon: NamaaBadge(
+              // The number would cover an icon this small.
+              dot: true,
+              count: folded ? place.badge : 0,
+              behind: active ? colors.text : colors.fill,
+              child: NamaaPlaceIcon(
+                place,
+                active: active,
+                size: NamaaIconSize.sm,
+                color: color,
+              ),
+            ),
+            side: 14,
+            width: NamaaDesktop.sidebar - NamaaSpace.s2 * 2,
+            label: place.label,
+            folded: folded,
+            style: NamaaText.small.copyWith(color: color),
+            end: place.badge == 0
+                ? null
+                : NamaaCount(place.badge, inverse: active),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GroupTitle extends StatelessWidget {
+  const _GroupTitle(this.text, {required this.height, required this.folded});
+
+  final String? text;
+  final double height;
+  final bool folded;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = NamaaColors.of(context);
+    final duration = NamaaMotion.of(context, NamaaMotion.fastEnter);
+    final asLine = folded || text == null;
+    return SizedBox(
+      height: height,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Stack(
+          alignment: AlignmentDirectional.centerStart,
+          children: [
+            AnimatedOpacity(
+              opacity: asLine ? 1 : 0,
+              duration: duration,
+              child: ColoredBox(
+                color: colors.line,
+                child: const SizedBox(
+                  height: NamaaLine.border,
+                  width: double.infinity,
+                ),
+              ),
+            ),
+            if (text != null)
+              AnimatedOpacity(
+                opacity: folded ? 0 : 1,
+                duration: duration,
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    text!,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.clip,
+                    style: NamaaText.caption.copyWith(color: colors.text2),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

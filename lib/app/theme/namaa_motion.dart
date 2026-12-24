@@ -1,0 +1,63 @@
+import 'package:flutter/widgets.dart';
+
+abstract final class NamaaMotion {
+  /// Press and color change.
+  static const Duration fastEnter = Duration(milliseconds: 180);
+  static const Duration fastExit = Duration(milliseconds: 180);
+
+  /// An element moving to its place.
+  static const Duration baseEnter = Duration(milliseconds: 360);
+  static const Duration baseExit = Duration(milliseconds: 180);
+
+  /// A card or window appearing, a progress bar filling, the theme spreading.
+  static const Duration calmEnter = Duration(milliseconds: 640);
+  static const Duration calmExit = Duration(milliseconds: 360);
+
+  /// The mobile dock growing into the add panel.
+  static const Duration morphEnter = Duration(milliseconds: 480);
+  static const Duration morphExit = Duration(milliseconds: 360);
+
+  static const Curve easeEnter = Cubic(0.16, 1, 0.3, 1);
+  static const Curve easeExit = Cubic(0.7, 0, 0.84, 0);
+
+  /// The dock growing only.
+  static const Curve easeMorph = Cubic(0.4, 0, 0.1, 1);
+
+  /// The theme change only.
+  static const Curve easeSpread = Cubic(0.45, 0, 0.2, 1);
+
+  /// [duration], or zero when the user asked to reduce motion.
+  static Duration of(BuildContext context, Duration duration) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
+}
+
+/// Waiting times, not motion: reduce motion does not change them.
+abstract final class NamaaTiming {
+  static const Duration longPress = Duration(milliseconds: 500);
+  static const Duration toast = Duration(seconds: 4);
+
+  /// Errors, and anything the user can still undo.
+  static const Duration toastLong = Duration(seconds: 6);
+
+  /// How long a button shows that its action is done.
+  static const Duration done = Duration(milliseconds: 1600);
+
+  /// The same inside a dialog, before it closes.
+  static const Duration dialogDone = Duration(milliseconds: 700);
+
+  /// A single choice closes after its icon has moved.
+  static const Duration choiceClose = Duration(milliseconds: 560);
+
+  /// A desktop choice shows its icon first, then the check mark.
+  static const Duration choiceCheck = Duration(milliseconds: 720);
+
+  /// The pencil of a row moves, then what it opens comes.
+  static const Duration actionOpen = Duration(milliseconds: 300);
+
+  /// The moment the lid of the trash shuts.
+  static const Duration trashShut = Duration(milliseconds: 820);
+
+  /// A command shows what its icon means, then the menu closes.
+  static const Duration commandClose = Duration(milliseconds: 240);
+  static const Duration hapticGap = Duration(milliseconds: 40);
+}

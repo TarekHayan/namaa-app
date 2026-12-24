@@ -1,0 +1,728 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:namaa/app/theme/namaa_colors.dart';
+import 'package:namaa/app/theme/namaa_device.dart';
+import 'package:namaa/app/theme/namaa_dimens.dart';
+import 'package:namaa/app/theme/namaa_glass_tokens.dart';
+import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_text.dart';
+import 'package:namaa/app/widgets/namaa_command_menu.dart';
+import 'package:namaa/app/widgets/namaa_field.dart';
+import 'package:namaa/app/widgets/namaa_glass.dart';
+import 'package:namaa/app/widgets/namaa_icon.dart';
+import 'package:namaa/app/widgets/namaa_nudge.dart';
+import 'package:namaa/app/widgets/namaa_pressable.dart';
+import 'package:namaa/app/widgets/namaa_sheet.dart';
+import 'package:namaa/app/widgets/namaa_shell.dart';
+import 'package:namaa/app/widgets/namaa_strike.dart';
+import 'package:namaa/app/widgets/namaa_surface.dart';
+import 'package:namaa/app/widgets/namaa_tip.dart';
+import 'package:namaa/app/widgets/namaa_window.dart';
+import 'package:namaa/l10n/namaa_strings.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
+
+/// A button at the end of the top bar.
+@immutable
+class NamaaPageAction {
+  const NamaaPageAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+}
+
+/// A page with its top bar. The bar floats, and turns to glass while the
+/// content passes below it.
+class NamaaPage extends StatefulWidget {
+  const NamaaPage({
+    super.key,
+    required this.title,
+    this.done,
+    this.onBack,
+    this.actions = const [],
+    this.commands = const [],
+    this.search,
+    this.reading = false,
+    this.bar,
+    this.aside,
+    required this.child,
+  });
+
+  final String title;
+
+  /// For a page about something that can be finished: a line crosses its
+  /// title on mobile when it is done.
+  final bool? done;
+
+  /// Adds the back button.
+  final VoidCallback? onBack;
+
+  /// Buttons on desktop. Mobile has room for one: more than one, or one with
+  /// [commands], go into the menu of the three dots.
+  final List<NamaaPageAction> actions;
+
+  /// Go into the menu of the three dots.
+  final List<NamaaCommand> commands;
+
+  /// A search field: in the bar on desktop, below the title on mobile.
+  final Widget? search;
+
+  /// Narrower on desktop, for text.
+  final bool reading;
+
+  /// Floats at the bottom on mobile in place of the dock, for the button that
+  /// saves. The shell hides the dock with `hidesDock`.
+  final Widget? bar;
+
+  /// Stays beside [child] on desktop while it scrolls, and goes above it in a
+  /// narrow window.
+  final Widget? aside;
+  final Widget child;
+
+  @override
+  State<NamaaPage> createState() => _NamaaPageState();
+}
+
+class _NamaaPageState extends State<NamaaPage>
+    with SingleTickerProviderStateMixin {
+  final ScrollController _scroll = ScrollController();
+  late final AnimationController _lift = AnimationController(
+    vsync: this,
+    duration: NamaaMotion.fastEnter,
+  );
+  late final CurvedAnimation _glass = CurvedAnimation(
+    parent: _lift,
+    curve: NamaaMotion.easeEnter,
+    reverseCurve: NamaaMotion.easeEnter,
+  );
+  final GlobalKey _aside = GlobalKey();
+  Listenable? _again;
+  int _backs = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _lift.duration = NamaaMotion.of(context, NamaaMotion.fastEnter);
+    final again = NamaaShell.samePlaceOf(context);
+    if (again != _again) {
+      _again?.removeListener(_toTop);
+      _again = again?..addListener(_toTop);
+    }
+  }
+
+  @override
+  void didUpdateWidget(NamaaPage old) {
+    super.didUpdateWidget(old);
+    // In a narrow window the new part opens above what is on the screen.
+    if (old.aside == null &&
+        widget.aside != null &&
+        !NamaaDevice.isMobile(context) &&
+        MediaQuery.sizeOf(context).width < NamaaDesktop.asideFrom) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _toTop();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _again?.removeListener(_toTop);
+    _glass.dispose();
+    _lift.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _toTop() {
+    if (!_scroll.hasClients) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scroll.jumpTo(0);
+    } else {
+      _scroll.animateTo(
+        0,
+        duration: NamaaMotion.baseEnter,
+        curve: NamaaMotion.easeEnter,
+      );
+    }
+  }
+
+  bool _onScroll(ScrollNotification note) {
+    if (note.depth != 0 || note.metrics.axis != Axis.vertical) return false;
+    final from = NamaaDevice.isMobile(context)
+        ? NamaaMobile.titleLifts
+        : NamaaDesktop.titleLifts;
+    note.metrics.pixels > from ? _lift.forward() : _lift.reverse();
+    return false;
+  }
+
+  void _back() {
+    setState(() => _backs++);
+    widget.onBack!();
+  }
+
+  /// Everything behind the three dots.
+  List<NamaaCommand> _menu({required bool mobile}) => [
+    if (mobile && widget.actions.length + widget.commands.length > 1)
+      for (final action in widget.actions)
+        NamaaCommand(
+          label: action.label,
+          icon: action.icon,
+          onRun: action.onPressed,
+        ),
+    ...widget.commands,
+  ];
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: NamaaColors.of(context).bg,
+    child: NotificationListener<ScrollNotification>(
+      onNotification: _onScroll,
+      child: NamaaDevice.isMobile(context)
+          ? _mobile(context)
+          : _desktop(context),
+    ),
+  );
+
+  Widget _backButton() => _BarButton(
+    icon: NamaaNudgeArrow(play: _backs, back: true),
+    label: NamaaStrings.of(context).back,
+    glass: _glass,
+    onTap: _back,
+  );
+
+  Widget _dots(List<NamaaCommand> menu) => Builder(
+    builder: (context) => _BarButton(
+      icon: const NamaaIcon(PhosphorIconsLight.dotsThree),
+      label: NamaaStrings.of(context).moreActions,
+      glass: _glass,
+      onTap: () => openNamaaMenu(
+        context,
+        menu,
+        keyboard: NamaaKeyboardMode.active.value,
+      ),
+    ),
+  );
+
+  Widget _action(NamaaPageAction action) => _BarButton(
+    icon: NamaaIcon(action.icon),
+    label: action.label,
+    glass: _glass,
+    onTap: action.onPressed,
+  );
+
+  Widget _mobile(BuildContext context) {
+    final colors = NamaaColors.of(context);
+    final top = MediaQuery.viewPaddingOf(context).top;
+    final menu = _menu(mobile: true);
+    final bottom = namaaSystemBar(context) > 0
+        ? NamaaMobile.dockBottomButtons
+        : NamaaMobile.dockBottom;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: SingleChildScrollView(
+            controller: _scroll,
+            padding: EdgeInsets.fromLTRB(
+              NamaaSpace.s3,
+              top + NamaaMobile.topBar + NamaaSpace.s2,
+              NamaaSpace.s3,
+              NamaaMobile.pageEnd,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.6,
+                    child: widget.done == null
+                        ? Text(
+                            widget.title,
+                            style: NamaaText.title1.copyWith(
+                              color: colors.text,
+                            ),
+                          )
+                        : NamaaStrike(
+                            widget.title,
+                            done: widget.done!,
+                            style: NamaaText.title1.copyWith(
+                              color: colors.text,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: NamaaSpace.s3),
+                if (widget.search != null) ...[
+                  widget.search!,
+                  const SizedBox(height: NamaaSpace.s3),
+                ],
+                NamaaBottomCover(
+                  height: bottom + NamaaMobile.dock,
+                  child: widget.child,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (widget.bar != null)
+          Positioned(
+            left: NamaaSpace.s3,
+            right: NamaaSpace.s3,
+            bottom: bottom,
+            child: _Entering(
+              from: const Offset(0, 20),
+              builder: (context, shown) => NamaaGlass(
+                kind: NamaaGlassKind.bar,
+                radius: NamaaRadius.md + NamaaSpace.s2,
+                reveal: shown,
+                child: Padding(
+                  padding: const EdgeInsets.all(NamaaSpace.s2),
+                  child: widget.bar,
+                ),
+              ),
+            ),
+          ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top + NamaaSpace.s2,
+          child: _ClockVeil(show: _glass, height: top + NamaaSpace.s2),
+        ),
+        Positioned(
+          top: top,
+          left: NamaaSpace.s3,
+          right: NamaaSpace.s3,
+          height: NamaaMobile.topBar,
+          child: Row(
+            spacing: NamaaSpace.s2,
+            children: [
+              SizedBox(
+                width: NamaaMobile.round,
+                child: widget.onBack == null ? null : _backButton(),
+              ),
+              Expanded(
+                child: Center(
+                  child: ExcludeSemantics(
+                    child: IgnorePointer(child: _pill(context)),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: NamaaMobile.round,
+                child: menu.isNotEmpty
+                    ? _dots(menu)
+                    : widget.actions.isNotEmpty
+                    ? _action(widget.actions.first)
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pill(BuildContext context) => AnimatedBuilder(
+    animation: _glass,
+    builder: (context, child) => Transform.translate(
+      offset: Offset(0, NamaaSpace.s2 * (1 - _glass.value)),
+      child: child,
+    ),
+    child: NamaaGlass(
+      kind: NamaaGlassKind.bar,
+      radius: NamaaRadius.md,
+      reveal: _glass,
+      child: Container(
+        height: NamaaMobile.round,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Center(
+          widthFactor: 1,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.25,
+            child: Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: NamaaText.label.copyWith(
+                color: NamaaColors.of(context).text,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _desktop(BuildContext context) {
+    final menu = _menu(mobile: false);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final window = MediaQuery.sizeOf(context).width;
+        final side = window < NamaaDesktop.narrowBelow
+            ? NamaaSpace.s3
+            : NamaaDesktop.pageSide;
+        final aside = widget.aside;
+        final beside = aside != null && window >= NamaaDesktop.asideFrom;
+        final most =
+            (widget.reading && !beside
+                ? NamaaDesktop.textMax
+                : NamaaDesktop.contentMax) +
+            side * 2;
+        final card = aside == null
+            ? null
+            : KeyedSubtree(
+                key: _aside,
+                child: _Entering(
+                  from: Offset(
+                    Directionality.of(context) == TextDirection.rtl ? -20 : 20,
+                    0,
+                  ),
+                  builder: (context, shown) =>
+                      FadeTransition(opacity: shown, child: aside),
+                ),
+              );
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: Scrollbar(
+                controller: _scroll,
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: most),
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          side,
+                          NamaaDesktop.topBar + NamaaSpace.s2,
+                          side,
+                          NamaaSpace.s5,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (!beside && card != null)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  bottom: NamaaSpace.s4,
+                                ),
+                                child: card,
+                              ),
+                            Padding(
+                              padding: EdgeInsetsDirectional.only(
+                                end: beside
+                                    ? NamaaDesktop.aside + NamaaSpace.s4
+                                    : 0,
+                              ),
+                              child: widget.child,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (beside)
+              PositionedDirectional(
+                top: NamaaDesktop.topBar + NamaaSpace.s2,
+                bottom: 0,
+                end: math.max(0, (box.maxWidth - most) / 2) + side,
+                width: NamaaDesktop.aside,
+                child: SingleChildScrollView(
+                  primary: false,
+                  padding: const EdgeInsets.only(bottom: NamaaSpace.s5),
+                  child: card,
+                ),
+              ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: NamaaDesktop.topBar,
+              child: Stack(
+                children: [
+                  const Positioned.fill(child: NamaaWindowDragArea()),
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: NamaaSpace.s4,
+                      end: NamaaWindow.macButtonsAtEnd(context)
+                          ? NamaaDesktop.macButtons
+                          : 12,
+                    ),
+                    child: Row(
+                      spacing: NamaaSpace.s2,
+                      children: [
+                        if (widget.onBack != null) _backButton(),
+                        Expanded(
+                          child: IgnorePointer(
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: _DesktopTitle(widget.title, glass: _glass),
+                            ),
+                          ),
+                        ),
+                        if (widget.search != null)
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: math.min(
+                                NamaaDesktop.searchMax,
+                                box.maxWidth / 3,
+                              ),
+                            ),
+                            child: widget.search,
+                          ),
+                        for (final action in widget.actions) _action(action),
+                        if (menu.isNotEmpty) _dots(menu),
+                        if (NamaaWindowButtons.shows(context))
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              start: NamaaSpace.s2,
+                            ),
+                            child: NamaaGlass(
+                              kind: NamaaGlassKind.bar,
+                              radius: NamaaRadius.md,
+                              reveal: _glass,
+                              keepsContent: true,
+                              child: const Padding(
+                                padding: EdgeInsets.all(2),
+                                child: NamaaWindowButtons(),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Moves [builder] into its place once.
+class _Entering extends StatefulWidget {
+  const _Entering({required this.from, required this.builder});
+
+  final Offset from;
+  final Widget Function(BuildContext context, Animation<double> shown) builder;
+
+  @override
+  State<_Entering> createState() => _EnteringState();
+}
+
+class _EnteringState extends State<_Entering>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _in = AnimationController(
+    vsync: this,
+    duration: NamaaMotion.baseEnter,
+  );
+  late final CurvedAnimation _shown = CurvedAnimation(
+    parent: _in,
+    curve: NamaaMotion.easeEnter,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _in.value = 1;
+    } else if (_in.isDismissed) {
+      _in.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _shown.dispose();
+    _in.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _shown,
+    builder: (context, child) => Transform.translate(
+      offset: widget.from * (1 - _shown.value),
+      child: child,
+    ),
+    child: widget.builder(context, _shown),
+  );
+}
+
+class _DesktopTitle extends StatelessWidget {
+  const _DesktopTitle(this.text, {required this.glass});
+
+  final String text;
+  final Animation<double> glass;
+
+  @override
+  Widget build(BuildContext context) => NamaaGlass(
+    kind: NamaaGlassKind.bar,
+    radius: NamaaRadius.md,
+    reveal: glass,
+    keepsContent: true,
+    child: Container(
+      height: NamaaDesktop.field,
+      padding: const EdgeInsets.symmetric(horizontal: NamaaSpace.s3),
+      child: Center(
+        widthFactor: 1,
+        child: Semantics(
+          header: true,
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: NamaaText.title3.copyWith(
+                color: NamaaColors.of(context).text,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Always glass on mobile. On desktop only while the content passes below.
+class _BarButton extends StatelessWidget {
+  const _BarButton({
+    required this.icon,
+    required this.label,
+    required this.glass,
+    required this.onTap,
+  });
+
+  final Widget icon;
+  final String label;
+  final Animation<double> glass;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final mobile = NamaaDevice.isMobile(context);
+    final colors = NamaaColors.of(context);
+    final size = mobile ? NamaaMobile.round : NamaaDesktop.round;
+    return NamaaPressable(
+      enabled: onTap != null,
+      onTap: onTap,
+      label: label,
+      builder: (context, state) => NamaaTip(
+        text: label,
+        visible: !mobile && (state.hovered || state.ringed),
+        child: NamaaGlass(
+          kind: NamaaGlassKind.bar,
+          radius: size / 2,
+          reveal: mobile ? kAlwaysCompleteAnimation : glass,
+          keepsContent: true,
+          child: NamaaSurface(
+            color: state.pick(
+              normal: colors.fill.withValues(alpha: 0),
+              hover: colors.fill,
+              press: mobile ? colors.softPress : colors.softHover,
+              disabled: colors.fill.withValues(alpha: 0),
+            ),
+            child: SizedBox.square(
+              dimension: size,
+              child: IconTheme.merge(
+                data: IconThemeData(
+                  size: mobile ? NamaaIconSize.md : NamaaIconSize.sm,
+                  color: state.enabled ? colors.text : colors.text3,
+                ),
+                child: Center(child: icon),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps the clock of the phone readable while the page scrolls below it.
+class _ClockVeil extends StatelessWidget {
+  const _ClockVeil({required this.show, required this.height});
+
+  final Animation<double> show;
+  final double height;
+
+  static const double _blur = 10;
+
+  /// The part from the top that does not fade.
+  static const double _full = 0.6;
+
+  /// A blur cannot fade by itself, so it weakens in thin strips.
+  static const int _strips = 8;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = NamaaColors.of(context).bg;
+    final fading = height * (1 - _full) / _strips;
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: show,
+        builder: (context, _) {
+          final t = show.value.clamp(0.0, 1.0);
+          if (t == 0) return const SizedBox.shrink();
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              _strip(top: 0, height: height * _full, sigma: _blur * t),
+              for (var i = 0; i < _strips; i++)
+                _strip(
+                  top: height * _full + fading * i,
+                  height: fading,
+                  sigma: _blur * t * (1 - (i + 1) / (_strips + 1)),
+                ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    // The color fades twice: by itself and with the blur.
+                    stops: const [_full, (1 + _full) / 2, 1],
+                    colors: [
+                      for (final alpha in const [0.8, 0.2, 0.0])
+                        color.withValues(alpha: alpha * t),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _strip({
+    required double top,
+    required double height,
+    required double sigma,
+  }) => Positioned(
+    top: top,
+    left: 0,
+    right: 0,
+    height: height,
+    child: ClipRect(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        child: const SizedBox.expand(),
+      ),
+    ),
+  );
+}

@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: app_ar.arb
+output-localization-file: namaa_strings.dart
+output-class: NamaaStrings
+nullable-getter: false
+format: true

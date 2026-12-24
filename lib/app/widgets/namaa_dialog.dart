@@ -1,0 +1,448 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:namaa/app/theme/namaa_colors.dart';
+import 'package:namaa/app/theme/namaa_device.dart';
+import 'package:namaa/app/theme/namaa_dimens.dart';
+import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_text.dart';
+import 'package:namaa/app/widgets/namaa_action_icon.dart';
+import 'package:namaa/app/widgets/namaa_button.dart';
+import 'package:namaa/app/widgets/namaa_card.dart';
+import 'package:namaa/app/widgets/namaa_glass.dart';
+import 'package:namaa/app/widgets/namaa_haptics.dart';
+import 'package:namaa/app/widgets/namaa_sheet.dart';
+import 'package:namaa/l10n/namaa_strings.dart';
+
+/// Stops the user before something that matters. Gives true when they
+/// confirmed and the action worked.
+///
+/// [title] is a question, [description] says what will happen, and the buttons
+/// are actions: never "OK" and "Cancel".
+Future<bool> showNamaaDialog(
+  BuildContext context, {
+  required String title,
+  String? description,
+  Widget? icon,
+  required String confirmLabel,
+  required String cancelLabel,
+
+  /// Shows its progress in the confirm button. Give back null when it worked,
+  /// or the words of the problem to stay open and show them.
+  Future<String?> Function()? onConfirm,
+  NamaaWork work = NamaaWork.save,
+
+  /// The red confirm button. The keyboard starts on the cancel button.
+  bool deletes = false,
+}) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final themes = InheritedTheme.capture(from: context, to: navigator.context);
+  final route = _DialogRoute(
+    themes: themes,
+    scrim: NamaaColors.of(context).scrim,
+    closeLabel: NamaaStrings.of(context).close,
+    still: MediaQuery.disableAnimationsOf(context),
+    child: _Dialog(
+      title: title,
+      description: description,
+      icon: icon,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
+      onConfirm: onConfirm,
+      work: deletes ? NamaaWork.delete : work,
+      deletes: deletes,
+    ),
+  );
+  if (NamaaDevice.isMobile(context)) await namaaHideKeyboard(context);
+  if (!navigator.mounted) return false;
+  return await navigator.push(route) ?? false;
+}
+
+class _DialogRoute extends PopupRoute<bool> {
+  _DialogRoute({
+    required this.themes,
+    required this.scrim,
+    required this.closeLabel,
+    required this.still,
+    required this.child,
+  });
+
+  final CapturedThemes themes;
+  final Color scrim;
+  final String closeLabel;
+  final bool still;
+  final Widget child;
+
+  @override
+  Color get barrierColor => scrim;
+
+  @override
+  bool get barrierDismissible => true;
+
+  @override
+  String get barrierLabel => closeLabel;
+
+  @override
+  Duration get transitionDuration =>
+      still ? Duration.zero : NamaaMotion.baseEnter;
+
+  @override
+  Duration get reverseTransitionDuration =>
+      still ? Duration.zero : NamaaMotion.baseExit;
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) => themes.wrap(child);
+}
+
+class _Dialog extends StatefulWidget {
+  const _Dialog({
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.confirmLabel,
+    required this.cancelLabel,
+    required this.onConfirm,
+    required this.work,
+    required this.deletes,
+  });
+
+  final String title;
+  final String? description;
+  final Widget? icon;
+  final String confirmLabel;
+  final String cancelLabel;
+  final Future<String?> Function()? onConfirm;
+  final NamaaWork work;
+  final bool deletes;
+
+  @override
+  State<_Dialog> createState() => _DialogState();
+}
+
+class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
+  final FocusNode _confirm = FocusNode();
+  final FocusNode _cancel = FocusNode();
+  late final AnimationController _drag = AnimationController.unbounded(
+    vsync: this,
+  );
+  CurvedAnimation? _show;
+  NamaaButtonStatus _status = NamaaButtonStatus.idle;
+  String? _problem;
+  bool _passed = false;
+
+  bool get _idle => _status == NamaaButtonStatus.idle;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _show ??= CurvedAnimation(
+      parent: ModalRoute.of(context)!.animation!,
+      curve: NamaaMotion.easeEnter,
+      reverseCurve: NamaaMotion.easeExit.flipped,
+    );
+  }
+
+  @override
+  void dispose() {
+    _show?.dispose();
+    _drag.dispose();
+    _confirm.dispose();
+    _cancel.dispose();
+    super.dispose();
+  }
+
+  void _close() => Navigator.of(context).pop(false);
+
+  Future<void> _run() async {
+    if (!_idle) return;
+    final still = MediaQuery.disableAnimationsOf(context);
+    setState(() {
+      _status = NamaaButtonStatus.busy;
+      _problem = null;
+    });
+    // The lid of the trash shuts before the dialog leaves.
+    final lid = widget.deletes && !still
+        ? Future<void>.delayed(NamaaTiming.trashShut)
+        : null;
+    final problem = await widget.onConfirm?.call();
+    if (problem == null) await lid;
+    if (!mounted) return;
+    if (problem != null) {
+      NamaaHaptics.error(context);
+      setState(() {
+        _status = NamaaButtonStatus.idle;
+        _problem = problem;
+      });
+      return;
+    }
+    if (widget.deletes) {
+      NamaaHaptics.medium(context);
+    } else if (widget.onConfirm != null) {
+      setState(() => _status = NamaaButtonStatus.done);
+      await Future<void>.delayed(NamaaTiming.dialogDone);
+      if (!mounted) return;
+    }
+    Navigator.of(context).pop(true);
+  }
+
+  void _pull(double delta) {
+    _drag.value = (_drag.value + delta).clamp(0.0, double.infinity);
+    final passed = _drag.value > NamaaMobile.dragToClose;
+    if (passed != _passed) {
+      _passed = passed;
+      NamaaHaptics.tick(context);
+    }
+  }
+
+  void _drop(DragEndDetails _) {
+    if (_drag.value > NamaaMobile.dragToClose) {
+      _close();
+      return;
+    }
+    _passed = false;
+    _drag.animateTo(
+      0,
+      duration: NamaaMotion.of(context, NamaaMotion.baseEnter),
+      curve: NamaaMotion.easeEnter,
+    );
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    if (event.logicalKey == LogicalKeyboardKey.tab) {
+      (_confirm.hasFocus ? _cancel : _confirm).requestFocus();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mobile = NamaaDevice.isMobile(context);
+    final media = MediaQuery.of(context);
+    final bar = namaaSystemBar(context);
+    final show = _show!;
+    Widget glass = NamaaGlass(
+      radius: NamaaRadius.lg,
+      reveal: show,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Builder(builder: mobile ? _mobile : _desktop),
+      ),
+    );
+    if (mobile) {
+      glass = GestureDetector(
+        excludeFromSemantics: true,
+        onVerticalDragUpdate: _idle ? (d) => _pull(d.delta.dy) : null,
+        onVerticalDragEnd: _idle ? _drop : null,
+        child: glass,
+      );
+    }
+    return PopScope(
+      canPop: _status != NamaaButtonStatus.busy,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: _onKey,
+        child: Padding(
+          padding: mobile
+              ? EdgeInsets.fromLTRB(
+                  NamaaMobile.sheetGap,
+                  media.viewPadding.top + NamaaMobile.sheetGap,
+                  NamaaMobile.sheetGap,
+                  bar > 0 ? bar + NamaaMobile.sheetGap : NamaaMobile.dockBottom,
+                )
+              : const EdgeInsets.all(NamaaSpace.s3),
+          child: Align(
+            alignment: mobile ? Alignment.bottomCenter : Alignment.center,
+            child: AnimatedBuilder(
+              animation: Listenable.merge([show, _drag]),
+              builder: (context, child) => Transform.translate(
+                offset: Offset(
+                  0,
+                  _drag.value + (1 - show.value) * NamaaMobile.sheetRise,
+                ),
+                child: child,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: mobile
+                      ? NamaaMobile.sheetMaxWidth
+                      : NamaaDesktop.dialog,
+                ),
+                child: Semantics(
+                  scopesRoute: true,
+                  namesRoute: true,
+                  explicitChildNodes: true,
+                  label: widget.title,
+                  child: glass,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _circle(BuildContext context, double size, double iconSize) {
+    final colors = NamaaColors.of(context);
+    final color = widget.deletes ? colors.danger : colors.text;
+    return SizedBox.square(
+      dimension: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(shape: BoxShape.circle, color: colors.fill),
+        child: IconTheme.merge(
+          data: IconThemeData(size: iconSize, color: color),
+          child: Center(
+            child:
+                widget.icon ??
+                NamaaActionIcon(
+                  NamaaActionIcons.trash,
+                  play: _status == NamaaButtonStatus.busy,
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool get _hasIcon => widget.icon != null || widget.deletes;
+
+  Widget _yes({required bool expand}) => NamaaButton(
+    label: widget.confirmLabel,
+    kind: widget.deletes
+        ? NamaaButtonKind.deleteConfirm
+        : NamaaButtonKind.primary,
+    expand: expand,
+    work: widget.onConfirm == null && !widget.deletes ? null : widget.work,
+    status: _status,
+    haptic: !widget.deletes,
+    focusNode: _confirm,
+    autofocus: !widget.deletes,
+    onPressed: _run,
+  );
+
+  Widget _no({required bool expand}) => NamaaButton(
+    label: widget.cancelLabel,
+    kind: NamaaButtonKind.secondary,
+    expand: expand,
+    focusNode: _cancel,
+    autofocus: widget.deletes,
+    onPressed: () {
+      if (_idle) _close();
+    },
+  );
+
+  Widget _mobile(BuildContext context) {
+    final colors = NamaaColors.of(context);
+    return SingleChildScrollView(
+      primary: false,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: NamaaSpace.s2),
+            child: SizedBox(
+              width: NamaaMobile.sheetHandle,
+              height: NamaaMobile.sheetHandleHeight,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.glassLine,
+                  borderRadius: BorderRadius.circular(
+                    NamaaMobile.sheetHandleHeight,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              NamaaSpace.s4,
+              32,
+              NamaaSpace.s4,
+              NamaaSpace.s4,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: NamaaSpace.s2,
+              children: [
+                if (_hasIcon)
+                  _circle(
+                    context,
+                    NamaaMobile.dialogCircle,
+                    NamaaIconSize.tile,
+                  ),
+                Text(
+                  widget.title,
+                  textAlign: TextAlign.center,
+                  style: NamaaText.title2.copyWith(color: colors.text),
+                ),
+                if (widget.description != null)
+                  Text(
+                    widget.description!,
+                    textAlign: TextAlign.center,
+                    style: NamaaText.body.copyWith(color: colors.text2),
+                  ),
+                if (_problem != null)
+                  NamaaProblemWords(_problem!, style: NamaaText.body),
+                const SizedBox(height: NamaaSpace.s2),
+                _yes(expand: true),
+                _no(expand: true),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _desktop(BuildContext context) {
+    final colors = NamaaColors.of(context);
+    return SingleChildScrollView(
+      primary: false,
+      padding: const EdgeInsets.all(NamaaSpace.s4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: NamaaSpace.s1,
+        children: [
+          if (_hasIcon)
+            Padding(
+              padding: const EdgeInsets.only(bottom: NamaaSpace.s2),
+              child: _circle(
+                context,
+                NamaaDesktop.dialogCircle,
+                NamaaIconSize.md,
+              ),
+            ),
+          Text(
+            widget.title,
+            style: NamaaText.title3.copyWith(color: colors.text),
+          ),
+          if (widget.description != null)
+            Text(
+              widget.description!,
+              style: NamaaText.small.copyWith(color: colors.text2),
+            ),
+          if (_problem != null) NamaaProblemWords(_problem!),
+          Padding(
+            padding: const EdgeInsets.only(top: NamaaSpace.s3 - NamaaSpace.s1),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: NamaaSpace.s2,
+                runSpacing: NamaaSpace.s2,
+                children: [_no(expand: false), _yes(expand: false)],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,54 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:namaa/app/theme/namaa_motion.dart';
+
+/// Colors of the Namaa mark and the launch screen behind it.
+enum IdentityColors {
+  light(
+    background: Color(0xFFFFFFFF),
+    markUpper: Color(0xFF6E6E6E),
+    markLower: Color(0xFF0A0A0A),
+  ),
+  dark(
+    background: Color(0xFF000000),
+    markUpper: Color(0xFF7D7D7D),
+    markLower: Color(0xFFFFFFFF),
+  );
+
+  const IdentityColors({
+    required this.background,
+    required this.markUpper,
+    required this.markLower,
+  });
+
+  final Color background;
+  final Color markUpper;
+  final Color markLower;
+
+  /// The upper leaves when the whole mark has one color.
+  static const double upperOpacity = 0.55;
+
+  static IdentityColors of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? dark : light;
+}
+
+/// Motion of the growing mark.
+abstract final class IdentityMotion {
+  /// One full round of the loader.
+  static const Duration cycle = Duration(milliseconds: 2400);
+  static const Curve grow = NamaaMotion.easeEnter;
+
+  /// Empty time before the launch mark grows, so the opening window does not
+  /// hide the start of the animation.
+  static const Duration launchLead = Duration(milliseconds: 300);
+
+  /// How long the complete mark rests before the app opens.
+  static const Duration launchRest = Duration(milliseconds: 400);
+  static const Duration launchFade = Duration(milliseconds: 240);
+}
+
+/// Sizes of the mark in the loader.
+abstract final class IdentitySizes {
+  static const double launch = 128;
+  static const double inline = 32;
+  static const double button = 24;
+}

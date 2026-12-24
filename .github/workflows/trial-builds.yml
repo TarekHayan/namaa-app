@@ -1,0 +1,94 @@
+name: Trial builds (iPhone and Mac)
+
+# The trial app for an iPhone and a Mac, built here because the owner has no
+# Mac. Apple signs neither: the owner signs the iPhone file on Windows with
+# Sideloadly, and macOS asks before the first open. Every push starts a build.
+#
+# Anyone can download what a public repository builds, and the font may not be
+# taken out of it, so both files are locked with BUILD_PASSWORD. To open one:
+#   openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in X.enc -out X
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trial-builds-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the iPhone and Mac apps
+    # The Intel pool has free runners; the apps still run on both chips.
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: false
+
+      - name: Restore the fonts
+        env:
+          FONT_1: ${{ secrets.FONT_1 }}
+          FONT_2: ${{ secrets.FONT_2 }}
+          FONT_3: ${{ secrets.FONT_3 }}
+          FONT_4: ${{ secrets.FONT_4 }}
+          FONT_5: ${{ secrets.FONT_5 }}
+        run: bash tool/restore_fonts.sh
+
+      - name: Build for iPhone
+        env:
+          PASS: ${{ secrets.BUILD_PASSWORD }}
+        run: |
+          set -euo pipefail
+          flutter build ios --release --no-codesign -t lib/dev/trial/trial_app.dart
+          mkdir -p out Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry Namaa-iPhone.ipa Payload
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-iPhone.ipa -out out/Namaa-iPhone.ipa.enc
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Namaa-iPhone
+          path: out/Namaa-iPhone.ipa.enc
+          retention-days: 7
+
+      - name: Build for Mac
+        run: flutter build macos --release -t lib/dev/trial/trial_app.dart
+
+      - name: Check the Mac app starts, then pack it
+        env:
+          PASS: ${{ secrets.BUILD_PASSWORD }}
+        run: |
+          set -euo pipefail
+          app=build/macos/Build/Products/Release/namaa.app
+          mkdir -p checks
+          lipo -archs "$app/Contents/MacOS/namaa" | tee checks/archs.txt
+          codesign --verify --deep --strict "$app"
+          open "$app"
+          sleep 8
+          screencapture -x checks/open.png || true
+          pgrep -x namaa
+          ditto -c -k --sequesterRsrc --keepParent "$app" Namaa-Mac.zip
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-Mac.zip -out out/Namaa-Mac.zip.enc
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Namaa-Mac
+          path: out/Namaa-Mac.zip.enc
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks
+          path: checks/
+          if-no-files-found: ignore
+          retention-days: 7
