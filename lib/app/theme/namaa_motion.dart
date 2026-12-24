@@ -26,6 +26,12 @@ abstract final class NamaaMotion {
   /// The theme change only.
   static const Curve easeSpread = Cubic(0.45, 0, 0.2, 1);
 
+  /// A step of the mouse wheel: most of the way in about 150ms, with no bounce.
+  static final SpringDescription wheel = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 1000,
+  );
+
   /// [duration], or zero when the user asked to reduce motion.
   static Duration of(BuildContext context, Duration duration) =>
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;

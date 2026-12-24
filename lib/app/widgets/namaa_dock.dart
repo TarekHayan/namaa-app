@@ -14,6 +14,7 @@ import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
 import 'package:namaa/app/widgets/namaa_place.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
+import 'package:namaa/app/widgets/namaa_scroll.dart';
 import 'package:namaa/app/widgets/namaa_select.dart';
 import 'package:namaa/app/widgets/namaa_sheet.dart';
 import 'package:namaa/app/widgets/namaa_surface.dart';
@@ -358,8 +359,7 @@ class _NamaaDockState extends State<NamaaDock> with TickerProviderStateMixin {
     final strings = NamaaStrings.of(context);
     final more = _more;
     final count = widget.adds.length + more.length;
-    return SingleChildScrollView(
-      primary: false,
+    return NamaaScroll(
       padding: const EdgeInsets.all(NamaaSpace.s2),
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -12,6 +12,7 @@ import 'package:namaa/app/widgets/namaa_toast.dart';
 import 'package:namaa/app/widgets/namaa_window.dart';
 import 'package:namaa/dev/trial/trial_data.dart';
 import 'package:namaa/dev/trial/trial_form.dart';
+import 'package:namaa/dev/trial/trial_frames.dart';
 import 'package:namaa/dev/trial/trial_parts.dart';
 import 'package:namaa/dev/trial/trial_settings.dart';
 import 'package:namaa/dev/trial/trial_tasks.dart';
@@ -157,7 +158,9 @@ class TrialAppState extends State<TrialApp> implements TrialNav {
           child: NamaaEffects(
             solidGlass: _look.solidGlass,
             haptics: _look.haptics,
-            child: NamaaThemeChange(child: NamaaToasts(child: child!)),
+            child: TrialFrames(
+              child: NamaaThemeChange(child: NamaaToasts(child: child!)),
+            ),
           ),
         );
       },

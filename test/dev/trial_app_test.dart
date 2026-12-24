@@ -9,10 +9,12 @@ import 'package:namaa/app/widgets/namaa_row.dart';
 import 'package:namaa/dev/trial/trial_app.dart';
 import 'package:namaa/dev/trial/trial_data.dart';
 import 'package:namaa/dev/trial/trial_form.dart';
+import 'package:namaa/dev/trial/trial_frames.dart';
 import 'package:namaa/dev/trial/trial_settings.dart';
 
 import '../support/moving_icons.dart';
 import '../support/namaa_host.dart';
+import '../support/scroll_cost.dart';
 
 const _phone = Size(390, 844);
 
@@ -328,6 +330,75 @@ void main() {
     expect(moved, containsAll(['moon', 'check']));
     expect(moved, isNot(contains('sun')));
     await _settle(tester, 8);
+  });
+
+  for (final (platform, size) in const [
+    (mobile, _phone),
+    (desktop, Size(1200, 800)),
+  ]) {
+    testWidgets('every long page scrolls lightly on ${platform.name}', (
+      tester,
+    ) async {
+      final app = await _open(tester, platform: platform, size: size);
+      Future<void> check(String name) async {
+        await _settle(tester);
+        final cost = await scrollCost(tester, find.byType(NamaaPage).last);
+        expect(
+          cost.copies,
+          inInclusiveRange(1, mostScreenCopies),
+          reason: name,
+        );
+        expect(cost.painted, lessThan(mostPainted), reason: name);
+      }
+
+      await app.go('settings');
+      await check('settings');
+      if (platform == mobile) {
+        await app.openForm(Task(day: app.data.today, remind: true));
+        await check('new task');
+      }
+      await _end(tester);
+    });
+  }
+
+  test('only the frames of a scroll are counted', () {
+    const quick = Duration(milliseconds: 2);
+    const slow = Duration(milliseconds: 12);
+    final log = FrameLog()
+      ..add(at: 5, build: slow, raster: slow)
+      ..start(10)
+      ..add(at: 11, build: quick, raster: quick)
+      ..add(at: 12, build: quick, raster: quick)
+      ..add(at: 13, build: quick, raster: slow)
+      ..end(20)
+      ..add(at: 21, build: slow, raster: slow);
+    final fast = log.read(120);
+    expect((fast.frames, fast.late), (3, 1));
+    expect((fast.usual, fast.slow), (quick, slow));
+    expect(log.read(60).late, 0);
+    log.clear();
+    expect(log.read(120).frames, 0);
+  });
+
+  testWidgets('the settings tell how the scroll went', (tester) async {
+    TrialFrames.log
+      ..clear()
+      ..start(10)
+      ..add(
+        at: 11,
+        build: const Duration(milliseconds: 1),
+        raster: const Duration(milliseconds: 3),
+      )
+      ..end(20);
+    final app = await _open(tester);
+    await app.go('settings');
+    await _settle(tester);
+    _row(tester, 'قياس السكرول').onTap!();
+    await _settle(tester);
+    expect(
+      _row(tester, 'قياس السكرول').description,
+      'اتأخر 0 من 1. الرسم 3.0، والأبطأ 3.0 مللي. الشاشة 60',
+    );
   });
 
   test('the app never imports the trial', () {

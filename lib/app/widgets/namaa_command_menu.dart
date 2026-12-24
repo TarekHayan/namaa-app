@@ -12,6 +12,7 @@ import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
+import 'package:namaa/app/widgets/namaa_scroll.dart';
 import 'package:namaa/app/widgets/namaa_shortcut.dart';
 import 'package:namaa/app/widgets/namaa_surface.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
@@ -438,8 +439,7 @@ class _MenuState extends State<_Menu> {
           reveal: _curve,
           child: Material(
             type: MaterialType.transparency,
-            child: SingleChildScrollView(
-              primary: false,
+            child: NamaaScroll(
               padding: const EdgeInsets.all(NamaaSpace.s2),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

@@ -9,6 +9,7 @@ import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
+import 'package:namaa/app/widgets/namaa_scroll.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -269,8 +270,7 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
                           ),
                           _header(context, colors),
                           Flexible(
-                            child: SingleChildScrollView(
-                              primary: false,
+                            child: NamaaScroll(
                               padding: EdgeInsets.symmetric(
                                 horizontal: widget.side,
                               ),

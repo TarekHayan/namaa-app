@@ -14,6 +14,7 @@ import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
 import 'package:namaa/app/widgets/namaa_nudge.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
+import 'package:namaa/app/widgets/namaa_scroll.dart';
 import 'package:namaa/app/widgets/namaa_sheet.dart';
 import 'package:namaa/app/widgets/namaa_shell.dart';
 import 'package:namaa/app/widgets/namaa_strike.dart';
@@ -91,7 +92,7 @@ class NamaaPage extends StatefulWidget {
 
 class _NamaaPageState extends State<NamaaPage>
     with SingleTickerProviderStateMixin {
-  final ScrollController _scroll = ScrollController();
+  final NamaaScrollController _scroll = NamaaScrollController();
   late final AnimationController _lift = AnimationController(
     vsync: this,
     duration: NamaaMotion.fastEnter,
@@ -158,7 +159,11 @@ class _NamaaPageState extends State<NamaaPage>
     final from = NamaaDevice.isMobile(context)
         ? NamaaMobile.titleLifts
         : NamaaDesktop.titleLifts;
-    note.metrics.pixels > from ? _lift.forward() : _lift.reverse();
+    final lifted = note.metrics.pixels > from;
+    // Every move of the finger comes here, and starting again holds it back.
+    if (lifted != _lift.isForwardOrCompleted) {
+      lifted ? _lift.forward() : _lift.reverse();
+    }
     return false;
   }
 
@@ -184,9 +189,11 @@ class _NamaaPageState extends State<NamaaPage>
     color: NamaaColors.of(context).bg,
     child: NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
-      child: NamaaDevice.isMobile(context)
-          ? _mobile(context)
-          : _desktop(context),
+      child: BackdropGroup(
+        child: NamaaDevice.isMobile(context)
+            ? _mobile(context)
+            : _desktop(context),
+      ),
     ),
   );
 
@@ -227,7 +234,7 @@ class _NamaaPageState extends State<NamaaPage>
     return Stack(
       children: [
         Positioned.fill(
-          child: SingleChildScrollView(
+          child: NamaaScroll(
             controller: _scroll,
             padding: EdgeInsets.fromLTRB(
               NamaaSpace.s3,
@@ -271,6 +278,13 @@ class _NamaaPageState extends State<NamaaPage>
             ),
           ),
         ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top + NamaaSpace.s2,
+          child: _ClockVeil(show: _glass),
+        ),
         if (widget.bar != null)
           Positioned(
             left: NamaaSpace.s3,
@@ -280,6 +294,7 @@ class _NamaaPageState extends State<NamaaPage>
               from: const Offset(0, 20),
               builder: (context, shown) => NamaaGlass(
                 kind: NamaaGlassKind.bar,
+                shared: true,
                 radius: NamaaRadius.md + NamaaSpace.s2,
                 reveal: shown,
                 child: Padding(
@@ -289,13 +304,6 @@ class _NamaaPageState extends State<NamaaPage>
               ),
             ),
           ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: top + NamaaSpace.s2,
-          child: _ClockVeil(show: _glass, height: top + NamaaSpace.s2),
-        ),
         Positioned(
           top: top,
           left: NamaaSpace.s3,
@@ -338,6 +346,7 @@ class _NamaaPageState extends State<NamaaPage>
     ),
     child: NamaaGlass(
       kind: NamaaGlassKind.bar,
+      shared: true,
       radius: NamaaRadius.md,
       reveal: _glass,
       child: Container(
@@ -394,7 +403,7 @@ class _NamaaPageState extends State<NamaaPage>
             Positioned.fill(
               child: Scrollbar(
                 controller: _scroll,
-                child: SingleChildScrollView(
+                child: NamaaScroll(
                   controller: _scroll,
                   child: Center(
                     child: ConstrainedBox(
@@ -438,10 +447,9 @@ class _NamaaPageState extends State<NamaaPage>
                 bottom: 0,
                 end: math.max(0, (box.maxWidth - most) / 2) + side,
                 width: NamaaDesktop.aside,
-                child: SingleChildScrollView(
-                  primary: false,
+                child: NamaaScroll(
                   padding: const EdgeInsets.only(bottom: NamaaSpace.s5),
-                  child: card,
+                  child: card!,
                 ),
               ),
             Positioned(
@@ -490,6 +498,7 @@ class _NamaaPageState extends State<NamaaPage>
                             ),
                             child: NamaaGlass(
                               kind: NamaaGlassKind.bar,
+                              shared: true,
                               radius: NamaaRadius.md,
                               reveal: _glass,
                               keepsContent: true,
@@ -571,6 +580,7 @@ class _DesktopTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => NamaaGlass(
     kind: NamaaGlassKind.bar,
+    shared: true,
     radius: NamaaRadius.md,
     reveal: glass,
     keepsContent: true,
@@ -626,6 +636,7 @@ class _BarButton extends StatelessWidget {
         visible: !mobile && (state.hovered || state.ringed),
         child: NamaaGlass(
           kind: NamaaGlassKind.bar,
+          shared: true,
           radius: size / 2,
           reveal: mobile ? kAlwaysCompleteAnimation : glass,
           keepsContent: true,
@@ -655,74 +666,77 @@ class _BarButton extends StatelessWidget {
 
 /// Keeps the clock of the phone readable while the page scrolls below it.
 class _ClockVeil extends StatelessWidget {
-  const _ClockVeil({required this.show, required this.height});
+  const _ClockVeil({required this.show});
 
   final Animation<double> show;
-  final double height;
 
   static const double _blur = 10;
-
-  /// The part from the top that does not fade.
-  static const double _full = 0.6;
-
-  /// A blur cannot fade by itself, so it weakens in thin strips.
-  static const int _strips = 8;
 
   @override
   Widget build(BuildContext context) {
     final color = NamaaColors.of(context).bg;
-    final fading = height * (1 - _full) / _strips;
+    final solid = NamaaGlass.isSolid(context);
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: show,
         builder: (context, _) {
           final t = show.value.clamp(0.0, 1.0);
           if (t == 0) return const SizedBox.shrink();
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              _strip(top: 0, height: height * _full, sigma: _blur * t),
-              for (var i = 0; i < _strips; i++)
-                _strip(
-                  top: height * _full + fading * i,
-                  height: fading,
-                  sigma: _blur * t * (1 - (i + 1) / (_strips + 1)),
-                ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    // The color fades twice: by itself and with the blur.
-                    stops: const [_full, (1 + _full) / 2, 1],
-                    colors: [
-                      for (final alpha in const [0.8, 0.2, 0.0])
-                        color.withValues(alpha: alpha * t),
-                    ],
-                  ),
+          return ClipRect(
+            child: BackdropFilter(
+              enabled: !solid,
+              filter: ui.ImageFilter.blur(sigmaX: _blur, sigmaY: _blur),
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: _VeilPainter(
+                  color.withValues(alpha: solid ? t : 0.8),
+                  shown: solid ? null : t,
                 ),
               ),
-            ],
+            ),
           );
         },
       ),
     );
   }
+}
 
-  Widget _strip({
-    required double top,
-    required double height,
-    required double sigma,
-  }) => Positioned(
-    top: top,
-    left: 0,
-    right: 0,
-    height: height,
-    child: ClipRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-        child: const SizedBox.expand(),
-      ),
-    ),
+class _VeilPainter extends CustomPainter {
+  _VeilPainter(this.color, {required this.shown});
+
+  final Color color;
+
+  /// Fades the blur with the color. A second blur for the fade would make the
+  /// device copy the screen again. Null when there is no blur: the painter is
+  /// then in the layer of the page, and would fade that.
+  final double? shown;
+
+  /// The part from the top that does not fade.
+  static const double _full = 0.6;
+
+  static LinearGradient _fade(Color color) => LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: const [_full, 1],
+    colors: [color, color.withValues(alpha: 0)],
   );
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = Offset.zero & size;
+    canvas.drawRect(box, Paint()..shader = _fade(color).createShader(box));
+    final shown = this.shown;
+    if (shown == null) return;
+    final mask = _fade(const Color(0xFF000000).withValues(alpha: shown));
+    canvas.drawRect(
+      box,
+      Paint()
+        ..shader = mask.createShader(box)
+        ..blendMode = BlendMode.dstIn,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_VeilPainter old) =>
+      old.color != color || old.shown != shown;
 }

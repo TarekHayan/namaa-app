@@ -1,10 +1,42 @@
 #include "flutter_window.h"
 
 #include <flutter/standard_method_codec.h>
+#include <shellapi.h>
 
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+
+namespace {
+
+// Leaves a thin line for a taskbar that hides itself. Without it a maximized
+// window covers the whole screen: Windows and the graphics card take the app
+// for a game, and the taskbar cannot come back.
+void LeaveRoomForHiddenTaskbar(RECT* client) {
+  constexpr LONG kLine = 2;
+  MONITORINFO monitor = {sizeof(monitor)};
+  if (!GetMonitorInfo(MonitorFromRect(client, MONITOR_DEFAULTTONEAREST),
+                      &monitor)) {
+    return;
+  }
+  const auto hides_at = [&](UINT edge) {
+    APPBARDATA bar = {sizeof(bar)};
+    bar.uEdge = edge;
+    bar.rc = monitor.rcMonitor;
+    return SHAppBarMessage(ABM_GETAUTOHIDEBAREX, &bar) != 0;
+  };
+  if (hides_at(ABE_BOTTOM)) {
+    client->bottom -= kLine;
+  } else if (hides_at(ABE_TOP)) {
+    client->top += kLine;
+  } else if (hides_at(ABE_LEFT)) {
+    client->left += kLine;
+  } else if (hides_at(ABE_RIGHT)) {
+    client->right -= kLine;
+  }
+}
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -143,6 +175,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
         flutter_controller_->HandleTopLevelWindowProc(hwnd, message, wparam,
                                                       lparam);
     if (result) {
+      if (message == WM_NCCALCSIZE && wparam && IsZoomed(hwnd)) {
+        LeaveRoomForHiddenTaskbar(
+            &reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam)->rgrc[0]);
+      }
       return *result;
     }
   }

@@ -10,6 +10,7 @@ import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/app/widgets/namaa_card.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
+import 'package:namaa/app/widgets/namaa_scroll.dart';
 import 'package:namaa/app/widgets/namaa_sheet.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 
@@ -339,8 +340,7 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
 
   Widget _mobile(BuildContext context) {
     final colors = NamaaColors.of(context);
-    return SingleChildScrollView(
-      primary: false,
+    return NamaaScroll(
       child: Stack(
         alignment: Alignment.topCenter,
         children: [
@@ -402,8 +402,7 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
 
   Widget _desktop(BuildContext context) {
     final colors = NamaaColors.of(context);
-    return SingleChildScrollView(
-      primary: false,
+    return NamaaScroll(
       padding: const EdgeInsets.all(NamaaSpace.s4),
       child: Column(
         mainAxisSize: MainAxisSize.min,

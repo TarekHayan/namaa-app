@@ -314,7 +314,8 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
     }
     return AnimatedBuilder(
       animation: _fold,
-      child: row,
+      // A row that moves draws itself again, not the whole page.
+      child: RepaintBoundary(child: row),
       builder: (context, child) => _fold.value == 1
           ? child!
           : ClipRect(

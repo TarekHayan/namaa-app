@@ -13,6 +13,7 @@ import 'package:namaa/app/widgets/namaa_command_menu.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
 import 'package:namaa/app/widgets/namaa_place.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
+import 'package:namaa/app/widgets/namaa_scroll.dart';
 import 'package:namaa/app/widgets/namaa_shortcut.dart';
 import 'package:namaa/app/widgets/namaa_surface.dart';
 import 'package:namaa/app/widgets/namaa_tag.dart';
@@ -124,8 +125,7 @@ class _NamaaSidebarState extends State<NamaaSidebar> {
                   child: Align(
                     alignment: Alignment.topCenter,
                     child: _Piece(
-                      child: SingleChildScrollView(
-                        primary: false,
+                      child: NamaaScroll(
                         padding: const EdgeInsets.all(NamaaSpace.s2),
                         child: _placeList(context),
                       ),

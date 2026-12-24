@@ -14,6 +14,7 @@ import 'package:namaa/app/widgets/namaa_row.dart';
 import 'package:namaa/app/widgets/namaa_theme_change.dart';
 import 'package:namaa/app/widgets/namaa_toast.dart';
 import 'package:namaa/dev/trial/trial_data.dart';
+import 'package:namaa/dev/trial/trial_frames.dart';
 import 'package:namaa/dev/trial/trial_parts.dart';
 import 'package:namaa/dev/trial/trial_tasks.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
@@ -207,6 +208,7 @@ class TrialSettings extends StatelessWidget {
         NamaaRowGroup(
           title: tr(context, 'التجربة', 'The trial'),
           children: [
+            const _Smoothness(),
             NamaaRow(
               title: tr(context, 'النت مقطوع', 'No connection'),
               description: tr(context, 'افتح المهام بعدها', 'Then open Tasks'),
@@ -261,6 +263,38 @@ class TrialSettings extends StatelessWidget {
         AppIconColor.burgundy => tr(context, 'خمري', 'Burgundy'),
         AppIconColor.sand => tr(context, 'رملي', 'Sand'),
       };
+}
+
+/// Tells how the last scrolls went, and starts over.
+class _Smoothness extends StatefulWidget {
+  const _Smoothness();
+
+  @override
+  State<_Smoothness> createState() => _SmoothnessState();
+}
+
+class _SmoothnessState extends State<_Smoothness> {
+  FrameSummary? _last;
+
+  void _read() {
+    final rate = View.of(context).display.refreshRate;
+    setState(() => _last = TrialFrames.log.read(rate > 0 ? rate : 60));
+    TrialFrames.log.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) => NamaaRow(
+    title: tr(context, 'قياس السكرول', 'Measure the scroll'),
+    description:
+        _last?.of(context) ??
+        tr(
+          context,
+          'اعمل سكرول كام مرة، وبعدها دوس هنا',
+          'Scroll a few times, then press here',
+        ),
+    icon: const NamaaIcon(PhosphorIconsLight.gauge),
+    onTap: _read,
+  );
 }
 
 class AccountEditor extends StatefulWidget {

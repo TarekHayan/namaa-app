@@ -40,6 +40,7 @@ class NamaaGlass extends StatelessWidget {
     this.reveal = kAlwaysCompleteAnimation,
     this.grown = kAlwaysDismissedAnimation,
     this.keepsContent = false,
+    this.shared = false,
     required this.child,
   });
 
@@ -58,6 +59,12 @@ class NamaaGlass extends StatelessWidget {
 
   /// Only the glass follows [reveal]: the content always shows.
   final bool keepsContent;
+
+  /// Takes what is behind it from the nearest [BackdropGroup], with the other
+  /// pieces of the group. The device copies the whole screen for every piece
+  /// that does not share, in every frame of a scroll. Pieces that share must
+  /// not lie over each other, and nothing may be painted between them.
+  final bool shared;
   final Widget child;
 
   static bool isSolid(BuildContext context) =>
@@ -102,6 +109,9 @@ class NamaaGlass extends StatelessWidget {
             clipBehavior: visible ? Clip.antiAlias : Clip.none,
             borderRadius: corners,
             child: BackdropFilter(
+              backdropGroupKey: shared
+                  ? BackdropGroup.of(context)?.backdropKey
+                  : null,
               enabled: visible && !solid && t > 0,
               filter: tokens.filter(kind, t: t, grown: panel),
               child: DecoratedBox(

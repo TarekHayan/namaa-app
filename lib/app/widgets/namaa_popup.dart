@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
+import 'package:namaa/app/widgets/namaa_scroll.dart';
 
 /// A glass menu that belongs to something on the screen, in the desktop
 /// design. It opens below its owner, or above when there is no room, and
@@ -148,9 +149,7 @@ class _NamaaPopupState extends State<NamaaPopup>
               reveal: _curve,
               child: Material(
                 type: MaterialType.transparency,
-                child: widget.scrolls
-                    ? SingleChildScrollView(primary: false, child: padded)
-                    : padded,
+                child: widget.scrolls ? NamaaScroll(child: padded) : padded,
               ),
             ),
           ),
