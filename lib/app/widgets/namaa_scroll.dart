@@ -4,21 +4,26 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
 
-/// Everything that scrolls and is not a long list.
-///
-/// The content is drawn once and then only moves, and the wheel of a mouse
-/// moves it smoothly.
+/// Everything that scrolls. The content is drawn once and then only moves, and
+/// the wheel of a mouse moves it smoothly.
 class NamaaScroll extends StatefulWidget {
   const NamaaScroll({
     super.key,
     this.controller,
     this.padding,
     required this.child,
+    this.lists = const [],
   });
 
   final NamaaScrollController? controller;
+
+  /// Around [child].
   final EdgeInsetsGeometry? padding;
   final Widget child;
+
+  /// Slivers below [child], for what can be long: only the part near the screen
+  /// is built.
+  final List<Widget> lists;
 
   @override
   State<NamaaScroll> createState() => _NamaaScrollState();
@@ -34,15 +39,31 @@ class _NamaaScrollState extends State<NamaaScroll> {
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    controller: widget.controller ?? (_own ??= NamaaScrollController()),
-    padding: widget.padding,
-    child: RepaintBoundary(child: widget.child),
-  );
+  Widget build(BuildContext context) {
+    final controller = widget.controller ?? (_own ??= NamaaScrollController());
+    final child = RepaintBoundary(child: widget.child);
+    if (widget.lists.isEmpty) {
+      return SingleChildScrollView(
+        controller: controller,
+        padding: widget.padding,
+        child: child,
+      );
+    }
+    return CustomScrollView(
+      controller: controller,
+      slivers: [
+        SliverPadding(
+          padding: widget.padding ?? EdgeInsets.zero,
+          sliver: SliverToBoxAdapter(child: child),
+        ),
+        ...widget.lists,
+      ],
+    );
+  }
 }
 
 /// Flutter jumps by the whole step of a mouse wheel at once. This one glides
-/// there. A long list takes it too.
+/// there.
 class NamaaScrollController extends ScrollController {
   NamaaScrollController();
 

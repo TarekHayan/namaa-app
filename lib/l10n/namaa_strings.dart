@@ -95,6 +95,12 @@ abstract class NamaaStrings {
     Locale('en'),
   ];
 
+  /// No description provided for @comma.
+  ///
+  /// In ar, this message translates to:
+  /// **'، '**
+  String get comma;
+
   /// No description provided for @done.
   ///
   /// In ar, this message translates to:

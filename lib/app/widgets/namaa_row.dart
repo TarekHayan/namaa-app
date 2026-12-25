@@ -4,6 +4,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_card.dart';
@@ -26,7 +27,8 @@ class NamaaRowAction {
       deletes = false;
 
   /// The trash shuts and the row folds, then [onPressed] runs. There is no
-  /// question before it, so offer to undo it after.
+  /// question before it, so offer to undo it after. It runs even when the row
+  /// has left the screen by then, so check a context before using it.
   const NamaaRowAction.delete({required this.onPressed, this.label})
     : icon = NamaaActionIcons.trash,
       deletes = true;
@@ -54,12 +56,14 @@ class NamaaRow extends StatefulWidget {
     this.onToggled,
     this.done,
     this.onDone,
+    this.lastLeft = false,
     this.marks = const [],
     this.current = false,
     this.enabled = true,
     this.loading = false,
     this.error,
     this.actions = const [],
+    this.style = const NamaaStyle(),
   }) : assert(
          (value != null ? 1 : 0) +
                  (selected != null ? 1 : 0) +
@@ -100,6 +104,9 @@ class NamaaRow extends StatefulWidget {
   final bool? done;
   final ValueChanged<bool>? onDone;
 
+  /// Finishing it leaves nothing to do, which feels different.
+  final bool lastLeft;
+
   /// Small icons at the end of a row that can be finished.
   final List<IconData> marks;
 
@@ -111,6 +118,10 @@ class NamaaRow extends StatefulWidget {
   /// Takes the place of [description], and says how to fix the problem.
   final String? error;
   final List<NamaaRowAction> actions;
+
+  /// Its accent is the color of what is chosen, on or done. What it leaves out
+  /// comes from the style of the group.
+  final NamaaStyle style;
 
   @override
   State<NamaaRow> createState() => _NamaaRowState();
@@ -200,12 +211,11 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
   }
 
   Future<void> _run(NamaaRowAction action) async {
-    if (_running != null) return;
+    if (_running != null || !widget.enabled) return;
+    final still = MediaQuery.disableAnimationsOf(context);
     setState(() => _running = widget.actions.indexOf(action));
     if (!action.deletes) {
-      if (!MediaQuery.disableAnimationsOf(context)) {
-        await Future<void>.delayed(NamaaTiming.actionOpen);
-      }
+      if (!still) await Future<void>.delayed(NamaaTiming.actionOpen);
       if (!mounted) return;
       setState(() => _running = null);
       _settle(0);
@@ -213,17 +223,22 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
       return;
     }
     setState(() => _deleting = true);
-    if (!MediaQuery.disableAnimationsOf(context)) {
+    if (!still) {
       _going.forward(from: 0);
       await Future<void>.delayed(NamaaTiming.trashShut);
     }
-    if (!mounted) return;
-    NamaaHaptics.medium(context);
-    if (!MediaQuery.disableAnimationsOf(context)) {
-      await _fold.reverse();
+    if (mounted) {
+      NamaaHaptics.medium(context);
+      if (!still) {
+        try {
+          await _fold.reverse().orCancel;
+        } on TickerCanceled {
+          // The user left the page. What they deleted still goes.
+        }
+      }
     }
-    if (!mounted) return;
     action.onPressed();
+    if (!mounted) return;
     // The row comes back whole if its owner kept it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -252,7 +267,11 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
   }
 
   void _finish() {
-    NamaaHaptics.light(context);
+    if (!widget.done!) {
+      widget.lastLeft
+          ? NamaaHaptics.success(context)
+          : NamaaHaptics.light(context);
+    }
     widget.onDone!(!widget.done!);
   }
 
@@ -293,6 +312,9 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
       (widget.onTap != null ||
           (widget.toggled != null && widget.onToggled != null));
 
+  NamaaStyle _style(BuildContext context) =>
+      widget.style.or(_RowPlace.of(context).style);
+
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
@@ -308,14 +330,23 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
             showRing: false,
             builder: _face,
           )
-        : _face(context, const NamaaPressState());
+        : Builder(
+            builder: (context) => _face(context, const NamaaPressState()),
+          );
     if (widget.actions.isNotEmpty) {
       row = mobile ? _mobileActions(row) : _desktopActions(row);
     }
     return AnimatedBuilder(
       animation: _fold,
       // A row that moves draws itself again, not the whole page.
-      child: RepaintBoundary(child: row),
+      child: RepaintBoundary(
+        child: NamaaColorScope.part(
+          context,
+          colors: _style(context)
+              .filled(NamaaColors.of(context), enabled: widget.enabled),
+          child: row,
+        ),
+      ),
       builder: (context, child) => _fold.value == 1
           ? child!
           : ClipRect(
@@ -362,9 +393,10 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
       onHorizontalDragCancel: widget.enabled ? _release : null,
       child: Semantics(
         customSemanticsActions: {
-          for (final action in widget.actions)
-            CustomSemanticsAction(label: _name(context, action)): () =>
-                _run(action),
+          if (widget.enabled)
+            for (final action in widget.actions)
+              CustomSemanticsAction(label: _name(context, action)): () =>
+                  _run(action),
         },
         child: TapRegion(
           onTapOutside: (_) {
@@ -413,19 +445,22 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
               end: NamaaSpace.s2,
               child: IgnorePointer(
                 ignoring: !shown,
-                child: AnimatedOpacity(
-                  opacity: shown ? 1 : 0,
-                  duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
-                  child: Row(
-                    spacing: NamaaSize.rowGap,
-                    children: [
-                      for (final (i, action) in widget.actions.indexed)
-                        _HoverButton(
-                          action: action,
-                          playing: _running == i,
-                          onPressed: () => _run(action),
-                        ),
-                    ],
+                child: ExcludeFocus(
+                  excluding: !widget.enabled,
+                  child: AnimatedOpacity(
+                    opacity: shown ? 1 : 0,
+                    duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
+                    child: Row(
+                      spacing: NamaaSize.rowGap,
+                      children: [
+                        for (final (i, action) in widget.actions.indexed)
+                          _HoverButton(
+                            action: action,
+                            playing: _running == i,
+                            onPressed: () => _run(action),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -439,11 +474,12 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
   Widget _face(BuildContext context, NamaaPressState state) {
     final mobile = NamaaDevice.isMobile(context);
     final colors = NamaaColors.of(context);
+    final style = _style(context);
     final chosen = widget.selected ?? false;
     final text = !state.enabled
         ? colors.text3
         : chosen
-        ? colors.bg
+        ? colors.onPrimary
         : colors.text;
     final note = !state.enabled
         ? colors.text3
@@ -454,29 +490,37 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
     final circle = mobile ? NamaaMobile.rowCircle : NamaaDesktop.rowCircle;
     final hovered = state.hovered || (_hovered && !mobile);
     final place = _RowPlace.of(context);
-    final titleStyle = mobile
-        ? NamaaText.label.copyWith(color: text, fontWeight: FontWeight.w400)
-        : NamaaText.small.copyWith(color: text);
+    final titleStyle = style
+        .words(
+          mobile
+              ? NamaaText.label.copyWith(fontWeight: FontWeight.w400)
+              : NamaaText.small,
+        )
+        .copyWith(color: text);
     final box = widget.done != null;
     final content = ConstrainedBox(
       constraints: BoxConstraints(
-        minHeight: mobile
-            ? NamaaMobile.listRow
-            : box
-            ? NamaaDesktop.taskRow
-            : NamaaDesktop.listRow,
+        minHeight:
+            style.height ??
+            (mobile
+                ? NamaaMobile.listRow
+                : box
+                ? NamaaDesktop.taskRow
+                : NamaaDesktop.listRow),
       ),
       child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          box
-              ? (mobile ? NamaaSpace.s1 : NamaaSpace.s2)
-              : mobile || widget.icon == null
-              ? NamaaSpace.s3
-              : NamaaSpace.s2,
-          mobile ? 12 : NamaaSpace.s2,
-          mobile && !box ? NamaaSpace.s4 : NamaaSpace.s3,
-          mobile ? 12 : NamaaSpace.s2,
-        ),
+        padding:
+            style.padding ??
+            EdgeInsetsDirectional.fromSTEB(
+              box
+                  ? (mobile ? NamaaSpace.s1 : NamaaSpace.s2)
+                  : mobile || widget.icon == null
+                  ? NamaaSpace.s3
+                  : NamaaSpace.s2,
+              mobile ? 12 : NamaaSpace.s2,
+              mobile && !box ? NamaaSpace.s4 : NamaaSpace.s3,
+              mobile ? 12 : NamaaSpace.s2,
+            ),
         child: Row(
           spacing: box
               ? NamaaSpace.s1
@@ -495,7 +539,9 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
                   ),
                   child: IconTheme.merge(
                     data: IconThemeData(
-                      size: mobile ? NamaaIconSize.md : NamaaIconSize.sm,
+                      size:
+                          style.iconSize ??
+                          (mobile ? NamaaIconSize.md : NamaaIconSize.sm),
                       color: state.enabled ? colors.text : colors.text3,
                     ),
                     child: Center(child: widget.icon),
@@ -559,7 +605,8 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
       animation: _swipe,
       child: content,
       builder: (context, content) {
-        final corners = place.corners(swiped: _swipe.value > 0);
+        final corners =
+            style.corners ?? place.corners(swiped: _swipe.value > 0);
         return CustomPaint(
           foregroundPainter: state.ringed || widget.current
               ? _RowRing(
@@ -576,7 +623,7 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
                       ? colors.primaryPress
                       : hovered && _canTap
                       ? colors.primaryHover
-                      : colors.text)
+                      : colors.primary)
                 : state.pressed
                 ? colors.softPress
                 : hovered && (_canTap || widget.actions.isNotEmpty)
@@ -586,10 +633,10 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
                 ? colors.line
                 : widget.error != null
                 ? colors.danger
-                : null,
+                : style.line,
             lineWidth: widget.error != null && state.enabled
                 ? NamaaLine.active
-                : NamaaLine.border,
+                : style.lineWidth ?? NamaaLine.border,
             dashed: !state.enabled,
             child: content!,
           ),
@@ -612,7 +659,7 @@ class _NamaaRowState extends State<NamaaRow> with TickerProviderStateMixin {
       return NamaaCheckMark(
         shown: widget.selected!,
         size: mobile ? NamaaIconSize.md : NamaaIconSize.sm,
-        color: state.enabled ? colors.bg : colors.text3,
+        color: state.enabled ? colors.onPrimary : colors.text3,
       );
     }
     if (widget.value != null) {
@@ -794,10 +841,31 @@ class _HoverButton extends StatelessWidget {
 
 /// Rows that belong together, with a name above them.
 class NamaaRowGroup extends StatefulWidget {
-  const NamaaRowGroup({super.key, this.title, required this.children});
+  const NamaaRowGroup({
+    super.key,
+    this.title,
+    required this.children,
+    this.style = const NamaaStyle(),
+  }) : count = null,
+       builder = null;
+
+  /// For a group that can be long. It goes in the lists of a [NamaaPage], and
+  /// builds only the rows near the screen.
+  const NamaaRowGroup.long({
+    super.key,
+    this.title,
+    required int this.count,
+    required IndexedWidgetBuilder this.builder,
+    this.style = const NamaaStyle(),
+  }) : children = const [];
 
   final String? title;
   final List<Widget> children;
+  final int? count;
+  final IndexedWidgetBuilder? builder;
+
+  /// For every row in it. What a row's own style gives comes first.
+  final NamaaStyle style;
 
   @override
   State<NamaaRowGroup> createState() => _GroupState();
@@ -815,44 +883,63 @@ class _GroupState extends State<NamaaRowGroup> {
 
   @override
   Widget build(BuildContext context) {
-    final last = widget.children.length - 1;
+    final head = widget.title == null ? 0 : 1;
+    final builder = widget.builder;
+    if (builder != null) {
+      return SliverList.builder(
+        itemCount: head + widget.count!,
+        itemBuilder: (context, i) => i < head
+            ? _title(context)
+            : _place(i - head, widget.count!, builder(context, i - head)),
+      );
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.title != null)
-          Padding(
-            padding: const EdgeInsets.only(
-              top: NamaaSpace.s4,
-              bottom: NamaaSpace.s2,
-            ),
-            child: Semantics(
-              header: true,
-              child: Text(
-                widget.title!,
-                style: NamaaText.caption.copyWith(
-                  color: NamaaColors.of(context).text2,
-                ),
-              ),
-            ),
-          ),
+        if (head == 1) _title(context),
         for (final (i, child) in widget.children.indexed)
-          Padding(
-            key: child.key == null ? null : ValueKey(child.key),
-            padding: EdgeInsets.only(bottom: i < last ? NamaaSize.rowGap : 0),
-            child: _RowPlace(first: i == 0, last: i == last, child: child),
-          ),
+          _place(i, widget.children.length, child),
       ],
     );
   }
+
+  Widget _title(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: NamaaSpace.s4, bottom: NamaaSpace.s2),
+    child: Semantics(
+      header: true,
+      child: Text(
+        widget.title!,
+        style: NamaaText.caption.copyWith(color: NamaaColors.of(context).text2),
+      ),
+    ),
+  );
+
+  Widget _place(int i, int count, Widget row) => Padding(
+    key: row.key == null ? null : ValueKey(row.key),
+    padding: EdgeInsets.only(bottom: i < count - 1 ? NamaaSize.rowGap : 0),
+    child: _RowPlace(
+      first: i == 0,
+      last: i == count - 1,
+      style: widget.style,
+      child: row,
+    ),
+  );
 }
 
-/// Where a row is in its group. It decides the corners.
+/// Where a row is in its group, which decides the corners, and the style of the
+/// group.
 class _RowPlace extends InheritedWidget {
-  const _RowPlace({this.first = true, this.last = true, required super.child});
+  const _RowPlace({
+    this.first = true,
+    this.last = true,
+    this.style = const NamaaStyle(),
+    required super.child,
+  });
 
   final bool first;
   final bool last;
+  final NamaaStyle style;
 
   static _RowPlace of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_RowPlace>() ??
@@ -871,7 +958,7 @@ class _RowPlace extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_RowPlace old) =>
-      old.first != first || old.last != last;
+      old.first != first || old.last != last || old.style != style;
 }
 
 /// The keyboard ring around the check box, which is smaller than its touch

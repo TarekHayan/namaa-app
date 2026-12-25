@@ -58,8 +58,95 @@ class _Long extends StatelessWidget {
       NamaaRow(title: 'Row $i', toggled: false, onToggled: (_) {});
 }
 
+/// The words of a row have a layer of their own in any case, so look at this.
+RenderObject _face(WidgetTester tester, String title) => tester.renderObject(
+  find
+      .descendant(
+        of: find.widgetWithText(NamaaRow, title),
+        matching: find.byType(MouseRegion),
+      )
+      .first,
+);
+
+/// A page over a list that can have any length.
+Widget _list({int count = 1000, Widget? aside}) => NamaaPage(
+  title: 'Page',
+  aside: aside,
+  lists: [
+    NamaaRowGroup.long(
+      title: 'Group',
+      count: count,
+      builder: (context, i) => _Long._row(i),
+    ),
+  ],
+  child: const Text('Before'),
+);
+
 void main() {
   for (final platform in [mobile, desktop]) {
+    testWidgets('a long list builds what is near on ${platform.name}', (
+      tester,
+    ) async {
+      await pumpNamaa(tester, _list(), platform: platform, center: false);
+      await tester.pumpAndSettle();
+      expect(tester.widgetList(find.byType(NamaaRow)).length, lessThan(30));
+      // Only rows that come near are drawn. The others just move.
+      final row = _face(tester, 'Row 5');
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byType(NamaaPage)),
+      );
+      await finger.moveBy(const Offset(0, -40));
+      await tester.pumpAndSettle();
+      final drawn = await paintedIn(() async {
+        for (var i = 0; i < 20; i++) {
+          await finger.moveBy(const Offset(0, -8));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      });
+      expect(drawn, isNotEmpty);
+      expect(drawn, isNot(contains(row)));
+      await finger.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a long list looks like a short one on ${platform.name}', (
+      tester,
+    ) async {
+      Future<List<Rect>> places({required bool long}) async {
+        await pumpNamaa(
+          tester,
+          long
+              ? _list(count: 4, aside: const Text('Aside'))
+              : NamaaPage(
+                  title: 'Page',
+                  aside: const Text('Aside'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text('Before'),
+                      NamaaRowGroup(
+                        title: 'Group',
+                        children: [for (var i = 0; i < 4; i++) _Long._row(i)],
+                      ),
+                    ],
+                  ),
+                ),
+          platform: platform,
+          center: false,
+        );
+        await tester.pumpAndSettle();
+        return [
+          tester.getRect(find.text('Group')),
+          for (var i = 0; i < 4; i++)
+            tester.getRect(find.widgetWithText(NamaaRow, 'Row $i')),
+        ];
+      }
+
+      final short = await places(long: false);
+      await tester.pumpWidget(const SizedBox());
+      expect(await places(long: true), short);
+    });
+
     for (final bar in [if (platform == mobile) true, false]) {
       testWidgets('a scroll is light on ${platform.name}, bar: $bar', (
         tester,
@@ -125,15 +212,7 @@ void main() {
     final drawn = await paintedIn(
       () => tester.pump(const Duration(milliseconds: 16)),
     );
-    // Its words have a layer of their own in any case, so look at its face.
-    final other = tester.renderObject(
-      find
-          .descendant(
-            of: find.widgetWithText(NamaaRow, 'Row 5'),
-            matching: find.byType(MouseRegion),
-          )
-          .first,
-    );
+    final other = _face(tester, 'Row 5');
     expect(drawn, isNotEmpty);
     expect(drawn, isNot(contains(other)));
     await press.up();

@@ -5,6 +5,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
@@ -23,6 +24,7 @@ class NamaaToast {
     this.kind = NamaaToastKind.info,
     this.icon,
     this.onUndo,
+    this.style = const NamaaStyle(),
   });
 
   final String text;
@@ -31,6 +33,9 @@ class NamaaToast {
 
   /// Adds the button that takes the action back.
   final VoidCallback? onUndo;
+
+  /// Its accent is the icon, but the icon of an error stays red.
+  final NamaaStyle style;
 
   Duration get time => kind == NamaaToastKind.error || onUndo != null
       ? NamaaTiming.toastLong
@@ -336,6 +341,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
     final mobile = NamaaDevice.isMobile(context);
     Widget card = NamaaGlass(
       radius: NamaaRadius.md,
+      style: widget.toast.style,
       reveal: _curve,
       child: Builder(builder: _content),
     );
@@ -387,12 +393,13 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
     final mobile = NamaaDevice.isMobile(context);
     final colors = NamaaColors.of(context);
     final toast = widget.toast;
+    final style = toast.style;
     final (icon, color) = switch (toast.kind) {
-      NamaaToastKind.info => (toast.icon, colors.text),
+      NamaaToastKind.info => (toast.icon, style.accent ?? colors.text),
       NamaaToastKind.success => (
         toast.icon ??
             const NamaaActionIcon(NamaaActionIcons.check, playOnShow: true),
-        colors.success,
+        style.accent ?? colors.success,
       ),
       NamaaToastKind.error => (
         toast.icon ??
@@ -403,24 +410,31 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
     return ConstrainedBox(
       constraints: BoxConstraints(
         minWidth: double.infinity,
-        minHeight: mobile ? NamaaMobile.toast : NamaaDesktop.toastHeight,
+        minHeight:
+            style.height ??
+            (mobile ? NamaaMobile.toast : NamaaDesktop.toastHeight),
       ),
       child: AnimatedOpacity(
         opacity: widget.front ? 1 : 0,
         duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            20,
-            NamaaSpace.s2,
-            NamaaSpace.s2,
-            NamaaSpace.s2,
-          ),
+          padding:
+              style.padding ??
+              const EdgeInsetsDirectional.fromSTEB(
+                20,
+                NamaaSpace.s2,
+                NamaaSpace.s2,
+                NamaaSpace.s2,
+              ),
           child: Row(
             spacing: 12,
             children: [
               if (icon != null)
                 IconTheme.merge(
-                  data: IconThemeData(size: NamaaIconSize.sm, color: color),
+                  data: IconThemeData(
+                    size: style.iconSize ?? NamaaIconSize.sm,
+                    color: color,
+                  ),
                   child: icon,
                 ),
               Expanded(
@@ -430,7 +444,9 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                     liveRegion: true,
                     child: Text(
                       toast.text,
-                      style: NamaaText.labelSmall.copyWith(color: colors.text),
+                      style: style
+                          .words(NamaaText.labelSmall)
+                          .copyWith(color: colors.text),
                     ),
                   ),
                 ),
@@ -462,7 +478,9 @@ class _UndoButton extends StatelessWidget {
     label: NamaaStrings.of(context).undo,
     kind: NamaaButtonKind.secondary,
     small: true,
-    minHeight: NamaaDevice.isMobile(context) ? null : NamaaDesktop.toastButton,
+    style: NamaaStyle(
+      height: NamaaDevice.isMobile(context) ? null : NamaaDesktop.toastButton,
+    ),
     onPressed: onPressed,
     icon: SizedBox.square(
       dimension: NamaaIconSize.sm,

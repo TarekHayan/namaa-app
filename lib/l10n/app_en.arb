@@ -1,5 +1,6 @@
 {
   "@@locale": "en",
+  "comma": ", ",
   "done": "Done",
   "cancel": "Cancel",
   "close": "Close",

@@ -2,8 +2,10 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
+import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_glass_tokens.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 
 /// What the user or the device can do without.
@@ -41,6 +43,8 @@ class NamaaGlass extends StatelessWidget {
     this.grown = kAlwaysDismissedAnimation,
     this.keepsContent = false,
     this.shared = false,
+    this.edged = true,
+    this.style = const NamaaStyle(),
     required this.child,
   });
 
@@ -65,6 +69,13 @@ class NamaaGlass extends StatelessWidget {
   /// that does not share, in every frame of a scroll. Pieces that share must
   /// not lie over each other, and nothing may be painted between them.
   final bool shared;
+
+  /// False behind something that draws its own edge.
+  final bool edged;
+
+  /// Its color covers the glass, as much as the color is solid. It also takes
+  /// the corners and the edge.
+  final NamaaStyle style;
   final Widget child;
 
   static bool isSolid(BuildContext context) =>
@@ -74,19 +85,24 @@ class NamaaGlass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = NamaaColors.of(context);
+    final tint = style.color;
+    final colors = style.holding(NamaaColors.of(context));
     final solid = isSolid(context);
-    final tokens = NamaaGlassTokens.of(context);
-    final onGlass = visible && !solid ? colors.onGlass : colors;
-    final content = Theme(
-      data: theme.copyWith(extensions: [onGlass]),
+    final clear = visible && !solid && (tint == null || tint.a < 1);
+    final tokens = NamaaGlassTokens.of(colors);
+    final content = NamaaColorScope.part(
+      context,
+      colors: clear && tint == null ? colors.onGlass : colors,
       child: DefaultTextStyle(
         style: NamaaText.body.copyWith(color: colors.text),
-        child: child,
+        child: IconTheme.merge(
+          data: IconThemeData(color: colors.text),
+          child: child,
+        ),
       ),
     );
-    final corners = BorderRadius.circular(radius);
+    final corners = style.cornersOr(radius).resolve(Directionality.of(context));
+    final own = style.corners == null ? null : corners;
     return AnimatedBuilder(
       animation: Listenable.merge([reveal, grown]),
       child: content,
@@ -96,15 +112,18 @@ class NamaaGlass extends StatelessWidget {
             ? 1.0
             : grown.value.clamp(0.0, 1.0);
         return CustomPaint(
-          painter: visible
+          painter: visible && edged
               ? _ShadowPainter(
                   radius,
+                  corners: own,
                   shadow: tokens.shadow,
-                  edge: tokens.edge,
+                  edge: style.line ?? tokens.edge,
                   t: t,
                 )
               : null,
-          foregroundPainter: visible ? _RimPainter(radius, tokens, t) : null,
+          foregroundPainter: visible && edged
+              ? _RimPainter(radius, tokens, t, corners: own)
+              : null,
           child: ClipRRect(
             clipBehavior: visible ? Clip.antiAlias : Clip.none,
             borderRadius: corners,
@@ -112,19 +131,21 @@ class NamaaGlass extends StatelessWidget {
               backdropGroupKey: shared
                   ? BackdropGroup.of(context)?.backdropKey
                   : null,
-              enabled: visible && !solid && t > 0,
+              enabled: clear && t > 0,
               filter: tokens.filter(kind, t: t, grown: panel),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: !visible
                       ? null
+                      : tint != null
+                      ? _faded(solid ? tint.withValues(alpha: 1) : tint, t)
                       : solid
                       ? _faded(colors.window, t)
                       : _faded(tokens.bar, t * (1 - panel)),
                 ),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: visible && !solid && panel > 0
+                    gradient: clear && tint == null && panel > 0
                         ? tokens.panel.faded(t * panel)
                         : null,
                   ),
@@ -140,6 +161,44 @@ class NamaaGlass extends StatelessWidget {
       },
     );
   }
+}
+
+/// Draws the glass once under the launch screen. A desktop prepares its drawing
+/// the first time, which would stop the first menu for up to 0.3 seconds.
+class NamaaGlassWarmUp extends StatelessWidget {
+  const NamaaGlassWarmUp({super.key});
+
+  @override
+  Widget build(BuildContext context) => NamaaDevice.isMobile(context)
+      ? const SizedBox.shrink()
+      : const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            NamaaGlass(
+              radius: NamaaRadius.md,
+              child: SizedBox(width: 240, height: 160),
+            ),
+            NamaaGlass(
+              kind: NamaaGlassKind.bar,
+              radius: NamaaDesktop.round / 2,
+              child: SizedBox.square(dimension: NamaaDesktop.round),
+            ),
+          ],
+        );
+}
+
+/// Tells the field inside a bar when the content passes below it, so the field
+/// turns to glass with the bar.
+class NamaaBarGlass extends InheritedWidget {
+  const NamaaBarGlass({super.key, required this.shown, required super.child});
+
+  final Animation<double> shown;
+
+  static Animation<double>? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<NamaaBarGlass>()?.shown;
+
+  @override
+  bool updateShouldNotify(NamaaBarGlass old) => old.shown != shown;
 }
 
 Color _faded(Color color, double t) => color.withValues(alpha: color.a * t);
@@ -159,13 +218,16 @@ extension on LinearGradient {
 
 /// A clear lens over the chosen thing, inside a bar or a wheel.
 class NamaaLens extends StatelessWidget {
-  const NamaaLens({super.key});
+  const NamaaLens({super.key, this.corners});
+
+  /// Half its height when null.
+  final BorderRadius? corners;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = NamaaGlassTokens.of(context);
     final colors = NamaaColors.of(context);
-    final radius = BorderRadius.circular(NamaaRadius.md);
+    final tokens = NamaaGlassTokens.of(colors);
+    final radius = corners ?? BorderRadius.circular(NamaaRadius.md);
     if (NamaaGlass.isSolid(context)) {
       return DecoratedBox(
         decoration: BoxDecoration(
@@ -178,10 +240,16 @@ class NamaaLens extends StatelessWidget {
     return CustomPaint(
       painter: _ShadowPainter(
         NamaaRadius.md,
+        corners: corners,
         shadow: tokens.lensShadow,
         edge: tokens.lensEdge,
       ),
-      foregroundPainter: _RimPainter(NamaaRadius.md, tokens, 1),
+      foregroundPainter: _RimPainter(
+        NamaaRadius.md,
+        tokens,
+        1,
+        corners: corners,
+      ),
       child: DecoratedBox(
         decoration: BoxDecoration(gradient: tokens.lens, borderRadius: radius),
       ),
@@ -195,17 +263,19 @@ class _ShadowPainter extends CustomPainter {
     this.radius, {
     required this.shadow,
     required this.edge,
+    this.corners,
     this.t = 1,
   });
 
   final double radius;
+  final BorderRadius? corners;
   final BoxShadow shadow;
   final Color edge;
   final double t;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final box = _shape(size, radius);
+    final box = _shape(size, radius, corners);
     canvas
       ..save()
       ..clipPath(
@@ -227,6 +297,7 @@ class _ShadowPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ShadowPainter old) =>
       old.radius != radius ||
+      old.corners != corners ||
       old.shadow != shadow ||
       old.edge != edge ||
       old.t != t;
@@ -234,15 +305,16 @@ class _ShadowPainter extends CustomPainter {
 
 /// The light that runs along the inside of the edge.
 class _RimPainter extends CustomPainter {
-  _RimPainter(this.radius, this.tokens, this.t);
+  _RimPainter(this.radius, this.tokens, this.t, {this.corners});
 
   final double radius;
+  final BorderRadius? corners;
   final NamaaGlassTokens tokens;
   final double t;
 
   @override
   void paint(Canvas canvas, Size size) => canvas.drawRRect(
-    _shape(size, radius).deflate(0.5),
+    _shape(size, radius, corners).deflate(0.5),
     Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
@@ -251,10 +323,15 @@ class _RimPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RimPainter old) =>
-      old.radius != radius || old.tokens != tokens || old.t != t;
+      old.radius != radius ||
+      old.corners != corners ||
+      old.tokens != tokens ||
+      old.t != t;
 }
 
-RRect _shape(Size size, double radius) => RRect.fromRectAndRadius(
-  Offset.zero & size,
-  Radius.circular(radius.clamp(0, size.shortestSide / 2)),
-);
+RRect _shape(Size size, double radius, [BorderRadius? corners]) =>
+    corners?.toRRect(Offset.zero & size).scaleRadii() ??
+    RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius.clamp(0, size.shortestSide / 2)),
+    );

@@ -9,6 +9,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
@@ -34,11 +35,16 @@ class NamaaTabs extends StatefulWidget {
     required this.tabs,
     required this.selected,
     required this.onChanged,
+    this.style = const NamaaStyle(),
   });
 
   final List<NamaaTab> tabs;
   final int selected;
   final ValueChanged<int> onChanged;
+
+  /// Its accent is the marker of the chosen tab. Its padding, height and text
+  /// are those of each tab.
+  final NamaaStyle style;
 
   @override
   State<NamaaTabs> createState() => _NamaaTabsState();
@@ -195,7 +201,13 @@ class _NamaaTabsState extends State<NamaaTabs>
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final style = widget.style;
+    final colors = style.filled(NamaaColors.of(context));
+    final corners = style.innerCorners(
+      NamaaRadius.md,
+      NamaaSpace.s1,
+      Directionality.of(context),
+    );
     Widget strip(double minWidth) => ShaderMask(
       blendMode: BlendMode.dstIn,
       shaderCallback: (box) => _fade(box, Directionality.of(context)),
@@ -223,8 +235,8 @@ class _NamaaTabsState extends State<NamaaTabs>
                     children: [
                       DecoratedBox(
                         decoration: BoxDecoration(
-                          color: colors.text,
-                          borderRadius: BorderRadius.circular(NamaaRadius.md),
+                          color: colors.primary,
+                          borderRadius: corners,
                         ),
                       ),
                       for (final (i, tab) in widget.tabs.indexed)
@@ -234,6 +246,8 @@ class _NamaaTabsState extends State<NamaaTabs>
                             tab: tab,
                             selected: i == widget.selected,
                             ringed: _ringed && i == widget.selected,
+                            style: style,
+                            corners: corners,
                             onTap: () {
                               if (i != widget.selected) widget.onChanged(i);
                             },
@@ -251,38 +265,48 @@ class _NamaaTabsState extends State<NamaaTabs>
     final box = DecoratedBox(
       decoration: BoxDecoration(
         color: colors.fill,
-        borderRadius: BorderRadius.circular(NamaaRadius.md),
+        borderRadius: style.cornersOr(NamaaRadius.md),
+        border: style.line == null
+            ? null
+            : Border.all(
+                color: style.line!,
+                width: style.lineWidth ?? NamaaLine.border,
+              ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(NamaaSpace.s1),
-        child: Stack(
-          alignment: AlignmentDirectional.centerStart,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(NamaaRadius.md),
-              child: mobile
-                  ? LayoutBuilder(builder: (_, box) => strip(box.maxWidth))
-                  : strip(0),
-            ),
-            if (!mobile) ...[
-              PositionedDirectional(
-                start: 0,
-                child: _Arrow(
-                  back: true,
-                  visible: _before,
-                  onTap: () => _page(-1),
-                ),
+      child: NamaaColorScope.part(
+        context,
+        colors: colors,
+        child: Padding(
+          padding: const EdgeInsets.all(NamaaSpace.s1),
+          child: Stack(
+            alignment: AlignmentDirectional.centerStart,
+            children: [
+              ClipRRect(
+                borderRadius: corners,
+                child: mobile
+                    ? LayoutBuilder(builder: (_, box) => strip(box.maxWidth))
+                    : strip(0),
               ),
-              PositionedDirectional(
-                end: 0,
-                child: _Arrow(
-                  back: false,
-                  visible: _after,
-                  onTap: () => _page(1),
+              if (!mobile) ...[
+                PositionedDirectional(
+                  start: 0,
+                  child: _Arrow(
+                    back: true,
+                    visible: _before,
+                    onTap: () => _page(-1),
+                  ),
                 ),
-              ),
+                PositionedDirectional(
+                  end: 0,
+                  child: _Arrow(
+                    back: false,
+                    visible: _after,
+                    onTap: () => _page(1),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -318,12 +342,16 @@ class _TabFace extends StatelessWidget {
     required this.tab,
     required this.selected,
     required this.ringed,
+    required this.style,
+    required this.corners,
     required this.onTap,
   });
 
   final NamaaTab tab;
   final bool selected;
   final bool ringed;
+  final NamaaStyle style;
+  final BorderRadiusGeometry corners;
   final VoidCallback onTap;
 
   @override
@@ -341,13 +369,16 @@ class _TabFace extends StatelessWidget {
         final color = !state.enabled
             ? colors.text3
             : selected
-            ? colors.bg
+            ? colors.onPrimary
             : colors.text2;
         return CustomPaint(
           foregroundPainter: ringed
               ? NamaaRingPainter(
-                  color: colors.bg,
+                  color: colors.onPrimary,
                   radius: NamaaRadius.md,
+                  corners: style.corners == null
+                      ? null
+                      : corners.resolve(Directionality.of(context)),
                   gap: -NamaaLine.focus * 2,
                 )
               : null,
@@ -362,23 +393,33 @@ class _TabFace extends StatelessWidget {
                   ),
             line: state.enabled ? null : colors.line,
             dashed: !state.enabled,
+            corners: corners,
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minHeight: mobile ? NamaaMobile.tab : NamaaDesktop.tab,
+                minHeight:
+                    style.height ??
+                    (mobile ? NamaaMobile.tab : NamaaDesktop.tab),
               ),
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: mobile ? 20 : NamaaSpace.s3,
-                  vertical: mobile ? 12 : 5,
-                ),
+                padding:
+                    style.padding ??
+                    EdgeInsets.symmetric(
+                      horizontal: mobile ? 20 : NamaaSpace.s3,
+                      vertical: mobile ? 12 : 5,
+                    ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   spacing: NamaaSpace.s2,
                   children: [
                     AnimatedDefaultTextStyle(
+                      // A new theme shows its colors at once.
+                      key: ValueKey(Theme.of(context).brightness),
                       duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
-                      style: (mobile ? NamaaText.label : NamaaText.labelSmall)
+                      style: style
+                          .words(
+                            mobile ? NamaaText.label : NamaaText.labelSmall,
+                          )
                           .copyWith(color: color),
                       child: Text(tab.label),
                     ),

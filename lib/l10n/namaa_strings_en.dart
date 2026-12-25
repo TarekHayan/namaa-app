@@ -10,6 +10,9 @@ class NamaaStringsEn extends NamaaStrings {
   NamaaStringsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get comma => ', ';
+
+  @override
   String get done => 'Done';
 
   @override

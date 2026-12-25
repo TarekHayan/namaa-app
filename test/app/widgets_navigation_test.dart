@@ -11,9 +11,11 @@ import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_page.dart';
 import 'package:namaa/app/widgets/namaa_place.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
+import 'package:namaa/app/widgets/namaa_search_field.dart';
 import 'package:namaa/app/widgets/namaa_shell.dart';
 import 'package:namaa/app/widgets/namaa_sidebar.dart';
 import 'package:namaa/app/widgets/namaa_strike.dart';
+import 'package:namaa/app/widgets/namaa_surface.dart';
 import 'package:namaa/app/widgets/namaa_tabs.dart';
 import 'package:namaa/app/widgets/namaa_window.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -317,6 +319,36 @@ void main() {
       expect(find.bySemanticsLabel('نجمة'), findsOneWidget);
       expect(find.bySemanticsLabel('أوامر'), findsOneWidget);
       expect(find.byType(NamaaWindowButtons), findsNothing);
+    });
+
+    testWidgets('the desktop search turns to glass with the bar', (
+      tester,
+    ) async {
+      await pumpNamaa(
+        tester,
+        NamaaPage(
+          title: 'صفحة',
+          search: NamaaSearchField(hint: 'دوّر', onChanged: (_) {}),
+          child: const SizedBox(height: 3000),
+        ),
+        platform: desktop,
+        center: false,
+      );
+      Finder inSearch(Type type) => find.descendant(
+        of: find.byType(NamaaSearchField),
+        matching: find.byType(type),
+      );
+      double fill() =>
+          tester.widget<NamaaSurface>(inSearch(NamaaSurface).first).color!.a;
+      double glass() =>
+          tester.widget<NamaaGlass>(inSearch(NamaaGlass)).reveal.value;
+      expect((fill(), glass()), (1, 0));
+      await tester.drag(find.byType(NamaaPage), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect((fill(), glass()), (0, 1));
+      await tester.drag(find.byType(NamaaPage), const Offset(0, 600));
+      await tester.pumpAndSettle();
+      expect((fill(), glass()), (1, 0));
     });
 
     testWidgets('mobile floats a bar over the end of the page', (tester) async {

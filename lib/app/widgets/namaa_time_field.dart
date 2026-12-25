@@ -5,6 +5,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
@@ -31,6 +32,8 @@ class NamaaTimeField extends StatefulWidget {
     this.help,
     this.error,
     this.now,
+    this.style = const NamaaStyle(),
+    this.menuStyle = const NamaaStyle(),
   });
 
   final String label;
@@ -44,6 +47,12 @@ class NamaaTimeField extends StatefulWidget {
 
   /// The clock decides when null.
   final TimeOfDay? now;
+
+  /// The same as in [NamaaPickerBox]. Its accent is also the chosen time.
+  final NamaaStyle style;
+
+  /// The panel with the numbers, or its sheet on mobile.
+  final NamaaStyle menuStyle;
 
   @override
   State<NamaaTimeField> createState() => _NamaaTimeFieldState();
@@ -170,10 +179,12 @@ class _NamaaTimeFieldState extends State<NamaaTimeField> {
       enabled: widget.onChanged != null,
       help: widget.help,
       error: error,
+      style: widget.style,
     );
   }
 
   Future<void> _openSheet() async {
+    if (_open) return;
     final strings = NamaaStrings.of(context);
     var chosen = widget.value ?? _now;
     setState(() => _open = true);
@@ -190,6 +201,7 @@ class _NamaaTimeFieldState extends State<NamaaTimeField> {
           Navigator.of(context).pop();
         },
       ),
+      style: widget.menuStyle.openedBy(widget.style),
     );
     if (mounted) setState(() => _open = false);
   }
@@ -206,6 +218,8 @@ class _NamaaTimeFieldState extends State<NamaaTimeField> {
       enabled: widget.onChanged != null,
       icon: NamaaClockIcon(time: value),
       openLabel: strings.chooseTime,
+      style: widget.style,
+      menuStyle: widget.menuStyle,
       beside: value == null || widget.onChanged == null
           ? null
           : _HalfBadge(
@@ -366,7 +380,7 @@ class _HalfPicker extends StatelessWidget {
             return ExcludeSemantics(
               child: NamaaSurface(
                 color: chosen
-                    ? colors.text
+                    ? colors.primary
                     : mobile
                     ? state.pick(normal: colors.fill, press: colors.softPress)
                     : state.pick(
@@ -394,7 +408,7 @@ class _HalfPicker extends StatelessWidget {
                       half: choice,
                       play: chosen,
                       chosen: chosen,
-                      color: chosen ? colors.bg : colors.text,
+                      color: chosen ? colors.onPrimary : colors.text,
                       iconSize: mobile ? NamaaIconSize.sm : NamaaIconSize.xs,
                       style: mobile ? NamaaText.label : NamaaText.labelSmall,
                     ),

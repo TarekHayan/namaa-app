@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
@@ -32,6 +33,7 @@ class NamaaSidebar extends StatefulWidget {
     required this.current,
     required this.onPlace,
     required this.adds,
+    this.style = const NamaaStyle(),
   });
 
   final List<NamaaPlaceGroup> groups;
@@ -41,6 +43,11 @@ class NamaaSidebar extends StatefulWidget {
   final Object current;
   final ValueChanged<Object> onPlace;
   final List<NamaaAddAction> adds;
+
+  /// Its pieces: the name above them keeps the colors of the page. Its accent
+  /// is the place where the user is, its height and text are those of each
+  /// place, and its width is the one it opens to.
+  final NamaaStyle style;
 
   static const foldShortcut = NamaaShortcut(LogicalKeyboardKey.keyB);
 
@@ -98,9 +105,18 @@ class _NamaaSidebarState extends State<NamaaSidebar> {
     return KeyEventResult.handled;
   }
 
+  double get _width => widget.style.width ?? NamaaDesktop.sidebar;
+
   @override
   Widget build(BuildContext context) {
     final last = widget.last;
+    final style = widget.style;
+    final colors = style.filled(NamaaColors.of(context));
+    Widget piece(Widget child) => NamaaColorScope.part(
+      context,
+      colors: colors,
+      child: _Piece(style: style, child: child),
+    );
     return NamaaShortcutListener(
       shortcut: NamaaSidebar.foldShortcut,
       onInvoke: _toggle,
@@ -113,28 +129,37 @@ class _NamaaSidebarState extends State<NamaaSidebar> {
           child: AnimatedContainer(
             duration: NamaaMotion.of(context, NamaaMotion.baseEnter),
             curve: NamaaMotion.easeEnter,
-            width: _folded ? NamaaDesktop.sidebarFolded : NamaaDesktop.sidebar,
+            width: _folded ? NamaaDesktop.sidebarFolded : _width,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: NamaaSpace.s2,
               children: [
                 _Head(folded: _folded, onToggle: _toggle),
                 if (widget.adds.isNotEmpty)
-                  _AddButton(folded: _folded, adds: widget.adds),
+                  NamaaColorScope.part(
+                    context,
+                    colors: colors,
+                    child: _AddButton(
+                      folded: _folded,
+                      adds: widget.adds,
+                      style: style,
+                      width: _width,
+                    ),
+                  ),
                 Expanded(
                   child: Align(
                     alignment: Alignment.topCenter,
-                    child: _Piece(
-                      child: NamaaScroll(
+                    child: piece(
+                      NamaaScroll(
                         padding: const EdgeInsets.all(NamaaSpace.s2),
-                        child: _placeList(context),
+                        child: _placeList(context, colors),
                       ),
                     ),
                   ),
                 ),
                 if (last != null)
-                  _Piece(
-                    child: Padding(
+                  piece(
+                    Padding(
                       padding: const EdgeInsets.all(NamaaSpace.s2),
                       child: _item(last, ownMarker: true),
                     ),
@@ -154,16 +179,18 @@ class _NamaaSidebarState extends State<NamaaSidebar> {
     folded: _folded,
     ownMarker: ownMarker,
     focusNode: _node(place.id),
+    style: widget.style,
+    width: _width,
     onTap: () => widget.onPlace(place.id),
   );
 
   /// The heights are known, so the black marker can slide between the places.
-  Widget _placeList(BuildContext context) {
+  Widget _placeList(BuildContext context, NamaaColors colors) {
     final scaler = MediaQuery.textScalerOf(context);
+    final words = widget.style.words(NamaaText.small);
     final row = math.max(
-      NamaaDesktop.sidebarRow,
-      scaler.scale(NamaaText.small.fontSize!) * NamaaText.small.height! +
-          NamaaSpace.s2 * 2,
+      widget.style.height ?? NamaaDesktop.sidebarRow,
+      scaler.scale(words.fontSize!) * words.height! + NamaaSpace.s2 * 2,
     );
     final title =
         scaler.scale(NamaaText.caption.fontSize!) * NamaaText.caption.height! +
@@ -206,8 +233,8 @@ class _NamaaSidebarState extends State<NamaaSidebar> {
             duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: NamaaColors.of(context).text,
-                borderRadius: BorderRadius.circular(NamaaRadius.row),
+                color: colors.primary,
+                borderRadius: _rowCorners(context, widget.style),
               ),
             ),
           ),
@@ -222,16 +249,31 @@ class _NamaaSidebarState extends State<NamaaSidebar> {
   }
 }
 
-class _Piece extends StatelessWidget {
-  const _Piece({required this.child});
+/// The corners of a place, which is inside a piece.
+BorderRadiusGeometry _rowCorners(BuildContext context, NamaaStyle style) =>
+    style.innerCorners(
+      NamaaRadius.row,
+      NamaaSpace.s2,
+      Directionality.of(context),
+    );
 
+class _Piece extends StatelessWidget {
+  const _Piece({required this.style, required this.child});
+
+  final NamaaStyle style;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: NamaaColors.of(context).fill,
-      borderRadius: BorderRadius.circular(NamaaRadius.md),
+      borderRadius: style.cornersOr(NamaaRadius.md),
+      border: style.line == null
+          ? null
+          : Border.all(
+              color: style.line!,
+              width: style.lineWidth ?? NamaaLine.border,
+            ),
     ),
     child: child,
   );
@@ -308,10 +350,17 @@ class _Head extends StatelessWidget {
 }
 
 class _AddButton extends StatelessWidget {
-  const _AddButton({required this.folded, required this.adds});
+  const _AddButton({
+    required this.folded,
+    required this.adds,
+    required this.style,
+    required this.width,
+  });
 
   final bool folded;
   final List<NamaaAddAction> adds;
+  final NamaaStyle style;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
@@ -320,6 +369,7 @@ class _AddButton extends StatelessWidget {
     return Builder(
       builder: (context) => NamaaPressable(
         label: label,
+        corners: style.corners,
         onTap: () => adds.length == 1
             ? adds.single.onAdd()
             : openNamaaMenu(context, [
@@ -341,16 +391,24 @@ class _AddButton extends StatelessWidget {
               hover: colors.softHover,
               press: colors.softPress,
             ),
+            line: style.line,
+            lineWidth: style.lineWidth ?? NamaaLine.border,
+            corners: style.cornersOr(NamaaRadius.md),
             child: _SideLine(
               icon: NamaaActionIcon(
                 NamaaActionIcons.plus,
-                size: NamaaIconSize.sm,
+                size: style.iconSize ?? NamaaIconSize.sm,
                 color: colors.text,
               ),
+              iconSize: style.iconSize ?? NamaaIconSize.sm,
+              minHeight: style.height ?? NamaaDesktop.sidebarRow,
               side: 22,
+              width: width,
               label: label,
               folded: folded,
-              style: NamaaText.labelSmall.copyWith(color: colors.text),
+              style: style
+                  .words(NamaaText.labelSmall)
+                  .copyWith(color: colors.text),
             ),
           ),
         ),
@@ -363,8 +421,10 @@ class _AddButton extends StatelessWidget {
 class _SideLine extends StatelessWidget {
   const _SideLine({
     required this.icon,
+    required this.iconSize,
+    required this.minHeight,
     required this.side,
-    this.width = NamaaDesktop.sidebar,
+    required this.width,
     required this.label,
     required this.folded,
     required this.style,
@@ -372,6 +432,8 @@ class _SideLine extends StatelessWidget {
   });
 
   final Widget icon;
+  final double iconSize;
+  final double minHeight;
   final double side;
 
   /// The whole width when the sidebar is open. The words keep it while the
@@ -384,7 +446,7 @@ class _SideLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: NamaaDesktop.sidebarRow),
+    constraints: BoxConstraints(minHeight: minHeight),
     child: Row(
       children: [
         SizedBox(width: side),
@@ -394,8 +456,8 @@ class _SideLine extends StatelessWidget {
             child: OverflowBox(
               fit: OverflowBoxFit.deferToChild,
               alignment: AlignmentDirectional.centerStart,
-              minWidth: width - side - NamaaIconSize.sm,
-              maxWidth: width - side - NamaaIconSize.sm,
+              minWidth: width - side - iconSize,
+              maxWidth: width - side - iconSize,
               child: AnimatedOpacity(
                 opacity: folded ? 0 : 1,
                 duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
@@ -434,6 +496,8 @@ class _SideItem extends StatelessWidget {
     required this.folded,
     required this.ownMarker,
     required this.focusNode,
+    required this.style,
+    required this.width,
     required this.onTap,
   });
 
@@ -444,12 +508,18 @@ class _SideItem extends StatelessWidget {
   /// Draws the black surface itself, because no marker slides behind it.
   final bool ownMarker;
   final FocusNode focusNode;
+  final NamaaStyle style;
+
+  /// Of the whole sidebar.
+  final double width;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = NamaaColors.of(context);
-    final color = active ? colors.bg : colors.text;
+    final color = active ? colors.onPrimary : colors.text;
+    final corners = _rowCorners(context, style);
+    final iconSize = style.iconSize ?? NamaaIconSize.sm;
     return NamaaPressable(
       onTap: onTap,
       selected: active,
@@ -457,39 +527,42 @@ class _SideItem extends StatelessWidget {
       focusNode: focusNode,
       scale: 1,
       radius: NamaaRadius.row,
+      corners: style.corners == null ? null : corners,
       ringGap: active ? -NamaaLine.focus * 2 : -NamaaLine.focus,
-      ringColor: active ? colors.bg : colors.text,
+      ringColor: color,
       builder: (context, state) => NamaaTip(
         text: place.label,
         beside: true,
         visible: folded && (state.hovered || state.ringed),
         child: NamaaSurface(
           color: active
-              ? colors.text.withValues(alpha: ownMarker ? 1 : 0)
+              ? colors.primary.withValues(alpha: ownMarker ? 1 : 0)
               : state.pick(
                   normal: colors.softHover.withValues(alpha: 0),
                   hover: colors.softHover,
                   press: colors.softPress,
                 ),
-          corners: BorderRadius.circular(NamaaRadius.row),
+          corners: corners,
           child: _SideLine(
             icon: NamaaBadge(
               // The number would cover an icon this small.
               dot: true,
               count: folded ? place.badge : 0,
-              behind: active ? colors.text : colors.fill,
+              behind: active ? colors.primary : colors.fill,
               child: NamaaPlaceIcon(
                 place,
                 active: active,
-                size: NamaaIconSize.sm,
+                size: iconSize,
                 color: color,
               ),
             ),
+            iconSize: iconSize,
+            minHeight: style.height ?? NamaaDesktop.sidebarRow,
             side: 14,
-            width: NamaaDesktop.sidebar - NamaaSpace.s2 * 2,
+            width: width - NamaaSpace.s2 * 2,
             label: place.label,
             folded: folded,
-            style: NamaaText.small.copyWith(color: color),
+            style: style.words(NamaaText.small).copyWith(color: color),
             end: place.badge == 0
                 ? null
                 : NamaaCount(place.badge, inverse: active),

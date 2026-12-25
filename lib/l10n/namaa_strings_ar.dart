@@ -10,6 +10,9 @@ class NamaaStringsAr extends NamaaStrings {
   NamaaStringsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get comma => '، ';
+
+  @override
   String get done => 'تم';
 
   @override

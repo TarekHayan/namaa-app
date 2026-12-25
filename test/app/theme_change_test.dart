@@ -1,14 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:namaa/app/namaa_localizations.dart';
+import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_theme.dart';
+import 'package:namaa/app/widgets/namaa_page.dart';
+import 'package:namaa/app/widgets/namaa_shell.dart';
+import 'package:namaa/app/widgets/namaa_surface.dart';
 import 'package:namaa/app/widgets/namaa_theme_change.dart';
 
 final _page = GlobalKey();
+final _card = GlobalKey();
 
 class _App extends StatefulWidget {
-  const _App({this.still = false, this.mode = ThemeMode.system});
+  const _App({
+    super.key,
+    this.still = false,
+    this.mode = ThemeMode.system,
+    this.page,
+  });
 
   final bool still;
+  final Widget? page;
   final ThemeMode mode;
 
   @override
@@ -20,6 +32,7 @@ class _AppState extends State<_App> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    localizationsDelegates: namaaLocalizations,
     theme: namaaTheme(Brightness.light),
     darkTheme: namaaTheme(Brightness.dark),
     themeMode: mode,
@@ -29,7 +42,22 @@ class _AppState extends State<_App> {
       child: NamaaThemeChange(child: child!),
     ),
     home: Scaffold(
-      body: Center(child: SizedBox(key: _page, width: 40, height: 40)),
+      body:
+          widget.page ??
+          Center(
+            child: Column(
+              children: [
+                SizedBox(key: _page, width: 40, height: 40),
+                Builder(
+                  builder: (context) => NamaaSurface(
+                    key: _card,
+                    color: NamaaColors.of(context).card,
+                    child: const SizedBox.square(dimension: 40),
+                  ),
+                ),
+              ],
+            ),
+          ),
     ),
   );
 }
@@ -64,6 +92,8 @@ void main() {
     change(tester, ThemeMode.dark);
     await tester.pump();
     expect(brightness(), Brightness.dark);
+    // A card does not fade inside the circle.
+    expect(find.byKey(_card), paints..rrect(color: NamaaColors.dark.card));
     expect(_covers(tester), 1);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
@@ -71,6 +101,35 @@ void main() {
     await tester.pump(const Duration(milliseconds: 60));
     await tester.pump();
     expect(_covers(tester), 0);
+  });
+
+  testWidgets('no words are built again while they spread', (tester) async {
+    final app = GlobalKey<_AppState>();
+    await tester.pumpWidget(
+      _App(
+        key: app,
+        mode: ThemeMode.light,
+        page: NamaaShell(
+          groups: const [],
+          current: 0,
+          onPlace: (_) {},
+          child: NamaaPage(
+            title: 'Page',
+            child: Text('Words', key: _page),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    change(tester, ThemeMode.dark);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    final built = <Widget>[];
+    debugOnRebuildDirtyWidget = (element, _) => built.add(element.widget);
+    await tester.pump(const Duration(milliseconds: 16));
+    debugOnRebuildDirtyWidget = null;
+    expect(built.whereType<Text>(), isEmpty);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('reduce motion changes them with no spread', (tester) async {

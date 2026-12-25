@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/launch_screen.dart';
 import 'package:namaa/app/namaa_localizations.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
+import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/theme/namaa_theme.dart';
+import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_theme_change.dart';
 import 'package:namaa/app/widgets/namaa_toast.dart';
 import 'package:namaa/app/widgets/namaa_window.dart';
@@ -56,8 +58,9 @@ class _NamaaAppState extends State<NamaaApp> {
       ),
       home: Stack(
         children: [
+          if (_launching) const Positioned.fill(child: NamaaGlassWarmUp()),
           AnimatedSwitcher(
-            duration: IdentityMotion.launchFade,
+            duration: NamaaMotion.of(context, IdentityMotion.launchFade),
             child: _launching
                 ? LaunchScreen(onDone: () => setState(() => _launching = false))
                 : const Scaffold(body: Center(child: Text('Namaa'))),

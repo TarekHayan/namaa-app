@@ -17,6 +17,11 @@ abstract final class NamaaMotion {
   static const Duration morphEnter = Duration(milliseconds: 480);
   static const Duration morphExit = Duration(milliseconds: 360);
 
+  /// The tiles of that panel rise one after the other: the wait before the
+  /// first, and between each two.
+  static const Duration tileLead = Duration(milliseconds: 40);
+  static const Duration tileStep = Duration(milliseconds: 24);
+
   static const Curve easeEnter = Cubic(0.16, 1, 0.3, 1);
   static const Curve easeExit = Cubic(0.7, 0, 0.84, 0);
 

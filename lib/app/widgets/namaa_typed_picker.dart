@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_field.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
@@ -26,6 +27,8 @@ class NamaaTypedPicker extends StatefulWidget {
     this.enabled = true,
     this.onTyped,
     this.onArrow,
+    this.style = const NamaaStyle(),
+    this.menuStyle = const NamaaStyle(),
   });
 
   final String label;
@@ -49,6 +52,10 @@ class NamaaTypedPicker extends StatefulWidget {
 
   /// The up and down arrows, when the menu is open. 1 is up.
   final ValueChanged<int>? onArrow;
+
+  /// The same as in [NamaaField].
+  final NamaaStyle style;
+  final NamaaStyle menuStyle;
 
   @override
   State<NamaaTypedPicker> createState() => _NamaaTypedPickerState();
@@ -123,8 +130,9 @@ class _NamaaTypedPickerState extends State<NamaaTypedPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = NamaaColors.of(context);
+    final style = widget.style;
     final enabled = widget.enabled;
+    final colors = style.holding(NamaaColors.of(context), enabled: enabled);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return Focus(
       canRequestFocus: false,
@@ -144,13 +152,16 @@ class _NamaaTypedPickerState extends State<NamaaTypedPicker> {
             onClose: () => _setOpen(false),
             maxWidth: double.infinity,
             maxHeight: double.infinity,
-            padding: EdgeInsets.zero,
+            style: widget.menuStyle
+                .openedBy(style)
+                .or(const NamaaStyle(padding: EdgeInsets.zero)),
             menu: (context) =>
                 TextFieldTapRegion(child: widget.menu(context, _close)),
             child: NamaaFieldBox(
               focusNode: _text,
               enabled: enabled,
               error: widget.error != null,
+              style: style,
               leading: [
                 ConstrainedBox(
                   constraints: const BoxConstraints(
@@ -200,9 +211,10 @@ class _NamaaTypedPickerState extends State<NamaaTypedPicker> {
                   semanticLabel: widget.label,
                   placeholder: widget.placeholder,
                   textAlign: rtl ? TextAlign.right : TextAlign.left,
-                  style: NamaaText.small.copyWith(
-                    color: enabled ? colors.text : colors.text3,
-                  ),
+                  style: style
+                      .words(NamaaText.small)
+                      .copyWith(color: enabled ? colors.text : colors.text3),
+                  cursor: style.accent,
                   onChanged: widget.onTyped,
                 ),
               ),

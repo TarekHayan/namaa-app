@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:namaa/app/theme/namaa_colors.dart';
 
 enum NamaaGlassKind {
   /// Sheets, menus, dialogs, toasts and the add panel.
@@ -116,8 +117,9 @@ enum NamaaGlassTokens {
   final (double, double) _panelLift;
   final (double, double) _barLift;
 
-  static NamaaGlassTokens of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? dark : light;
+  /// The glass for words in [colors], whatever the theme is.
+  static NamaaGlassTokens of(NamaaColors colors) =>
+      colors.isDark ? dark : light;
 
   /// The filter while the glass is appearing: [t] goes from 0 to 1. [grown]
   /// turns a bar into a panel, from 0 to 1.

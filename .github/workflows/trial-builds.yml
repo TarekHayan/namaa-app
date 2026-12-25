@@ -85,13 +85,13 @@ jobs:
           cat > size.swift <<'SWIFT'
           import AppKit
           let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
-          let ours = list.first { $0[kCGWindowOwnerName as String] as? String == "namaa" && $0[kCGWindowLayer as String] as? Int == 0 }!
+          let ours = list.first { $0[kCGWindowOwnerPID as String] as? Int == Int(CommandLine.arguments[1]) && $0[kCGWindowLayer as String] as? Int == 0 }!
           let bounds = CGRect(dictionaryRepresentation: ours[kCGWindowBounds as String] as! CFDictionary)!
           let room = NSScreen.main!.visibleFrame.size
           print("window \(bounds), room \(room)")
           exit(bounds.width == min(1280, room.width) && bounds.height == min(720, room.height) ? 0 : 1)
           SWIFT
-          swift size.swift | tee checks/size.txt
+          swift size.swift "$(pgrep -x namaa)" | tee checks/size.txt
           ditto -c -k --sequesterRsrc --keepParent "$app" Namaa-Mac.zip
           openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-Mac.zip -out out/Namaa-Mac.zip.enc
 

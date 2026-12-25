@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
 import 'package:namaa/app/widgets/namaa_scroll.dart';
+import 'package:namaa/app/widgets/namaa_words.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -22,14 +24,24 @@ double namaaSystemBar(BuildContext context) {
   return bottom > 40 ? bottom : 0;
 }
 
-/// Hides the phone keyboard and waits until it is gone.
-Future<void> namaaHideKeyboard(BuildContext context) async {
+bool _hidingKeyboard = false;
+
+/// Hides the phone keyboard and waits until it is gone. False when something
+/// else is waiting for that already, so two quick presses open one thing.
+Future<bool> namaaHideKeyboard(BuildContext context) async {
+  if (_hidingKeyboard) return false;
   final view = View.of(context);
   FocusManager.instance.primaryFocus?.unfocus();
   final waited = Stopwatch()..start();
-  while (view.viewInsets.bottom > 0 && waited.elapsedMilliseconds < 1000) {
-    await WidgetsBinding.instance.endOfFrame;
+  _hidingKeyboard = true;
+  try {
+    while (view.viewInsets.bottom > 0 && waited.elapsedMilliseconds < 1000) {
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  } finally {
+    _hidingKeyboard = false;
   }
+  return true;
 }
 
 /// Opens the glass panel that rises from the bottom in the mobile design.
@@ -38,19 +50,23 @@ Future<T?> showNamaaSheet<T>(
   required String title,
   required WidgetBuilder builder,
   WidgetBuilder? footer,
-  double side = NamaaSpace.s3,
+
+  /// Its padding is around the content, its width is the most it takes, and its
+  /// text is the title.
+  NamaaStyle style = const NamaaStyle(),
 }) async {
   final navigator = Navigator.of(context, rootNavigator: true);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
-  await namaaHideKeyboard(context);
-  if (!navigator.mounted) return null;
+  final tint = NamaaTint.carry(context);
+  if (!await namaaHideKeyboard(context) || !navigator.mounted) return null;
   return navigator.push(
     _SheetRoute<T>(
       title: title,
       builder: builder,
       footer: footer,
-      side: side,
+      style: style,
       themes: themes,
+      tint: tint,
       closeLabel: context.mounted ? NamaaStrings.of(context).close : title,
       scrim: context.mounted ? NamaaColors.of(context).scrim : null,
       still: context.mounted && MediaQuery.disableAnimationsOf(context),
@@ -63,8 +79,9 @@ class _SheetRoute<T> extends PopupRoute<T> {
     required this.title,
     required this.builder,
     required this.footer,
-    required this.side,
+    required this.style,
     required this.themes,
+    required this.tint,
     required this.closeLabel,
     required this.scrim,
     required this.still,
@@ -73,8 +90,9 @@ class _SheetRoute<T> extends PopupRoute<T> {
   final String title;
   final WidgetBuilder builder;
   final WidgetBuilder? footer;
-  final double side;
+  final NamaaStyle style;
   final CapturedThemes themes;
+  final Widget Function(Widget child) tint;
   final String closeLabel;
   final Color? scrim;
   final bool still;
@@ -102,12 +120,14 @@ class _SheetRoute<T> extends PopupRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) => themes.wrap(
-    _Sheet(
-      title: title,
-      builder: builder,
-      footer: footer,
-      side: side,
-      route: animation,
+    tint(
+      _Sheet(
+        title: title,
+        builder: builder,
+        footer: footer,
+        style: style,
+        route: animation,
+      ),
     ),
   );
 }
@@ -117,14 +137,14 @@ class _Sheet extends StatefulWidget {
     required this.title,
     required this.builder,
     required this.footer,
-    required this.side,
+    required this.style,
     required this.route,
   });
 
   final String title;
   final WidgetBuilder builder;
   final WidgetBuilder? footer;
-  final double side;
+  final NamaaStyle style;
   final Animation<double> route;
 
   @override
@@ -182,7 +202,8 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final colors = NamaaColors.of(context);
+    final style = widget.style;
+    final colors = style.holding(NamaaColors.of(context));
     final media = MediaQuery.of(context);
     final indicator = media.viewPadding.bottom - namaaSystemBar(context);
     final keyboard = media.viewInsets.bottom;
@@ -215,7 +236,7 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
           },
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: NamaaMobile.sheetMaxWidth,
+              maxWidth: style.width ?? NamaaMobile.sheetMaxWidth,
               maxHeight: media.size.height - NamaaMobile.sheetMaxGap,
             ),
             child: Semantics(
@@ -225,6 +246,7 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
               label: widget.title,
               child: NamaaGlass(
                 radius: NamaaRadius.lg,
+                style: style,
                 reveal: _curve,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -234,60 +256,66 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
                   onVerticalDragEnd: _end,
                   child: Material(
                     type: MaterialType.transparency,
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        bottom: indicator > NamaaSpace.s3
-                            ? indicator
-                            : NamaaSpace.s3,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: NamaaSpace.s2),
-                            child: Center(
-                              child: AnimatedContainer(
-                                duration: NamaaMotion.of(
-                                  context,
-                                  NamaaMotion.fastEnter,
-                                ),
-                                curve: NamaaMotion.easeEnter,
-                                width: _dragging
-                                    ? NamaaMobile.sheetHandleDragged
-                                    : NamaaMobile.sheetHandle,
-                                height: NamaaMobile.sheetHandleHeight,
-                                decoration: BoxDecoration(
-                                  color: _dragging
-                                      ? colors.text
-                                      : colors.glassLine,
-                                  borderRadius: BorderRadius.circular(
-                                    NamaaMobile.sheetHandleHeight,
+                    child: NamaaWords(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          bottom: indicator > NamaaSpace.s3
+                              ? indicator
+                              : NamaaSpace.s3,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: NamaaSpace.s2,
+                              ),
+                              child: Center(
+                                child: AnimatedContainer(
+                                  duration: NamaaMotion.of(
+                                    context,
+                                    NamaaMotion.fastEnter,
+                                  ),
+                                  curve: NamaaMotion.easeEnter,
+                                  width: _dragging
+                                      ? NamaaMobile.sheetHandleDragged
+                                      : NamaaMobile.sheetHandle,
+                                  height: NamaaMobile.sheetHandleHeight,
+                                  decoration: BoxDecoration(
+                                    color: _dragging
+                                        ? colors.text
+                                        : colors.glassLine,
+                                    borderRadius: BorderRadius.circular(
+                                      NamaaMobile.sheetHandleHeight,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          _header(context, colors),
-                          Flexible(
-                            child: NamaaScroll(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: widget.side,
+                            _header(context, colors),
+                            Flexible(
+                              child: NamaaScroll(
+                                padding:
+                                    style.padding ??
+                                    const EdgeInsets.symmetric(
+                                      horizontal: NamaaSpace.s3,
+                                    ),
+                                child: Builder(builder: widget.builder),
                               ),
-                              child: Builder(builder: widget.builder),
                             ),
-                          ),
-                          if (widget.footer != null)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                NamaaSpace.s3,
-                                NamaaSpace.s3,
-                                NamaaSpace.s3,
-                                0,
+                            if (widget.footer != null)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  NamaaSpace.s3,
+                                  NamaaSpace.s3,
+                                  NamaaSpace.s3,
+                                  0,
+                                ),
+                                child: Builder(builder: widget.footer!),
                               ),
-                              child: Builder(builder: widget.footer!),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -313,7 +341,9 @@ class _SheetState extends State<_Sheet> with SingleTickerProviderStateMixin {
         Expanded(
           child: Text(
             widget.title,
-            style: NamaaText.title2.copyWith(color: colors.text),
+            style: widget.style
+                .words(NamaaText.title2)
+                .copyWith(color: colors.text),
           ),
         ),
         NamaaIconButton(

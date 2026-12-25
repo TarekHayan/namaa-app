@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
@@ -26,6 +27,8 @@ class NamaaDateField extends StatefulWidget {
     this.help,
     this.error,
     this.today,
+    this.style = const NamaaStyle(),
+    this.menuStyle = const NamaaStyle(),
   });
 
   final String label;
@@ -46,6 +49,12 @@ class NamaaDateField extends StatefulWidget {
 
   /// The clock decides when null.
   final DateTime? today;
+
+  /// The same as in [NamaaPickerBox]. Its accent is also the chosen day.
+  final NamaaStyle style;
+
+  /// The calendar panel, or its sheet on mobile.
+  final NamaaStyle menuStyle;
 
   @override
   State<NamaaDateField> createState() => _NamaaDateFieldState();
@@ -102,6 +111,7 @@ class _NamaaDateFieldState extends State<NamaaDateField> {
     if (widget.onChanged == null) return;
     if (_text.text.trim().isEmpty) {
       if (widget.value != null || _problem != null) _set(null);
+      _askForDay();
       return;
     }
     if (_text.text == _write(widget.value)) return;
@@ -119,6 +129,14 @@ class _NamaaDateFieldState extends State<NamaaDateField> {
       return;
     }
     _form.currentState?.validate();
+  }
+
+  /// The user left the field empty.
+  void _askForDay() {
+    if (!widget.required) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _form.currentState?.validate();
+    });
   }
 
   String? _validate(NamaaStrings strings) => switch (_problem) {
@@ -150,9 +168,11 @@ class _NamaaDateFieldState extends State<NamaaDateField> {
     enabled: widget.onChanged != null,
     help: widget.help,
     error: error,
+    style: widget.style,
   );
 
   Future<void> _openSheet() async {
+    if (_open) return;
     final chosen = ValueNotifier(widget.value);
     final strings = NamaaStrings.of(context);
     final today = _today;
@@ -165,7 +185,13 @@ class _NamaaDateFieldState extends State<NamaaDateField> {
     await showNamaaSheet<void>(
       context,
       title: widget.label,
-      side: NamaaSpace.s2,
+      style: widget.menuStyle
+          .openedBy(widget.style)
+          .or(
+            const NamaaStyle(
+              padding: EdgeInsets.symmetric(horizontal: NamaaSpace.s2),
+            ),
+          ),
       builder: (context) => ValueListenableBuilder(
         valueListenable: chosen,
         builder: (context, value, _) => NamaaCalendar(
@@ -203,12 +229,17 @@ class _NamaaDateFieldState extends State<NamaaDateField> {
         ],
       ),
     );
-    if (mounted) setState(() => _open = false);
+    if (!mounted) return;
+    setState(() => _open = false);
+    if (chosen.value == null) _askForDay();
   }
 
   Widget _desktop(BuildContext context, String? error) {
     final strings = NamaaStrings.of(context);
-    final colors = NamaaColors.of(context);
+    final colors = widget.style.holding(
+      NamaaColors.of(context),
+      enabled: widget.onChanged != null,
+    );
     final value = widget.value;
     return NamaaTypedPicker(
       label: widget.label,
@@ -219,6 +250,8 @@ class _NamaaDateFieldState extends State<NamaaDateField> {
       enabled: widget.onChanged != null,
       icon: NamaaCalendarIcon(day: value?.day),
       openLabel: strings.chooseDate,
+      style: widget.style,
+      menuStyle: widget.menuStyle,
       beside: value == null
           ? null
           : Text(
