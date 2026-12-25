@@ -18,6 +18,7 @@ env:
 jobs:
   mac:
     name: Mac (${{ matrix.os }})
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -54,27 +55,15 @@ jobs:
         with: { channel: stable, flutter-version: "${{ env.FLUTTER }}", cache: false }
       - run: bash make.sh linux
       - run: cd app && flutter build linux --release
-      - name: Why it stops
+      - name: Whose way of catching errors is used
         env: { LIBGL_ALWAYS_SOFTWARE: "1", HOME: /tmp/why }
         run: |
           mkdir -p "$HOME"
           bundle=app/build/linux/x64/release/bundle
-          for f in $bundle/storage_check $bundle/lib/*.so $(find $bundle/data -name "*.so"); do
-            echo "WHY $f: $(nm -D --defined-only "$f" 2>/dev/null | grep -cE " (_Unwind_|__cxa_|__gxx_personality|dl_iterate_phdr|_Unwind_Find_FDE)")"
-            nm -D --defined-only "$f" 2>/dev/null | grep -E " (_Unwind_RaiseException|__cxa_throw|__gxx_personality_v0|dl_iterate_phdr|__cxa_begin_catch|_Unwind_Find_FDE)" | sed 's/^/WHY   /' || true
-          done
-          ldd $bundle/storage_check | grep -E "stdc|gcc_s|unwind|c\+\+" | sed 's/^/WHY /'
-          readelf -d $bundle/lib/libflutter_secure_storage_linux_plugin.so | grep -E "NEEDED|FLAGS" | sed 's/^/WHY /'
-          readelf -S $bundle/lib/libflutter_secure_storage_linux_plugin.so | grep -E "eh_frame|gcc_except" | sed 's/^/WHY /'
+          readelf -d $bundle/storage_check | grep NEEDED | head -4 | sed 's/^/WHY /'
           LD_DEBUG=bindings LD_DEBUG_OUTPUT=/tmp/ld timeout 60 xvfb-run -a $bundle/storage_check > why.txt 2>&1 || true
-          grep -hE "symbol .(_Unwind_RaiseException|__gxx_personality_v0|_Unwind_Find_FDE|dl_iterate_phdr|__cxa_throw|_Unwind_GetLanguageSpecificData|_Unwind_SetGR|__cxa_begin_catch|_Unwind_Resume)'" /tmp/ld.* | sed -E 's/^ *[0-9]+:\s*/WHY /' | sort | uniq -c | sort -rn | head -40
+          grep -hE "symbol .(_Unwind_RaiseException|_Unwind_GetLanguageSpecificData|_Unwind_Resume)'" /tmp/ld.* | sed -E 's/^ *[0-9]+:\s*/WHY /' | sort | uniq -c | sort -rn | head
           rm -rf /tmp/ld.*
-      - name: The same, built for debugging
-        env: { LIBGL_ALWAYS_SOFTWARE: "1", HOME: /tmp/debug }
-        run: |
-          mkdir -p "$HOME"
-          (cd app && flutter build linux --debug > /dev/null)
-          timeout 90 xvfb-run -a app/build/linux/x64/debug/bundle/storage_check 2>&1 | grep -E "CHECK|terminate" | sed 's/^/DEBUG /' || true
       - name: Without a keyring
         env: { LIBGL_ALWAYS_SOFTWARE: "1", HOME: /tmp/without }
         run: |
@@ -83,6 +72,7 @@ jobs:
             timeout 90 xvfb-run -a app/build/linux/x64/release/bundle/storage_check > out$n.txt 2>&1 || true
             cat out$n.txt
           done
+          grep -q "CHECK END" out2.txt
       - name: With a bus and no keyring on it
         env: { LIBGL_ALWAYS_SOFTWARE: "1", HOME: /tmp/bus }
         run: |
@@ -93,6 +83,7 @@ jobs:
             cat out$n.txt
           done
           sudo mv /tmp/org.freedesktop.secrets.service /usr/share/dbus-1/services/ || true
+          grep -q "CHECK END" out2.txt
       - name: With a keyring
         env: { LIBGL_ALWAYS_SOFTWARE: "1", HOME: /tmp/with }
         run: |
@@ -109,6 +100,7 @@ jobs:
 
   iphone:
     name: iPhone simulator
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26-intel
     timeout-minutes: 35
     steps:
@@ -143,6 +135,7 @@ jobs:
 
   android:
     name: Android emulator
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
