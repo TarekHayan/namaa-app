@@ -292,8 +292,34 @@ Future<void> run() async {
     }
   }
 
+  /// Nothing of ours is on the screen, so what is late here is the device.
+  Future<void> plain(String name) async {
+    final list = ScrollController();
+    final route = PageRouteBuilder<void>(
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (_, _, _) => _Plain(list),
+    );
+    unawaited(Navigator.of(c(), rootNavigator: true).push(route));
+    await wait(600);
+    await part(name, (i) async {
+      unawaited(
+        list.animateTo(
+          i.isEven ? 900 : 0,
+          duration: const Duration(milliseconds: 800),
+          curve: Curves.easeInOut,
+        ),
+      );
+      await wait(950);
+    });
+    Navigator.of(c(), rootNavigator: true).pop();
+    await wait(400);
+    list.dispose();
+  }
+
   s.set(() => s.place = 0);
   await wait(400);
+  await plain('plain Flutter');
   _scroll().jumpTo(0);
   hover(away);
   await part('idle', (_) => wait(1500), times: 2);
@@ -535,6 +561,7 @@ Future<void> run() async {
   s.set(() => s.look = _look);
   await wait(500);
   await part('custom look, scroll', scrolls);
+  await plain('plain Flutter again');
   s.set(() => s.look = const NamaaStyle());
   await wait(1300);
   SchedulerBinding.instance.removeTimingsCallback(add);
@@ -574,6 +601,25 @@ Future<void> run() async {
       'draw ${q((t) => t.rasterDuration)}',
     );
   }
+}
+
+class _Plain extends StatelessWidget {
+  const _Plain(this.list);
+
+  final ScrollController list;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    child: ListView.builder(
+      controller: list,
+      itemExtent: 56,
+      itemCount: 100,
+      itemBuilder: (_, i) => ColoredBox(
+        color: i.isEven ? Colors.white : Colors.black12,
+        child: Center(child: Text('$i')),
+      ),
+    ),
+  );
 }
 
 final _look = NamaaStyle(
