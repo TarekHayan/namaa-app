@@ -1,5 +1,6 @@
 {
   "@@locale": "ar",
+  "comma": "، ",
   "done": "تم",
   "cancel": "إلغاء",
   "close": "اقفل",
@@ -59,6 +60,9 @@
   "windowMaximize": "كبّر",
   "windowRestore": "رجّع الحجم",
   "windowClose": "اقفل",
+  "pageMissing": "الصفحة دي مش موجودة",
+  "accountFailed": "حسابك مفتحش",
+  "accountFailedHint": "بياناتك لسه موجودة على الجهاز",
   "newItems": "{count, plural, =1{حاجة جديدة} =2{حاجتين جداد} few{{count} حاجات جديدة} other{{count} حاجة جديدة}}",
   "@newItems": {
     "placeholders": {

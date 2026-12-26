@@ -7,6 +7,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
@@ -70,6 +71,8 @@ class NamaaSelect<T> extends StatelessWidget {
     this.help,
     this.error,
     this.icon,
+    this.style = const NamaaStyle(),
+    this.menuStyle = const NamaaStyle(),
   });
 
   final String label;
@@ -83,6 +86,13 @@ class NamaaSelect<T> extends StatelessWidget {
   final String? error;
   final Widget? icon;
 
+  /// The same as in [NamaaPickerBox]. Its accent is also what is chosen in the
+  /// menu.
+  final NamaaStyle style;
+
+  /// The menu, or the sheet on mobile.
+  final NamaaStyle menuStyle;
+
   @override
   Widget build(BuildContext context) => _SelectBase<T>(
     label: label,
@@ -94,6 +104,8 @@ class NamaaSelect<T> extends StatelessWidget {
     help: help,
     error: error,
     icon: icon,
+    style: style,
+    menuStyle: menuStyle.openedBy(style),
   );
 }
 
@@ -109,6 +121,8 @@ class NamaaMultiSelect<T> extends StatelessWidget {
     this.help,
     this.error,
     this.icon,
+    this.style = const NamaaStyle(),
+    this.menuStyle = const NamaaStyle(),
   });
 
   final String label;
@@ -119,6 +133,10 @@ class NamaaMultiSelect<T> extends StatelessWidget {
   final String? help;
   final String? error;
   final Widget? icon;
+
+  /// Both are the same as in [NamaaSelect].
+  final NamaaStyle style;
+  final NamaaStyle menuStyle;
 
   @override
   Widget build(BuildContext context) => _SelectBase<T>(
@@ -131,6 +149,8 @@ class NamaaMultiSelect<T> extends StatelessWidget {
     help: help,
     error: error,
     icon: icon,
+    style: style,
+    menuStyle: menuStyle.openedBy(style),
   );
 }
 
@@ -145,6 +165,8 @@ class _SelectBase<T> extends StatefulWidget {
     required this.help,
     required this.error,
     required this.icon,
+    required this.style,
+    required this.menuStyle,
   });
 
   final String label;
@@ -156,6 +178,8 @@ class _SelectBase<T> extends StatefulWidget {
   final String? help;
   final String? error;
   final Widget? icon;
+  final NamaaStyle style;
+  final NamaaStyle menuStyle;
 
   @override
   State<_SelectBase<T>> createState() => _SelectBaseState<T>();
@@ -235,6 +259,7 @@ class _SelectBaseState<T> extends State<_SelectBase<T>> {
   }
 
   Future<void> _openSheet() async {
+    if (_open) return;
     setState(() => _open = true);
     await showNamaaSheet<void>(
       context,
@@ -267,6 +292,7 @@ class _SelectBaseState<T> extends State<_SelectBase<T>> {
         );
       },
       footer: widget.many ? _footer : null,
+      style: widget.menuStyle,
     );
     _closing?.cancel();
     if (mounted) setState(() => _open = false);
@@ -393,9 +419,7 @@ class _SelectBaseState<T> extends State<_SelectBase<T>> {
   String? _summary(BuildContext context) {
     final names = _names();
     if (names.isEmpty) return null;
-    return names.join(
-      NamaaStrings.of(context).localeName.startsWith('ar') ? '، ' : ', ',
-    );
+    return names.join(NamaaStrings.of(context).comma);
   }
 
   @override
@@ -408,6 +432,9 @@ class _SelectBaseState<T> extends State<_SelectBase<T>> {
       canRequestFocus: false,
       skipTraversal: true,
       onKeyEvent: _onKey,
+      onFocusChange: (inside) {
+        if (!inside && !NamaaDevice.isMobile(context)) _close();
+      },
       child: NamaaPickerBox(
         label: widget.label,
         value: _summary(context),
@@ -420,12 +447,14 @@ class _SelectBaseState<T> extends State<_SelectBase<T>> {
         help: widget.help,
         error: widget.error,
         focusNode: _focus,
+        style: widget.style,
         wrapBox: mobile
             ? null
             : (box) => NamaaPopup(
                 open: _open,
                 onClose: _close,
                 menu: _desktopMenu,
+                style: widget.menuStyle,
                 child: box,
               ),
       ),
@@ -658,11 +687,11 @@ class _MobileRow extends StatelessWidget {
         final text = !state.enabled
             ? colors.text3
             : chosen
-            ? colors.bg
+            ? colors.onPrimary
             : colors.text;
         return NamaaSurface(
           color: chosen
-              ? state.pick(normal: colors.text, press: colors.primaryPress)
+              ? state.pick(normal: colors.primary, press: colors.primaryPress)
               : state.pick(
                   normal: colors.fill,
                   press: colors.softPress,
@@ -787,7 +816,7 @@ class _MobileTile extends StatelessWidget {
         final text = !state.enabled
             ? colors.text3
             : chosen
-            ? colors.bg
+            ? colors.onPrimary
             : colors.text;
         final icon = option.icon == null && option.motion == null
             ? null
@@ -799,7 +828,7 @@ class _MobileTile extends StatelessWidget {
         );
         return NamaaSurface(
           color: chosen
-              ? state.pick(normal: colors.text, press: colors.primaryPress)
+              ? state.pick(normal: colors.primary, press: colors.primaryPress)
               : state.pick(
                   normal: colors.fill,
                   press: colors.softPress,
@@ -941,7 +970,7 @@ class _DesktopChipState extends State<_DesktopChip> {
         final text = !state.enabled
             ? colors.text3
             : widget.chosen
-            ? colors.bg
+            ? colors.onPrimary
             : colors.text;
         return CustomPaint(
           foregroundPainter: widget.current && NamaaKeyboardMode.active.value
@@ -950,7 +979,7 @@ class _DesktopChipState extends State<_DesktopChip> {
           child: NamaaSurface(
             color: widget.chosen
                 ? state.pick(
-                    normal: colors.text,
+                    normal: colors.primary,
                     hover: colors.primaryHover,
                     press: colors.primaryPress,
                   )
@@ -961,7 +990,9 @@ class _DesktopChipState extends State<_DesktopChip> {
                   ),
             line: !state.enabled
                 ? colors.line
-                : widget.chosen || state.hovered || state.pressed
+                : widget.chosen
+                ? colors.primaryEdge
+                : state.hovered || state.pressed
                 ? colors.text
                 : colors.line,
             dashed: !state.enabled,

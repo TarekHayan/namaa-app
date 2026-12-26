@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/widgets/namaa_dock.dart';
 import 'package:namaa/app/widgets/namaa_place.dart';
 import 'package:namaa/app/widgets/namaa_sidebar.dart';
+import 'package:namaa/app/widgets/namaa_words.dart';
 
 /// The frame around every page: the dock on mobile, the sidebar on desktop.
 class NamaaShell extends StatefulWidget {
@@ -15,6 +17,10 @@ class NamaaShell extends StatefulWidget {
     required this.onPlace,
     this.adds = const [],
     this.hidesDock = false,
+    this.sidebarFolded = false,
+    this.onSidebarFolded,
+    this.dockStyle = const NamaaStyle(),
+    this.sidebarStyle = const NamaaStyle(),
     required this.child,
   });
 
@@ -29,6 +35,16 @@ class NamaaShell extends StatefulWidget {
 
   /// For a page with its own bar at the bottom on mobile.
   final bool hidesDock;
+
+  /// The same as in [NamaaSidebar], on desktop.
+  final bool sidebarFolded;
+  final ValueChanged<bool>? onSidebarFolded;
+
+  /// The same as in [NamaaDock], on mobile.
+  final NamaaStyle dockStyle;
+
+  /// The same as in [NamaaSidebar], on desktop.
+  final NamaaStyle sidebarStyle;
   final Widget child;
 
   /// Tells pages that the user pressed the place where they are, to go back to
@@ -55,36 +71,40 @@ class _NamaaShellState extends State<NamaaShell> {
   @override
   Widget build(BuildContext context) {
     final page = _SamePlace(pressed: _same, child: widget.child);
-    if (NamaaDevice.isMobile(context)) {
-      return NamaaDock(
-        places: [
-          for (final group in widget.groups) ...group.places,
-          ?widget.last,
-        ],
-        hidden: widget.hidesDock,
-        current: widget.current,
-        onPlace: _onPlace,
-        adds: widget.adds,
-        child: page,
-      );
-    }
-    return ColoredBox(
-      color: NamaaColors.of(context).bg,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          NamaaSidebar(
-            groups: widget.groups,
-            last: widget.last,
-            current: widget.current,
-            onPlace: _onPlace,
-            adds: widget.adds,
-          ),
-          Expanded(child: page),
-        ],
-      ),
+    return NamaaWords(
+      child: NamaaDevice.isMobile(context) ? _mobile(page) : _desktop(page),
     );
   }
+
+  Widget _mobile(Widget page) => NamaaDock(
+    places: [for (final group in widget.groups) ...group.places, ?widget.last],
+    hidden: widget.hidesDock,
+    current: widget.current,
+    onPlace: _onPlace,
+    adds: widget.adds,
+    style: widget.dockStyle,
+    child: page,
+  );
+
+  Widget _desktop(Widget page) => ColoredBox(
+    color: NamaaColors.of(context).bg,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NamaaSidebar(
+          groups: widget.groups,
+          last: widget.last,
+          current: widget.current,
+          onPlace: _onPlace,
+          adds: widget.adds,
+          folded: widget.sidebarFolded,
+          onFolded: widget.onSidebarFolded,
+          style: widget.sidebarStyle,
+        ),
+        Expanded(child: page),
+      ],
+    ),
+  );
 }
 
 class _Pressed extends ChangeNotifier {

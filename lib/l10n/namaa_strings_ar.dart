@@ -10,6 +10,9 @@ class NamaaStringsAr extends NamaaStrings {
   NamaaStringsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get comma => '، ';
+
+  @override
   String get done => 'تم';
 
   @override
@@ -185,6 +188,15 @@ class NamaaStringsAr extends NamaaStrings {
 
   @override
   String get windowClose => 'اقفل';
+
+  @override
+  String get pageMissing => 'الصفحة دي مش موجودة';
+
+  @override
+  String get accountFailed => 'حسابك مفتحش';
+
+  @override
+  String get accountFailedHint => 'بياناتك لسه موجودة على الجهاز';
 
   @override
   String newItems(int count) {

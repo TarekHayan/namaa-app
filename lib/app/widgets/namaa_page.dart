@@ -7,6 +7,7 @@ import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_glass_tokens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_command_menu.dart';
 import 'package:namaa/app/widgets/namaa_field.dart';
@@ -21,6 +22,7 @@ import 'package:namaa/app/widgets/namaa_strike.dart';
 import 'package:namaa/app/widgets/namaa_surface.dart';
 import 'package:namaa/app/widgets/namaa_tip.dart';
 import 'package:namaa/app/widgets/namaa_window.dart';
+import 'package:namaa/app/widgets/namaa_words.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -52,7 +54,10 @@ class NamaaPage extends StatefulWidget {
     this.reading = false,
     this.bar,
     this.aside,
+    this.style = const NamaaStyle(),
+    this.barStyle = const NamaaStyle(),
     required this.child,
+    this.lists = const [],
   });
 
   final String title;
@@ -84,7 +89,20 @@ class NamaaPage extends StatefulWidget {
   /// Stays beside [child] on desktop while it scrolls, and goes above it in a
   /// narrow window.
   final Widget? aside;
+
+  /// Its color is behind the whole page, its text is the title, its padding is
+  /// the room at both sides, and its width is the most the content takes on
+  /// desktop. `NamaaTint` changes what opens above the page too.
+  final NamaaStyle style;
+
+  /// The pieces of the top bar and [bar]. With a color of their own they always
+  /// show it.
+  final NamaaStyle barStyle;
   final Widget child;
+
+  /// Slivers below [child], such as [NamaaRowGroup.long]. [child] is built as a
+  /// whole, so what can be long goes here.
+  final List<Widget> lists;
 
   @override
   State<NamaaPage> createState() => _NamaaPageState();
@@ -185,22 +203,52 @@ class _NamaaPageState extends State<NamaaPage>
   ];
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: NamaaColors.of(context).bg,
-    child: NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: BackdropGroup(
-        child: NamaaDevice.isMobile(context)
-            ? _mobile(context)
-            : _desktop(context),
+  Widget build(BuildContext context) {
+    final colors = widget.style.holding(NamaaColors.of(context));
+    return ColoredBox(
+      color: colors.bg,
+      child: NamaaColorScope.part(
+        context,
+        colors: colors,
+        child: NamaaWords(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: BackdropGroup(
+              child: Builder(
+                builder: (context) => NamaaDevice.isMobile(context)
+                    ? _mobile(context)
+                    : _desktop(context),
+              ),
+            ),
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
+
+  /// When the pieces of the bar show their glass.
+  Animation<double> get _barGlass =>
+      widget.barStyle.color == null ? _glass : kAlwaysCompleteAnimation;
+
+  double _side(double approved) => switch (widget.style.padding) {
+    null => approved,
+    final padding => padding.horizontal / 2,
+  };
+
+  /// [NamaaPage.lists] between the sides of the page, and the room below them.
+  List<Widget> _lists(EdgeInsetsGeometry sides, double end) => [
+    if (widget.lists.isNotEmpty) ...[
+      for (final list in widget.lists)
+        SliverPadding(padding: sides, sliver: list),
+      SliverPadding(padding: EdgeInsets.only(bottom: end)),
+    ],
+  ];
 
   Widget _backButton() => _BarButton(
     icon: NamaaNudgeArrow(play: _backs, back: true),
     label: NamaaStrings.of(context).back,
-    glass: _glass,
+    glass: _barGlass,
+    style: widget.barStyle,
     onTap: _back,
   );
 
@@ -208,7 +256,8 @@ class _NamaaPageState extends State<NamaaPage>
     builder: (context) => _BarButton(
       icon: const NamaaIcon(PhosphorIconsLight.dotsThree),
       label: NamaaStrings.of(context).moreActions,
-      glass: _glass,
+      glass: _barGlass,
+      style: widget.barStyle,
       onTap: () => openNamaaMenu(
         context,
         menu,
@@ -220,12 +269,16 @@ class _NamaaPageState extends State<NamaaPage>
   Widget _action(NamaaPageAction action) => _BarButton(
     icon: NamaaIcon(action.icon),
     label: action.label,
-    glass: _glass,
+    glass: _barGlass,
+    style: widget.barStyle,
     onTap: action.onPressed,
   );
 
   Widget _mobile(BuildContext context) {
-    final colors = NamaaColors.of(context);
+    final side = _side(NamaaSpace.s3);
+    final titleStyle = widget.style
+        .words(NamaaText.title1)
+        .copyWith(color: NamaaColors.of(context).text);
     final top = MediaQuery.viewPaddingOf(context).top;
     final menu = _menu(mobile: true);
     final bottom = namaaSystemBar(context) > 0
@@ -237,9 +290,13 @@ class _NamaaPageState extends State<NamaaPage>
           child: NamaaScroll(
             controller: _scroll,
             padding: EdgeInsets.fromLTRB(
-              NamaaSpace.s3,
+              side,
               top + NamaaMobile.topBar + NamaaSpace.s2,
-              NamaaSpace.s3,
+              side,
+              widget.lists.isEmpty ? NamaaMobile.pageEnd : 0,
+            ),
+            lists: _lists(
+              EdgeInsets.symmetric(horizontal: side),
               NamaaMobile.pageEnd,
             ),
             child: Column(
@@ -250,18 +307,11 @@ class _NamaaPageState extends State<NamaaPage>
                   child: MediaQuery.withClampedTextScaling(
                     maxScaleFactor: 1.6,
                     child: widget.done == null
-                        ? Text(
-                            widget.title,
-                            style: NamaaText.title1.copyWith(
-                              color: colors.text,
-                            ),
-                          )
+                        ? Text(widget.title, style: titleStyle)
                         : NamaaStrike(
                             widget.title,
                             done: widget.done!,
-                            style: NamaaText.title1.copyWith(
-                              color: colors.text,
-                            ),
+                            style: titleStyle,
                           ),
                   ),
                 ),
@@ -296,6 +346,7 @@ class _NamaaPageState extends State<NamaaPage>
                 kind: NamaaGlassKind.bar,
                 shared: true,
                 radius: NamaaRadius.md + NamaaSpace.s2,
+                style: widget.barStyle,
                 reveal: shown,
                 child: Padding(
                   padding: const EdgeInsets.all(NamaaSpace.s2),
@@ -337,16 +388,21 @@ class _NamaaPageState extends State<NamaaPage>
     return LayoutBuilder(
       builder: (context, box) {
         final window = MediaQuery.sizeOf(context).width;
-        final side = window < NamaaDesktop.narrowBelow
-            ? NamaaSpace.s3
-            : NamaaDesktop.pageSide;
+        final side = _side(
+          window < NamaaDesktop.narrowBelow
+              ? NamaaSpace.s3
+              : NamaaDesktop.pageSide,
+        );
         final aside = widget.aside;
         final beside = aside != null && window >= NamaaDesktop.asideFrom;
         final most =
-            (widget.reading && !beside
-                ? NamaaDesktop.textMax
-                : NamaaDesktop.contentMax) +
+            (widget.style.width ??
+                (widget.reading && !beside
+                    ? NamaaDesktop.textMax
+                    : NamaaDesktop.contentMax)) +
             side * 2;
+        // From the edge of the page to its content.
+        final edge = math.max(0.0, (box.maxWidth - most) / 2) + side;
         final card = aside == null
             ? null
             : KeyedSubtree(
@@ -367,6 +423,15 @@ class _NamaaPageState extends State<NamaaPage>
                 controller: _scroll,
                 child: NamaaScroll(
                   controller: _scroll,
+                  lists: _lists(
+                    EdgeInsetsDirectional.only(
+                      start: edge,
+                      end:
+                          edge +
+                          (beside ? NamaaDesktop.aside + NamaaSpace.s4 : 0),
+                    ),
+                    NamaaSpace.s5,
+                  ),
                   child: Center(
                     child: ConstrainedBox(
                       constraints: BoxConstraints(maxWidth: most),
@@ -375,7 +440,7 @@ class _NamaaPageState extends State<NamaaPage>
                           side,
                           NamaaDesktop.topBar + NamaaSpace.s2,
                           side,
-                          NamaaSpace.s5,
+                          widget.lists.isEmpty ? NamaaSpace.s5 : 0,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -407,7 +472,7 @@ class _NamaaPageState extends State<NamaaPage>
               PositionedDirectional(
                 top: NamaaDesktop.topBar + NamaaSpace.s2,
                 bottom: 0,
-                end: math.max(0, (box.maxWidth - most) / 2) + side,
+                end: edge,
                 width: NamaaDesktop.aside,
                 child: NamaaScroll(
                   padding: const EdgeInsets.only(bottom: NamaaSpace.s5),
@@ -437,7 +502,12 @@ class _NamaaPageState extends State<NamaaPage>
                           child: IgnorePointer(
                             child: Align(
                               alignment: AlignmentDirectional.centerStart,
-                              child: _DesktopTitle(widget.title, glass: _glass),
+                              child: _DesktopTitle(
+                                widget.title,
+                                glass: _barGlass,
+                                style: widget.barStyle,
+                                words: widget.style.words(NamaaText.title3),
+                              ),
                             ),
                           ),
                         ),
@@ -449,7 +519,10 @@ class _NamaaPageState extends State<NamaaPage>
                                 box.maxWidth / 3,
                               ),
                             ),
-                            child: widget.search,
+                            child: NamaaBarGlass(
+                              shown: _glass,
+                              child: widget.search!,
+                            ),
                           ),
                         for (final action in widget.actions) _action(action),
                         if (menu.isNotEmpty) _dots(menu),
@@ -462,7 +535,8 @@ class _NamaaPageState extends State<NamaaPage>
                               kind: NamaaGlassKind.bar,
                               shared: true,
                               radius: NamaaRadius.md,
-                              reveal: _glass,
+                              style: widget.barStyle,
+                              reveal: _barGlass,
                               keepsContent: true,
                               child: const Padding(
                                 padding: EdgeInsets.all(2),
@@ -534,16 +608,24 @@ class _EnteringState extends State<_Entering>
 }
 
 class _DesktopTitle extends StatelessWidget {
-  const _DesktopTitle(this.text, {required this.glass});
+  const _DesktopTitle(
+    this.text, {
+    required this.glass,
+    required this.style,
+    required this.words,
+  });
 
   final String text;
   final Animation<double> glass;
+  final NamaaStyle style;
+  final TextStyle words;
 
   @override
   Widget build(BuildContext context) => NamaaGlass(
     kind: NamaaGlassKind.bar,
     shared: true,
     radius: NamaaRadius.md,
+    style: style,
     reveal: glass,
     keepsContent: true,
     child: Container(
@@ -559,8 +641,8 @@ class _DesktopTitle extends StatelessWidget {
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: NamaaText.title3.copyWith(
-                color: NamaaColors.of(context).text,
+              style: words.copyWith(
+                color: style.holding(NamaaColors.of(context)).text,
               ),
             ),
           ),
@@ -576,23 +658,26 @@ class _BarButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.glass,
+    required this.style,
     required this.onTap,
   });
 
   final Widget icon;
   final String label;
   final Animation<double> glass;
+  final NamaaStyle style;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final colors = style.holding(NamaaColors.of(context));
     final size = mobile ? NamaaMobile.round : NamaaDesktop.round;
     return NamaaPressable(
       enabled: onTap != null,
       onTap: onTap,
       label: label,
+      corners: style.corners,
       builder: (context, state) => NamaaTip(
         text: label,
         visible: !mobile && (state.hovered || state.ringed),
@@ -600,6 +685,7 @@ class _BarButton extends StatelessWidget {
           kind: NamaaGlassKind.bar,
           shared: true,
           radius: size / 2,
+          style: style,
           reveal: mobile ? kAlwaysCompleteAnimation : glass,
           keepsContent: true,
           child: NamaaSurface(
@@ -609,11 +695,14 @@ class _BarButton extends StatelessWidget {
               press: mobile ? colors.softPress : colors.softHover,
               disabled: colors.fill.withValues(alpha: 0),
             ),
+            corners: style.cornersOr(NamaaRadius.md),
             child: SizedBox.square(
               dimension: size,
               child: IconTheme.merge(
                 data: IconThemeData(
-                  size: mobile ? NamaaIconSize.md : NamaaIconSize.sm,
+                  size:
+                      style.iconSize ??
+                      (mobile ? NamaaIconSize.md : NamaaIconSize.sm),
                   color: state.enabled ? colors.text : colors.text3,
                 ),
                 child: Center(child: icon),
@@ -632,8 +721,6 @@ class _ClockVeil extends StatelessWidget {
 
   final Animation<double> show;
 
-  static const double _blur = 10;
-
   @override
   Widget build(BuildContext context) {
     final color = NamaaColors.of(context).bg;
@@ -647,7 +734,10 @@ class _ClockVeil extends StatelessWidget {
           return ClipRect(
             child: BackdropFilter(
               enabled: !solid,
-              filter: ui.ImageFilter.blur(sigmaX: _blur, sigmaY: _blur),
+              filter: ui.ImageFilter.blur(
+                sigmaX: NamaaGlassTokens.barBlur,
+                sigmaY: NamaaGlassTokens.barBlur,
+              ),
               child: CustomPaint(
                 size: Size.infinite,
                 painter: _VeilPainter(

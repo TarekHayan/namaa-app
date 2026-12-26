@@ -10,6 +10,9 @@ class NamaaStringsEn extends NamaaStrings {
   NamaaStringsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get comma => ', ';
+
+  @override
   String get done => 'Done';
 
   @override
@@ -185,6 +188,15 @@ class NamaaStringsEn extends NamaaStrings {
 
   @override
   String get windowClose => 'Close';
+
+  @override
+  String get pageMissing => 'This page does not exist';
+
+  @override
+  String get accountFailed => 'Your account did not open';
+
+  @override
+  String get accountFailedHint => 'Your data is still on this device';
 
   @override
   String newItems(int count) {

@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
+import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 import 'package:namaa/app/widgets/namaa_mark_shapes.dart';
 
@@ -11,6 +13,48 @@ enum NamaaLoaderMode {
 
   /// Grows once and rests on the complete mark.
   once,
+}
+
+/// Keeps the place of [child], a loader inside a screen, and shows it only when
+/// the wait is long enough to need one.
+class NamaaLongWait extends StatefulWidget {
+  const NamaaLongWait({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<NamaaLongWait> createState() => _NamaaLongWaitState();
+}
+
+class _NamaaLongWaitState extends State<NamaaLongWait> {
+  bool _long = false;
+  late final Timer _timer = Timer(
+    IdentityMotion.worthShowing,
+    () => setState(() => _long = true),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _timer;
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TickerMode(
+    // The plant grows from its start when it shows.
+    enabled: _long,
+    child: AnimatedOpacity(
+      opacity: _long ? 1 : 0,
+      duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
+      child: widget.child,
+    ),
+  );
 }
 
 /// The Namaa mark growing: the stem rises, then each leaf opens.

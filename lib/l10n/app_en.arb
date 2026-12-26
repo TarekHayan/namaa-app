@@ -1,5 +1,6 @@
 {
   "@@locale": "en",
+  "comma": ", ",
   "done": "Done",
   "cancel": "Cancel",
   "close": "Close",
@@ -59,5 +60,8 @@
   "windowMaximize": "Maximize",
   "windowRestore": "Restore",
   "windowClose": "Close",
+  "pageMissing": "This page does not exist",
+  "accountFailed": "Your account did not open",
+  "accountFailedHint": "Your data is still on this device",
   "newItems": "{count, plural, =1{1 new item} other{{count} new items}}"
 }

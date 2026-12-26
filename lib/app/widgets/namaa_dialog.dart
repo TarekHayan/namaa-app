@@ -4,6 +4,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
@@ -34,11 +35,16 @@ Future<bool> showNamaaDialog(
 
   /// The red confirm button. The keyboard starts on the cancel button.
   bool deletes = false,
+
+  /// Its accent is the confirm button, its width is the most it takes, and its
+  /// text is the title.
+  NamaaStyle style = const NamaaStyle(),
 }) async {
   final navigator = Navigator.of(context, rootNavigator: true);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
   final route = _DialogRoute(
     themes: themes,
+    tint: NamaaTint.carry(context),
     scrim: NamaaColors.of(context).scrim,
     closeLabel: NamaaStrings.of(context).close,
     still: MediaQuery.disableAnimationsOf(context),
@@ -51,9 +57,12 @@ Future<bool> showNamaaDialog(
       onConfirm: onConfirm,
       work: deletes ? NamaaWork.delete : work,
       deletes: deletes,
+      style: style,
     ),
   );
-  if (NamaaDevice.isMobile(context)) await namaaHideKeyboard(context);
+  if (NamaaDevice.isMobile(context) && !await namaaHideKeyboard(context)) {
+    return false;
+  }
   if (!navigator.mounted) return false;
   return await navigator.push(route) ?? false;
 }
@@ -61,6 +70,7 @@ Future<bool> showNamaaDialog(
 class _DialogRoute extends PopupRoute<bool> {
   _DialogRoute({
     required this.themes,
+    required this.tint,
     required this.scrim,
     required this.closeLabel,
     required this.still,
@@ -68,6 +78,7 @@ class _DialogRoute extends PopupRoute<bool> {
   });
 
   final CapturedThemes themes;
+  final Widget Function(Widget child) tint;
   final Color scrim;
   final String closeLabel;
   final bool still;
@@ -95,7 +106,7 @@ class _DialogRoute extends PopupRoute<bool> {
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
-  ) => themes.wrap(child);
+  ) => themes.wrap(tint(child));
 }
 
 class _Dialog extends StatefulWidget {
@@ -108,6 +119,7 @@ class _Dialog extends StatefulWidget {
     required this.onConfirm,
     required this.work,
     required this.deletes,
+    required this.style,
   });
 
   final String title;
@@ -118,6 +130,7 @@ class _Dialog extends StatefulWidget {
   final Future<String?> Function()? onConfirm;
   final NamaaWork work;
   final bool deletes;
+  final NamaaStyle style;
 
   @override
   State<_Dialog> createState() => _DialogState();
@@ -168,7 +181,14 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
     final lid = widget.deletes && !still
         ? Future<void>.delayed(NamaaTiming.trashShut)
         : null;
-    final problem = await widget.onConfirm?.call();
+    final String? problem;
+    try {
+      problem = await widget.onConfirm?.call();
+    } catch (_) {
+      // Still reported as an error, but the user is not locked in here.
+      if (mounted) setState(() => _status = NamaaButtonStatus.idle);
+      rethrow;
+    }
     if (problem == null) await lid;
     if (!mounted) return;
     if (problem != null) {
@@ -228,6 +248,7 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
     final show = _show!;
     Widget glass = NamaaGlass(
       radius: NamaaRadius.lg,
+      style: widget.style,
       reveal: show,
       child: Material(
         type: MaterialType.transparency,
@@ -243,7 +264,8 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
       );
     }
     return PopScope(
-      canPop: _status != NamaaButtonStatus.busy,
+      // When the work is done it leaves by itself, with the good answer.
+      canPop: _idle,
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,
@@ -270,9 +292,11 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: mobile
-                      ? NamaaMobile.sheetMaxWidth
-                      : NamaaDesktop.dialog,
+                  maxWidth:
+                      widget.style.width ??
+                      (mobile
+                          ? NamaaMobile.sheetMaxWidth
+                          : NamaaDesktop.dialog),
                 ),
                 child: Semantics(
                   scopesRoute: true,
@@ -297,7 +321,10 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
       child: DecoratedBox(
         decoration: BoxDecoration(shape: BoxShape.circle, color: colors.fill),
         child: IconTheme.merge(
-          data: IconThemeData(size: iconSize, color: color),
+          data: IconThemeData(
+            size: widget.style.iconSize ?? iconSize,
+            color: color,
+          ),
           child: Center(
             child:
                 widget.icon ??
@@ -360,12 +387,14 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              NamaaSpace.s4,
-              32,
-              NamaaSpace.s4,
-              NamaaSpace.s4,
-            ),
+            padding:
+                widget.style.padding ??
+                const EdgeInsets.fromLTRB(
+                  NamaaSpace.s4,
+                  32,
+                  NamaaSpace.s4,
+                  NamaaSpace.s4,
+                ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               spacing: NamaaSpace.s2,
@@ -379,7 +408,9 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
                 Text(
                   widget.title,
                   textAlign: TextAlign.center,
-                  style: NamaaText.title2.copyWith(color: colors.text),
+                  style: widget.style
+                      .words(NamaaText.title2)
+                      .copyWith(color: colors.text),
                 ),
                 if (widget.description != null)
                   Text(
@@ -403,7 +434,7 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
   Widget _desktop(BuildContext context) {
     final colors = NamaaColors.of(context);
     return NamaaScroll(
-      padding: const EdgeInsets.all(NamaaSpace.s4),
+      padding: widget.style.padding ?? const EdgeInsets.all(NamaaSpace.s4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -420,7 +451,9 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
             ),
           Text(
             widget.title,
-            style: NamaaText.title3.copyWith(color: colors.text),
+            style: widget.style
+                .words(NamaaText.title3)
+                .copyWith(color: colors.text),
           ),
           if (widget.description != null)
             Text(

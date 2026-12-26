@@ -148,7 +148,8 @@ class TaskRow extends StatelessWidget {
             : null,
         description: words.join(comma(context)),
         done: task.done,
-        onDone: (done) => _mark(context, task, done),
+        onDone: (done) => data.mark(task, done, still: isStill(context)),
+        lastLeft: data.isToday(task) && data.leftToday == 1,
         marks: [
           if (task.pinned) PhosphorIconsLight.pushPin,
           if (task.remind) PhosphorIconsLight.bell,
@@ -159,7 +160,11 @@ class TaskRow extends StatelessWidget {
             : nav.openForm(task),
         actions: [
           NamaaRowAction.edit(onPressed: () => nav.openForm(task)),
-          NamaaRowAction.delete(onPressed: () => _delete(context, [task])),
+          NamaaRowAction.delete(
+            onPressed: () => context.mounted
+                ? _delete(context, [task])
+                : data.remove([task]),
+          ),
         ],
       ),
     );

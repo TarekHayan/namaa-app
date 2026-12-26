@@ -86,6 +86,7 @@ class NamaaPressable extends StatefulWidget {
     this.onLongPress,
     this.scale = NamaaPress.normal,
     this.radius = NamaaRadius.md,
+    this.corners,
     this.ringGap = NamaaLine.focus,
     this.ringColor,
     this.showRing = true,
@@ -115,6 +116,9 @@ class NamaaPressable extends StatefulWidget {
 
   /// Corners of the keyboard ring's element.
   final double radius;
+
+  /// Takes the place of [radius] for an element in another shape.
+  final BorderRadiusGeometry? corners;
 
   /// From the element to its ring. Negative draws the ring inside.
   final double ringGap;
@@ -216,6 +220,7 @@ class _NamaaPressableState extends State<NamaaPressable> {
           ? NamaaRingPainter(
               color: widget.ringColor ?? NamaaColors.of(context).text,
               radius: widget.radius,
+              corners: widget.corners?.resolve(Directionality.of(context)),
               gap: widget.ringGap,
             )
           : null,
@@ -293,22 +298,29 @@ class NamaaRingPainter extends CustomPainter {
   const NamaaRingPainter({
     required this.color,
     required this.radius,
+    this.corners,
     this.gap = NamaaLine.focus,
   });
 
   final Color color;
   final double radius;
+
+  /// Takes the place of [radius].
+  final BorderRadius? corners;
   final double gap;
 
   @override
   void paint(Canvas canvas, Size size) {
     const width = NamaaLine.focus;
-    final corner = radius.clamp(0.0, size.shortestSide / 2);
+    final box = Offset.zero & size;
+    final shape =
+        corners?.toRRect(box).scaleRadii() ??
+        RRect.fromRectAndRadius(
+          box,
+          Radius.circular(radius.clamp(0.0, size.shortestSide / 2)),
+        );
     canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Offset.zero & size,
-        Radius.circular(corner),
-      ).inflate(gap + width / 2),
+      shape.inflate(gap + width / 2),
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
@@ -318,5 +330,8 @@ class NamaaRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(NamaaRingPainter old) =>
-      old.color != color || old.radius != radius || old.gap != gap;
+      old.color != color ||
+      old.radius != radius ||
+      old.corners != corners ||
+      old.gap != gap;
 }

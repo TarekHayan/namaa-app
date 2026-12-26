@@ -95,6 +95,12 @@ abstract class NamaaStrings {
     Locale('en'),
   ];
 
+  /// No description provided for @comma.
+  ///
+  /// In ar, this message translates to:
+  /// **'، '**
+  String get comma;
+
   /// No description provided for @done.
   ///
   /// In ar, this message translates to:
@@ -448,6 +454,24 @@ abstract class NamaaStrings {
   /// In ar, this message translates to:
   /// **'اقفل'**
   String get windowClose;
+
+  /// No description provided for @pageMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصفحة دي مش موجودة'**
+  String get pageMissing;
+
+  /// No description provided for @accountFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك مفتحش'**
+  String get accountFailed;
+
+  /// No description provided for @accountFailedHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'بياناتك لسه موجودة على الجهاز'**
+  String get accountFailedHint;
 
   /// No description provided for @newItems.
   ///

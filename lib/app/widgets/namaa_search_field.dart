@@ -4,6 +4,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_field.dart';
@@ -41,6 +42,7 @@ class NamaaSearchField extends StatefulWidget {
     this.nothingFound = false,
     this.slashOpens = true,
     this.onCancel,
+    this.style = const NamaaStyle(),
   });
 
   final String hint;
@@ -60,6 +62,9 @@ class NamaaSearchField extends StatefulWidget {
 
   /// The mobile cancel button was pressed. The text is empty already.
   final VoidCallback? onCancel;
+
+  /// The same as in [NamaaField].
+  final NamaaStyle style;
 
   @override
   State<NamaaSearchField> createState() => _NamaaSearchFieldState();
@@ -173,11 +178,12 @@ class _NamaaSearchFieldState extends State<NamaaSearchField> {
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final colors = widget.style.holding(NamaaColors.of(context));
     final strings = NamaaStrings.of(context);
     final empty = _controller.text.isEmpty;
     final box = NamaaFieldBox(
       focusNode: _focus,
+      style: widget.style,
       leading: [
         NamaaActionIcon(
           _isEmpty(widget)
@@ -209,9 +215,10 @@ class _NamaaSearchFieldState extends State<NamaaSearchField> {
         focusNode: _focus,
         semanticLabel: widget.hint,
         placeholder: widget.hint,
-        style: (mobile ? NamaaText.body : NamaaText.small).copyWith(
-          color: colors.text,
-        ),
+        style: widget.style
+            .words(mobile ? NamaaText.body : NamaaText.small)
+            .copyWith(color: colors.text),
+        cursor: widget.style.accent,
         textInputAction: TextInputAction.search,
         onChanged: (text) {
           _closed = false;

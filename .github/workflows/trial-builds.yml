@@ -1,19 +1,18 @@
-name: Trial builds (iPhone, Mac and Linux)
+name: Trial builds
 
-# The trial app for an iPhone and a Mac, built here because the owner has no
-# Mac. Apple signs neither: the owner signs the iPhone file on Windows with
-# Sideloadly, and macOS asks before the first open. Every push starts a build.
+# The trial of signing in, saving and synchronizing, for every system but
+# Windows. Apple signs none of it: the iPhone file is signed on Windows with
+# Sideloadly, and macOS asks before the first open. The Android file is signed
+# again on the computer it is given out from, where the key stays the same.
+# Every push starts a build.
 #
 # Anyone can download what a public repository builds, and the font may not be
-# taken out of it, so both files are locked with BUILD_PASSWORD. To open one:
+# taken out of it, so each file is locked with BUILD_PASSWORD. To open one:
 #   openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in X.enc -out X
-#
-# The Linux app is only built and opened, to know that it works; no file of it
-# is kept.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [sync-trial]
 
 permissions:
   contents: read
@@ -22,22 +21,26 @@ concurrency:
   group: trial-builds-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  APP: -t lib/dev/sync_trial/sync_trial_app.dart --dart-define-from-file=settings.json
+
 jobs:
-  build:
-    name: Build the iPhone and Mac apps
+  iphone:
+    name: Build the iPhone app
     # The Intel pool has free runners; the apps still run on both chips.
     runs-on: macos-26-intel
-    timeout-minutes: 45
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
+      - &code
+        uses: actions/checkout@v4
+      - &flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: 3.50.4
           cache: false
-
-      - name: Restore the fonts
+      - &fonts
+        name: Restore the fonts
         env:
           FONT_1: ${{ secrets.FONT_1 }}
           FONT_2: ${{ secrets.FONT_2 }}
@@ -45,13 +48,32 @@ jobs:
           FONT_4: ${{ secrets.FONT_4 }}
           FONT_5: ${{ secrets.FONT_5 }}
         run: bash tool/restore_fonts.sh
+      - &settings
+        name: Say which server it talks to
+        env:
+          SETTINGS: ${{ secrets.STAGING_SETTINGS }}
+        run: |
+          [ -n "$SETTINGS" ]
+          printf %s "$SETTINGS" > settings.json
+          # The log of a public repository is public: hide each value in it.
+          python3 - <<'PY'
+          import json
+          for value in json.load(open('settings.json')).values():
+              if len(value) > 10:
+                  print('::add-mask::' + value)
+              if value.startswith('https://'):
+                  print('::add-mask::' + value.split('//')[1])
+          PY
 
-      - name: Build for iPhone
+      - name: Build
         env:
           PASS: ${{ secrets.BUILD_PASSWORD }}
         run: |
           set -euo pipefail
-          flutter build ios --release --no-codesign -t lib/dev/trial/trial_app.dart
+          flutter build ios --release --no-codesign $APP
+          # The encrypted database is a library of its own inside the app.
+          ls build/ios/iphoneos/Runner.app/Frameworks | tee inside.txt
+          grep -qi sqlite3mc inside.txt
           mkdir -p out Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qry Namaa-iPhone.ipa Payload
@@ -63,35 +85,81 @@ jobs:
           path: out/Namaa-iPhone.ipa.enc
           retention-days: 7
 
-      - name: Build for Mac
-        run: flutter build macos --release -t lib/dev/trial/trial_app.dart
+  iphone-opens:
+    name: Open it on an iPhone of the simulator
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - *code
+      - *flutter
+      - *fonts
+      - *settings
 
-      - name: Check the Mac app starts, then pack it
+      - name: Build
+        run: flutter build ios --simulator --debug $APP
+
+      - name: Open
+        run: |
+          set -euo pipefail
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          all = [d for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith('iPhone')]
+          print(all[-1]['udid'])
+          print(all[-1]['name'], file=sys.stderr)")
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id" -b > /dev/null
+          xcrun simctl install "$id" build/ios/iphonesimulator/Runner.app
+          mkdir -p checks
+          xcrun simctl launch --stdout="$PWD/out.txt" --stderr="$PWD/err.txt" "$id" com.namaa.app
+          sleep 40
+          xcrun simctl io "$id" screenshot checks/iphone.png
+          tail -40 out.txt err.txt
+          xcrun simctl spawn "$id" launchctl list | grep com.namaa.app
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks-iphone
+          path: checks/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  mac:
+    name: Build and open the Mac app
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - *code
+      - *flutter
+      - *fonts
+      - *settings
+
+      - name: Build
+        run: flutter build macos --release $APP
+
+      - name: Check the app, then pack it
         env:
           PASS: ${{ secrets.BUILD_PASSWORD }}
         run: |
           set -euo pipefail
           app=build/macos/Build/Products/Release/namaa.app
-          mkdir -p checks
-          lipo -archs "$app/Contents/MacOS/namaa" | tee checks/archs.txt
+          mkdir -p checks out
+          # One file for both chips, and so is the encrypted database in it.
+          lipo -archs "$app/Contents/MacOS/namaa" | tee archs.txt
+          grep -q x86_64 archs.txt && grep -q arm64 archs.txt
+          library=$(find "$app/Contents/Frameworks" -type f -iname '*sqlite3mc*' | grep -v -i -E 'plist|resources' | head -1)
+          lipo -archs "$library" | tee archs.txt
+          grep -q x86_64 archs.txt && grep -q arm64 archs.txt
           codesign --verify --deep --strict "$app"
-          "$app/Contents/MacOS/namaa" 2> checks/log.txt &
-          sleep 8
-          screencapture -x checks/open.png || true
+          # Without this right the app never reaches a server.
+          codesign -d --entitlements - --xml "$app" 2>/dev/null | grep -q com.apple.security.network.client
+          "$app/Contents/MacOS/namaa" > log.txt 2>&1 &
+          sleep 15
+          screencapture -x checks/mac.png || true
+          tail -30 log.txt
           pgrep -x namaa
           # This Mac has an Intel chip, where the app must not draw with Impeller.
-          grep "Using the Skia rendering backend" checks/log.txt
-          # The window opens at 1280x720, or as large as this screen allows.
-          cat > size.swift <<'SWIFT'
-          import AppKit
-          let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
-          let ours = list.first { $0[kCGWindowOwnerName as String] as? String == "namaa" && $0[kCGWindowLayer as String] as? Int == 0 }!
-          let bounds = CGRect(dictionaryRepresentation: ours[kCGWindowBounds as String] as! CFDictionary)!
-          let room = NSScreen.main!.visibleFrame.size
-          print("window \(bounds), room \(room)")
-          exit(bounds.width == min(1280, room.width) && bounds.height == min(720, room.height) ? 0 : 1)
-          SWIFT
-          swift size.swift | tee checks/size.txt
+          grep "Using the Skia rendering backend" log.txt
           ditto -c -k --sequesterRsrc --keepParent "$app" Namaa-Mac.zip
           openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-Mac.zip -out out/Namaa-Mac.zip.enc
 
@@ -104,7 +172,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: checks
+          name: checks-mac
           path: checks/
           if-no-files-found: ignore
           retention-days: 7
@@ -114,53 +182,128 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-
+      - *code
       - name: Install what Flutter needs, and a screen to draw on
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev xvfb x11-utils imagemagick
-
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.50.4
-          cache: false
-
-      - name: Restore the fonts
-        env:
-          FONT_1: ${{ secrets.FONT_1 }}
-          FONT_2: ${{ secrets.FONT_2 }}
-          FONT_3: ${{ secrets.FONT_3 }}
-          FONT_4: ${{ secrets.FONT_4 }}
-          FONT_5: ${{ secrets.FONT_5 }}
-        run: bash tool/restore_fonts.sh
+          sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev xvfb x11-utils imagemagick > /dev/null
+      - *flutter
+      - *fonts
+      - *settings
 
       - name: Build
-        run: flutter build linux --release -t lib/dev/trial/trial_app.dart
+        run: flutter build linux --release $APP
 
-      - name: Check the app opens and draws with Skia
+      - name: Check the app, then pack it
         env:
           DISPLAY: ":99"
           LIBGL_ALWAYS_SOFTWARE: "1"
+          PASS: ${{ secrets.BUILD_PASSWORD }}
         run: |
           set -euo pipefail
-          mkdir -p checks
+          mkdir -p checks out
+          bundle=build/linux/x64/release/bundle
+          ls $bundle/lib | tee inside.txt
+          grep -qi sqlite3mc inside.txt
           Xvfb :99 -screen 0 1920x1080x24 +extension GLX &
           sleep 2
-          build/linux/x64/release/bundle/namaa > checks/log.txt 2>&1 &
+          $bundle/namaa > log.txt 2>&1 &
           app=$!
-          sleep 10
-          import -window root checks/open.png || true
-          xwininfo -root -tree | tee checks/windows.txt
-          cat checks/log.txt
+          sleep 12
+          import -window root checks/linux.png || true
+          tail -30 log.txt
           kill -0 "$app"
-          if grep "Impeller rendering backend" checks/log.txt; then exit 1; fi
+          if grep "Impeller rendering backend" log.txt; then exit 1; fi
+          mv $bundle Namaa-Linux
+          tar -czf Namaa-Linux.tar.gz Namaa-Linux
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-Linux.tar.gz -out out/Namaa-Linux.tar.gz.enc
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Namaa-Linux
+          path: out/Namaa-Linux.tar.gz.enc
+          retention-days: 7
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: checks-linux
+          path: checks/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  android:
+    name: Build and open the Android app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - *code
+      - *flutter
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - *fonts
+      - *settings
+
+      - name: Build
+        env:
+          PASS: ${{ secrets.BUILD_PASSWORD }}
+        run: |
+          set -euo pipefail
+          flutter build apk --release $APP
+          app=build/app/outputs/flutter-apk/app-release.apk
+          # The encrypted database, for each kind of phone.
+          unzip -l "$app" | grep -i sqlite3mc | tee inside.txt
+          [ "$(wc -l < inside.txt)" = 3 ]
+          mkdir -p out
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in "$app" -out out/Namaa-Android.apk.enc
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Namaa-Android
+          path: out/Namaa-Android.apk.enc
+          retention-days: 7
+
+      - name: Start an emulator
+        timeout-minutes: 10
+        run: |
+          # avdmanager and the emulator look in different places without this.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$tools/sdkmanager" --licenses > /dev/null || true
+          "$tools/sdkmanager" "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64" > /dev/null
+          echo no | "$tools/avdmanager" create avd -n phone -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.txt 2>&1 &
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 180 "$adb" wait-for-device
+          for i in $(seq 1 60); do
+            [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 5
+          done
+          [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]
+
+      - name: Open
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p checks
+          adb install -r build/app/outputs/flutter-apk/app-release.apk
+          adb logcat -c || true
+          adb shell am start -n com.namaa.app/.MainActivity
+          sleep 30
+          adb exec-out screencap -p > checks/android.png
+          adb logcat -d -s flutter AndroidRuntime | tail -30
+          adb shell pidof com.namaa.app
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks-android
           path: checks/
           if-no-files-found: ignore
           retention-days: 7

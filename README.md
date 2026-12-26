@@ -1,6 +1,6 @@
 # Namaa
 
-The code of the Namaa app, kept here only to build its iPhone and Mac versions. The work itself happens in another repository.
+The code of the Namaa app, kept here only to build its test versions. The work itself happens in another repository.
 
 ## Fonts
 

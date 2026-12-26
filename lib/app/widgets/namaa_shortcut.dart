@@ -16,7 +16,10 @@ class NamaaShortcut {
       Theme.of(context).platform == TargetPlatform.macOS;
 
   bool matches(BuildContext context, KeyEvent event) => SingleActivator(
-    key,
+    // The key that deletes on a Mac is the one that Windows calls Backspace.
+    key == LogicalKeyboardKey.delete && _isMac(context)
+        ? LogicalKeyboardKey.backspace
+        : key,
     control: command && !_isMac(context),
     meta: command && _isMac(context),
     shift: shift,
