@@ -1,0 +1,133 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:namaa/app/launch_screen.dart';
+import 'package:namaa/app/navigation/missing_page.dart';
+import 'package:namaa/app/navigation/namaa_router.dart';
+import 'package:namaa/app/widgets/namaa_button.dart';
+import 'package:namaa/app/widgets/namaa_empty_state.dart';
+import 'package:namaa/foundation/account/account_state.dart';
+import 'package:namaa/foundation/account/open_account.dart';
+
+import '../../support/app_host.dart';
+
+void main() {
+  final someone = SignedIn(SomeAccount());
+
+  testWidgets('the launch leads to signing in when nobody is signed in', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester);
+    expect(placeOf(router), NamaaRoutes.launch);
+    await finishLaunch(tester);
+    expect(placeOf(router), NamaaRoutes.signIn);
+  });
+
+  testWidgets('the launch leads to Today when someone is signed in', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester, account: TestAccount(someone));
+    await finishLaunch(tester);
+    expect(placeOf(router), NamaaRoutes.today);
+  });
+
+  testWidgets('signing in and out moves between the two', (tester) async {
+    final account = TestAccount();
+    final router = await pumpApp(tester, account: account);
+    await finishLaunch(tester);
+    account.now(someone);
+    await tester.pumpAndSettle();
+    expect(placeOf(router), NamaaRoutes.today);
+    account.now(const SignedOut());
+    await tester.pumpAndSettle();
+    expect(placeOf(router), NamaaRoutes.signIn);
+  });
+
+  testWidgets('signing in during the launch does not cut it short', (
+    tester,
+  ) async {
+    final account = TestAccount();
+    final router = await pumpApp(tester, account: account);
+    account.now(someone);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(LaunchScreen), findsOneWidget);
+    await finishLaunch(tester);
+    expect(placeOf(router), NamaaRoutes.today);
+  });
+
+  testWidgets('the launch waits until it is known who uses the app', (
+    tester,
+  ) async {
+    final account = TestAccount(const AccountOpening());
+    final router = await pumpApp(tester, account: account);
+    await finishLaunch(tester);
+    expect(placeOf(router), NamaaRoutes.launch);
+    account.now(someone);
+    await tester.pumpAndSettle();
+    expect(placeOf(router), NamaaRoutes.today);
+  });
+
+  testWidgets('an account that does not open can be tried again', (
+    tester,
+  ) async {
+    final account = TestAccount(const AccountFailed());
+    final router = await pumpApp(tester, account: account);
+    await finishLaunch(tester);
+    expect(placeOf(router), NamaaRoutes.accountFailed);
+    expect(find.text('Your account did not open'), findsOneWidget);
+
+    await tester.tap(find.byType(NamaaButton));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    // Once on the page, once in the toast.
+    expect(find.text('Your account did not open'), findsNWidgets(2));
+
+    account.opensAs = someone;
+    await tester.tap(find.byType(NamaaButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final page = tester.widget<NamaaErrorState>(find.byType(NamaaErrorState));
+    expect(page.status, NamaaRetryStatus.solved);
+    await tester.pumpAndSettle();
+    expect(placeOf(router), NamaaRoutes.today);
+  });
+
+  testWidgets('the places give the account, and leave it when they are gone', (
+    tester,
+  ) async {
+    final open = SomeAccount();
+    final account = TestAccount(SignedIn(open));
+    await pumpApp(tester, account: account);
+    await finishLaunch(tester);
+    final place = tester.element(find.text('Namaa'));
+    expect(place.read<OpenAccount>(), same(open));
+    expect(open.places, 1);
+
+    account.now(const SignedOut());
+    await tester.pumpAndSettle();
+    expect(open.places, 0);
+  });
+
+  testWidgets('nobody opens a place of the app without signing in', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester);
+    await finishLaunch(tester);
+    router.go(NamaaRoutes.today);
+    await tester.pumpAndSettle();
+    expect(placeOf(router), NamaaRoutes.signIn);
+  });
+
+  testWidgets('an unknown address says so and leads back', (tester) async {
+    final router = await pumpApp(tester, account: TestAccount(someone));
+    await finishLaunch(tester);
+    router.go('/nowhere');
+    await tester.pumpAndSettle();
+    expect(find.byType(MissingPage), findsOneWidget);
+    expect(find.text('This page does not exist'), findsOneWidget);
+    expect(find.text('Go back and carry on'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MissingPage), findsNothing);
+    expect(placeOf(router), NamaaRoutes.today);
+  });
+}

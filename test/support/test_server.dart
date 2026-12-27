@@ -1,0 +1,152 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:namaa/foundation/environment.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
+
+/// A server with the real migrations, for the time of one test file.
+abstract interface class TestServer {
+  /// The real client, signed in as [account], or as nobody. A test that gives
+  /// its own [line] can cut it.
+  TestClient client([String? account, http.Client? line]);
+
+  /// An account that is not in use by another test.
+  Future<String> account();
+
+  /// Asks the database with every right.
+  Future<List<Map<String, dynamic>>> admin(String sql);
+}
+
+/// A client that knows as whom it is signed in.
+class TestClient extends SupabaseClient {
+  TestClient(
+    super.url,
+    super.key, {
+    this.account,
+    super.accessToken,
+    super.httpClient,
+  });
+
+  final String? account;
+}
+
+/// The migrations in a Postgres that runs inside Node, without Docker or
+/// internet. See `supabase/tests/server.mjs`.
+class LocalServer implements TestServer {
+  LocalServer._(this._process, this._url);
+
+  final Process _process;
+  final String _url;
+
+  /// In [broken] a piece of the migrations is replaced by a wrong one.
+  static Future<LocalServer> start({
+    Map<String, String> broken = const {},
+  }) async {
+    const folder = 'supabase/tests';
+    if (!Directory('$folder/node_modules').existsSync()) {
+      fail('Run this once: npm ci --prefix $folder');
+    }
+    final process = await Process.start('node', [
+      '--no-warnings',
+      'server.mjs',
+      jsonEncode(broken),
+    ], workingDirectory: folder);
+    process.stderr.transform(utf8.decoder).listen(stderr.write);
+    final first = await process.stdout
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .firstWhere((line) => line.startsWith('port '));
+    return LocalServer._(
+      process,
+      'http://127.0.0.1:${first.substring('port '.length)}',
+    );
+  }
+
+  /// The server stops when nobody writes to it any more.
+  Future<void> stop() async {
+    await _process.stdin.close();
+    await _process.exitCode;
+  }
+
+  @override
+  TestClient client([String? account, http.Client? line]) {
+    final client = TestClient(
+      _url,
+      'sb_publishable_test',
+      account: account,
+      accessToken: () async => account,
+      httpClient: line,
+    );
+    addTearDown(client.dispose);
+    return client;
+  }
+
+  @override
+  Future<String> account() async {
+    final id = const Uuid().v4();
+    await admin("insert into auth.users values ('$id')");
+    return id;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> admin(String sql) async {
+    final answer = await http.post(
+      Uri.parse('$_url/admin'),
+      body: jsonEncode({'sql': sql}),
+    );
+    final body = jsonDecode(answer.body);
+    if (answer.statusCode != 200) throw StateError('$body in: $sql');
+    return (body as List).cast();
+  }
+
+  /// Stops the clock of the server at [now], or lets it go on.
+  Future<void> setNow(DateTime? now) => admin(
+    'update private.test_clock set now_ms = '
+    '${now?.millisecondsSinceEpoch ?? 'null'}',
+  );
+}
+
+/// How the local server treats those who sign in.
+extension SigningIn on LocalServer {
+  NamaaEnvironment get environment =>
+      NamaaEnvironment(serverUrl: _url, serverKey: 'sb_publishable_test');
+
+  static String email(String account) => '$account@test.invalid';
+  static const password = 'right';
+
+  /// The next [times] renewals of a session are turned away.
+  Future<void> beBusy(int times) => _auth({'busy': times});
+
+  /// The devices think that it is so much later than it is.
+  Future<void> setDevicesAhead(Duration time) =>
+      _auth({'ahead': time.inSeconds});
+
+  /// The hour of every session of [account] is over.
+  Future<void> expire(String account) => _auth({'expire': account});
+
+  /// No device of [account] is signed in any more.
+  Future<void> forget(String account) => _auth({'forget': account});
+
+  /// How many devices of [account] are signed in.
+  Future<int> sessionsOf(String account) async {
+    final answer = await _auth({'count': account});
+    return (jsonDecode(answer.body) as Map)['sessions'] as int;
+  }
+
+  Future<http.Response> _auth(Map<String, Object> change) =>
+      http.post(Uri.parse('$_url/admin/auth'), body: jsonEncode(change));
+}
+
+/// Makes [account] a Member of [scope], as accepting an invitation will.
+extension Members on TestServer {
+  Future<void> addMember(String scope, String account) =>
+      admin("insert into public.scope_members values ('$scope', '$account')");
+
+  Future<void> removeMember(String scope, String account) => admin(
+    "delete from public.scope_members "
+    "where scope_id = '$scope' and account_id = '$account'",
+  );
+}

@@ -1,0 +1,153 @@
+import 'dart:async';
+
+import 'package:http/http.dart';
+import 'package:injectable/injectable.dart';
+import 'package:namaa/foundation/account/steady_line.dart';
+import 'package:namaa/foundation/database/secret_store.dart';
+import 'package:namaa/foundation/environment.dart';
+import 'package:namaa/foundation/errors/error_reporter.dart';
+import 'package:namaa/foundation/sync/sync_cubit.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// By what the server knows this device. It says nothing about which account is
+/// open here: an account opens without the server.
+@lazySingleton
+class ServerSession implements SyncSession {
+  ServerSession(
+    this._environment,
+    this._secrets,
+    this._reporter, {
+    @ignoreParam Client? line,
+  }) : _line = SteadyLine(line);
+
+  final NamaaEnvironment _environment;
+  final SecretStore _secrets;
+  final ErrorReporter _reporter;
+  final SteadyLine _line;
+
+  Future<SupabaseClient>? _starting;
+
+  /// Takes up the saved session. It needs no internet.
+  Future<SupabaseClient> start() => _starting ??= _start();
+
+  Future<SupabaseClient> _start() async {
+    final keeper = _SavedSession(_secrets, _reporter);
+    final server = await Supabase.initialize(
+      url: _environment.serverUrl,
+      publishableKey: _environment.serverKey,
+      httpClient: _line,
+      authOptions: FlutterAuthClientOptions(
+        localStorage: keeper,
+        pkceAsyncStorage: keeper,
+        // No way of signing in comes back through a link yet.
+        detectSessionInUri: false,
+      ),
+      postgrestOptions: const PostgrestClientOptions(
+        requestTimeout: Duration(seconds: 30),
+      ),
+      debug: false,
+    );
+    return server.client;
+  }
+
+  GoTrueClient get _auth => Supabase.instance.client.auth;
+
+  @override
+  String? get accountId => _auth.currentUser?.id;
+
+  @override
+  Stream<void> get changes =>
+      _auth.onAuthStateChange
+      // A refresh that fails is tried again by the client.
+      .handleError((_) {});
+
+  /// Answers with the id of the account.
+  Future<String> signIn({
+    required String email,
+    required String password,
+  }) async {
+    await start();
+    final answer = await _auth.signInWithPassword(
+      email: email,
+      password: password,
+    );
+    return answer.user!.id;
+  }
+
+  @override
+  Future<void> renew() async {
+    _line.doubt();
+    await _auth.refreshSession();
+  }
+
+  /// Ends the session of this device only. The device forgets it at once, and
+  /// the server hears of it when there is internet.
+  Future<void> signOut() async {
+    await start();
+    if (_auth.currentSession == null) return;
+    unawaited(_auth.signOut().then<void>((_) {}, onError: (_) {}));
+  }
+}
+
+/// Keeps the session among the secrets. By itself the client would write it
+/// where every program can read it.
+class _SavedSession extends LocalStorage implements GotrueAsyncStorage {
+  _SavedSession(this._secrets, this._reporter);
+
+  final SecretStore _secrets;
+  final ErrorReporter _reporter;
+  String? _saved;
+  bool _taken = false;
+
+  static const _name = 'session';
+
+  @override
+  Future<void> initialize() async => _saved = await getItem(key: _name);
+
+  /// The client takes the session up, and right after that once more. Then it
+  /// would bring back one that has ended meanwhile, so it gets it only once.
+  @override
+  Future<bool> hasAccessToken() async => !_taken && _saved != null;
+
+  @override
+  Future<String?> accessToken() async {
+    _taken = true;
+    return _saved;
+  }
+
+  @override
+  Future<void> persistSession(String session) async {
+    if (session == _saved) return;
+    _saved = session;
+    await setItem(key: _name, value: session);
+  }
+
+  @override
+  Future<void> removePersistedSession() async {
+    _saved = null;
+    await removeItem(key: _name);
+  }
+
+  // A session that cannot be read or saved costs a sign-in, and nothing else.
+
+  @override
+  Future<String?> getItem({required String key}) =>
+      _try(() => _secrets.read(key));
+
+  @override
+  Future<void> setItem({required String key, required String value}) =>
+      _try(() => _secrets.write(key, value));
+
+  @override
+  Future<void> removeItem({required String key}) =>
+      _try(() => _secrets.delete(key));
+
+  Future<T?> _try<T>(Future<T?> Function() work) async {
+    try {
+      return await work();
+    } on Object catch (e, stack) {
+      _reporter.report(e, stack);
+      return null;
+    }
+  }
+}
