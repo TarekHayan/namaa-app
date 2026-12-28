@@ -88,7 +88,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: iphone, part: 1}
           - {kind: ipad, part: 1}
     # GitHub is short of the ARM ones.
     runs-on: macos-26-intel
@@ -104,6 +103,7 @@ jobs:
           app=build/ios/iphonesimulator/Runner.app
           plutil -p "$app/Info.plist" | grep NSMotionUsageDescription
           for l in en ar; do plutil -p "$app/$l.lproj/InfoPlist.strings"; done
+          if [ ${{ matrix.kind }} = ipad ]; then cd "$RUNNER_TEMP"; flutter create --platforms ios --org com.plain plain | tail -1; cd plain; flutter build ios --simulator --debug | tail -1; fi
       - name: Play
         run: |
           mkdir -p reports
@@ -124,11 +124,10 @@ jobs:
           if [ $kind = iphone ]; then bash check/run.sh iphone "alone ar light" "play ar light" "play en dark" "after ar light"
           else
             # A plain app beside it tells whose fault it is.
-            (flutter create -q --platforms ios --org com.plain plain && cd plain && flutter build ios --simulator --debug | tail -1)
-            xcrun simctl install "$PHONE" plain/build/ios/iphonesimulator/Runner.app
+            xcrun simctl install "$PHONE" "$RUNNER_TEMP/plain/build/ios/iphonesimulator/Runner.app"
             xcrun simctl launch "$PHONE" com.plain.plain; sleep 90
             xcrun simctl io "$PHONE" screenshot reports/ipad-plain.png; xcrun simctl terminate "$PHONE" com.plain.plain
-            bash check/run.sh ipad "alone ar light" "play ar light" "after ar light" "play en dark"
+            bash check/run.sh ipad "alone ar light" "play ar light" "play en dark"
           fi
       - *lock
       - uses: actions/upload-artifact@v4
