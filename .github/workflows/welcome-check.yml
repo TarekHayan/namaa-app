@@ -88,9 +88,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {kind: iphone, part: 1}
           - {kind: ipad, part: 1}
-    # GitHub is short of the ARM ones.
-    runs-on: macos-26-intel
+    # Only these have a graphics card.
+    runs-on: macos-26
     timeout-minutes: 75
     defaults: *bash
     steps:
