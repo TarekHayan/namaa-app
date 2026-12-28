@@ -43,7 +43,10 @@ Future<void> main() async {
   final [run, language, theme] = (await _run()).split(' ');
   if (run != 'after') await SharedPreferencesAsync().clear();
   _since.reset();
+  final size = PlatformDispatcher.instance.views.firstOrNull?.physicalSize;
+  await _say('the app starts, $size, ${WidgetsBinding.instance.lifecycleState}');
   await app.main();
+  await _say('the app started, ${WidgetsBinding.instance.lifecycleState}');
   await WidgetsBinding.instance.endOfFrame;
   _listen();
   try {
@@ -284,12 +287,13 @@ Future<void> _choose() async {
   await _picture('11-choose');
   const wanted = [WelcomePiece.tasks, WelcomePiece.worship, WelcomePiece.dates];
   for (final piece in wanted) {
-    if (_mobile || piece != wanted.last) {
-      await _tap(_piece(piece));
-    } else {
-      await _hand('key ${WelcomePiece.numbered.indexOf(piece) + 1}');
-    }
-    await _mine(() => _now.chosen.contains(piece), '$piece is chosen');
+    await _pick(
+      () => _mobile || piece != wanted.last
+          ? _tap(_piece(piece))
+          : _hand('key ${WelcomePiece.numbered.indexOf(piece) + 1}'),
+      () => _now.chosen.contains(piece),
+      '$piece is chosen',
+    );
   }
   await _wait(400);
   await _picture('12-chosen');
@@ -315,12 +319,18 @@ Future<void> _friends() async {
   await _wait(600);
   await _picture('14-friends');
   if (_mobile) {
-    await _tap(_middle(_parts.avatars[WelcomeRacer.sara]!));
-    await _mine(() => _now.friends.length == 1, 'a friend');
+    await _pick(
+      () => _tap(_middle(_parts.avatars[WelcomeRacer.sara]!)),
+      () => _now.friends.contains(WelcomeRacer.sara),
+      'a friend',
+    );
     await _tap(_middle(_parts.avatars[WelcomeRacer.marwan]!));
   } else {
-    await _tap(_middle(_parts.avatars[WelcomeRacer.sara]!));
-    await _mine(() => _now.friends.length == 1, 'a friend');
+    await _pick(
+      () => _tap(_middle(_parts.avatars[WelcomeRacer.sara]!)),
+      () => _now.friends.contains(WelcomeRacer.sara),
+      'a friend',
+    );
     await _hand('key 2');
   }
   await _mine(() => _now.friends.length == 2, 'two friends');
@@ -365,8 +375,11 @@ Future<void> _offline() async {
   await _until(() => _now.hint == WelcomeHint.tick, 'what to do');
   await _wait(600);
   await _picture('19-offline');
-  await _tap(_middle(_parts.here[1]));
-  await _mine(() => _now.waiting == 1, 'a task waits');
+  await _pick(
+    () => _tap(_middle(_parts.here[1])),
+    () => _now.here[1] && !_now.online,
+    'a task waits',
+  );
   await _wait(700);
   await _picture('20-waiting');
   if (Platform.isAndroid) {
@@ -666,6 +679,21 @@ Future<void> _finger(List<Offset> way, int ms) async {
 
 Future<void> _wait(int ms) => Future.delayed(Duration(milliseconds: ms));
 
+/// On a slow device the story may have chosen it just before, and then a touch
+/// leaves it, as it should. One more chooses it.
+Future<void> _pick(
+  Future<void> Function() touch,
+  bool Function() it,
+  String what,
+) async {
+  for (var i = 0; i < 2 && !(it() && _now.touched); i++) {
+    final before = it();
+    await touch();
+    await _until(() => it() != before, '$what, touch $i', 4);
+  }
+  await _mine(it, what);
+}
+
 /// The user did it. After six seconds the story does the same by itself, which
 /// proves nothing about touches.
 Future<void> _mine(bool Function() it, String what) async {
@@ -674,6 +702,8 @@ Future<void> _mine(bool Function() it, String what) async {
 }
 
 Future<void> _until(bool Function() it, String what, [int seconds = 9]) async {
+  // The simulator draws with no graphics card.
+  if (Platform.isIOS) seconds *= 3;
   final from = _since.elapsedMilliseconds;
   while (!it()) {
     if (_since.elapsedMilliseconds - from > seconds * 1000) {

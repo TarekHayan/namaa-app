@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-26-intel]
+        os: [macos-15, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults: &bash
@@ -66,7 +66,7 @@ jobs:
           mkdir -p reports
           node check/hand.mjs mac reports &
           sleep 3
-          eval "bash check/run.sh mac $FOUR"
+          eval "bash check/run.sh mac \"alone en light\" $FOUR"
       - &lock
         name: Lock the pictures
         if: always()
@@ -122,8 +122,15 @@ jobs:
           xcrun simctl bootstatus "$PHONE" -b > /dev/null
           open -a Simulator; sleep 10
           xcrun simctl install "$PHONE" build/ios/iphonesimulator/Runner.app
-          if [ $kind = iphone ]; then eval "bash check/run.sh iphone $PART_${{ matrix.part }}"
-          else bash check/run.sh ipad "play ar light" "after ar light" "play en dark"; fi
+          if [ $kind = iphone ]; then eval "bash check/run.sh iphone \"alone ar light\" $PART_${{ matrix.part }}"
+          else
+            # A plain app beside it tells whose fault it is.
+            (flutter create -q --platforms ios --org com.plain plain && cd plain && flutter build ios --simulator --debug | tail -1)
+            xcrun simctl install "$PHONE" plain/build/ios/iphonesimulator/Runner.app
+            xcrun simctl launch "$PHONE" com.plain.plain; sleep 90
+            xcrun simctl io "$PHONE" screenshot reports/ipad-plain.png; xcrun simctl terminate "$PHONE" com.plain.plain
+            bash check/run.sh ipad "alone ar light" "play ar light" "after ar light" "play en dark"
+          fi
       - *lock
       - uses: actions/upload-artifact@v4
         if: always()

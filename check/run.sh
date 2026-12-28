@@ -87,6 +87,11 @@ for run in "$@"; do
   elif [ "$D" = android ] && [ "$what" = play ]; then back_leaves "the page after Start" || bad=1
   elif [ "$D" = android ] && [ "$what" = first ]; then back_leaves "the first scene" || bad=1
   fi
+  case $D in iphone|ipad)
+    # What the graphics of the system say.
+    xcrun simctl spawn "$PHONE" log show --last 6m --style compact --predicate 'process == "Runner"' 2>/dev/null > "$R/$D-$what-$language-$theme-system.txt"
+    echo "== of the system, $run:"; grep -iE "impeller|metal|gpu|command ?buffer|flutter" "$R/$D-$what-$language-$theme-system.txt" | cut -c1-260 | sort -k5 -u | head -25 ;;
+  esac
   stop
 done
 exit $bad
