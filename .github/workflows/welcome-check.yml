@@ -20,6 +20,10 @@ concurrency:
 env:
   APP: -t check/welcome_check.dart --dart-define=NAMAA_SERVER_URL=http://127.0.0.1:54399 --dart-define=NAMAA_SERVER_KEY=none --dart-define=CHECK_CONTROL=http://127.0.0.1:54400
   PASS: ${{ secrets.BUILD_PASSWORD }}
+  # The parts run side by side, each on a computer of its own.
+  PART_1: '"play ar light" "after ar light"'
+  PART_2: '"play en dark" "play ar dark"'
+  PART_3: '"play en light" "alone ar light"'
   FOUR: '"play ar light" "after ar light" "play en dark" "play ar dark" "play en light" "alone ar light"'
 
 jobs:
@@ -79,7 +83,11 @@ jobs:
 
   iphone:
     if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' iphone')"
-    name: iPhone and iPad
+    name: ${{ matrix.kind }}
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [iphone, ipad]
     runs-on: macos-26
     timeout-minutes: 75
     defaults: *bash
@@ -96,30 +104,26 @@ jobs:
       - name: Play
         run: |
           mkdir -p reports
-          node check/hand.mjs iphone reports &
+          node check/hand.mjs ${{ matrix.kind }} reports &
           pick() { xcrun simctl list devices available -j | python3 -c "
           import json, sys
           all = [d for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith('$1')]
           print(all[-1]['udid'])
           print(all[-1]['name'], file=sys.stderr)"; }
-          bad=0
-          for kind in iphone ipad; do
-            if [ $kind = iphone ]; then PHONE=$(pick iPhone); else PHONE=$(pick iPad); fi
-            export PHONE
-            xcrun simctl boot "$PHONE"
-            xcrun simctl bootstatus "$PHONE" -b > /dev/null
-            open -a Simulator; sleep 15
-            xcrun simctl install "$PHONE" build/ios/iphonesimulator/Runner.app
-            if [ $kind = iphone ]; then eval "bash check/run.sh iphone $FOUR" || bad=1
-            else bash check/run.sh ipad "play ar light" "after ar light" "play en dark" || bad=1; fi
-            xcrun simctl shutdown "$PHONE"
-          done
-          exit $bad
+          kind=${{ matrix.kind }}
+          if [ $kind = iphone ]; then PHONE=$(pick iPhone); else PHONE=$(pick iPad); fi
+          export PHONE
+          xcrun simctl boot "$PHONE"
+          xcrun simctl bootstatus "$PHONE" -b > /dev/null
+          open -a Simulator; sleep 10
+          xcrun simctl install "$PHONE" build/ios/iphonesimulator/Runner.app
+          if [ $kind = iphone ]; then eval "bash check/run.sh iphone $FOUR"
+          else bash check/run.sh ipad "play ar light" "after ar light" "play en dark"; fi
       - *lock
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: welcome-iphone
+          name: welcome-${{ matrix.kind }}
           path: out
           retention-days: 3
 
@@ -152,7 +156,11 @@ jobs:
 
   linux:
     if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' linux')"
-    name: Linux
+    name: Linux (${{ matrix.part }})
+    strategy: &parts
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     defaults: *bash
@@ -178,18 +186,20 @@ jobs:
           openbox > /dev/null 2>&1 &
           node check/hand.mjs linux reports &
           sleep 3
-          eval "dbus-run-session -- bash check/run.sh linux $FOUR"
+          part=PART_${{ matrix.part }}
+          eval "dbus-run-session -- bash check/run.sh linux ${!part}"
       - *lock
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: welcome-linux
+          name: welcome-linux-${{ matrix.part }}
           path: out
           retention-days: 3
 
   windows:
     if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' windows')"
-    name: Windows
+    name: Windows (${{ matrix.part }})
+    strategy: *parts
     runs-on: windows-2025
     timeout-minutes: 60
     defaults: *bash
@@ -209,22 +219,24 @@ jobs:
           mkdir -p reports
           node check/hand.mjs windows reports &
           sleep 3
-          eval "bash check/run.sh windows $FOUR"
+          part=PART_${{ matrix.part }}
+          eval "bash check/run.sh windows ${!part}"
       - *lock
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: welcome-windows
+          name: welcome-windows-${{ matrix.part }}
           path: out
           retention-days: 3
 
   android:
     if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' android')"
-    name: Android (${{ matrix.api }})
+    name: Android (${{ matrix.api }}, ${{ matrix.part }})
     strategy:
       fail-fast: false
       matrix:
         api: [35, 36]
+        part: [1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults: *bash
@@ -283,12 +295,14 @@ jobs:
           sleep 20
           node check/hand.mjs android reports &
           sleep 3
-          eval "bash check/run.sh android \"first ar light\" $FOUR \"still ar light\"" || {
+          part=PART_${{ matrix.part }}
+          [ ${{ matrix.part }} = 1 ] && more='"first ar light" "still ar light"'
+          eval "bash check/run.sh android ${!part} ${more:-}" || {
             tail -15 emulator.txt | cut -c1-300; exit 1; }
       - *lock
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: welcome-android-${{ matrix.api }}
+          name: welcome-android-${{ matrix.api }}-${{ matrix.part }}
           path: out
           retention-days: 3

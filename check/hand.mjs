@@ -52,13 +52,16 @@ const linux = {
   move: to,
   down: async (x, y) => { await to(x, y); await wait(40); await run('xdotool', 'mousedown', 1); },
   up: async (x, y) => { await to(x, y); await wait(40); await run('xdotool', 'mouseup', 1); },
-  drag: async (x, y, a, b, ms) => {
+  drag: async (...way) => {
+    await linux.pull(...way);
+    await run('xdotool', 'mouseup', 1);
+  },
+  pull: async (x, y, a, b, ms) => {
     await linux.down(x, y);
     for (let i = 1; i <= 12; i++) {
       await to(Math.round(+x + (a - x) * i / 12), Math.round(+y + (b - y) * i / 12));
       await wait(ms / 12);
     }
-    await run('xdotool', 'mouseup', 1);
   },
   scroll: async (by, x, y) => { await to(x, y); await run('xdotool', 'click', by < 0 ? 4 : 5); },
   key: (name) => run('xdotool', 'key', names[name] ?? name),
@@ -66,7 +69,7 @@ const linux = {
 };
 
 // `hand.swift` and `hand.py` know the same words.
-const words = ['tap', 'move', 'down', 'up', 'drag', 'scroll', 'key', 'buttons'];
+const words = ['tap', 'move', 'down', 'up', 'drag', 'pull', 'scroll', 'key', 'buttons'];
 const by = (...start) => ({
   ...Object.fromEntries(words.map((word) => [word, (...args) => run(...start, word, ...args)])),
   keys: (...args) => { later(...start, 'keys', ...args); },
@@ -128,4 +131,4 @@ createServer(async (request, response) => {
     response.statusCode = 500;
     response.end(error.message);
   }
-}).listen(54400, '127.0.0.1', () => console.log(`the hand is ready for ${device}`));
+}).listen(+(process.env.CHECK_PORT ?? 54400), '127.0.0.1', () => console.log(`the hand is ready for ${device}`));

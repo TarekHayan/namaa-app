@@ -68,6 +68,8 @@ for run in "$@"; do
   [ "$D" = mac ] && allow_mac
   for i in $(seq 1 240); do
     grep -q -E "^CHECK (END|FAILED)" "$R/$D.txt" && break
+    # It did not even open.
+    [ "$i" = 75 ] && [ ! -s "$R/$D.txt" ] && break
     sleep 1
   done
   if ! grep -q "^CHECK END" "$R/$D.txt"; then

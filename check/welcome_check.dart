@@ -24,7 +24,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// that plays it is outside, in `hand.mjs`: a real finger, mouse or keyboard of
 /// the system. Only the iPhone of the simulator has none, so there the touches
 /// come from here.
-const _control = String.fromEnvironment('CHECK_CONTROL');
+final _control = Platform.environment.containsKey('CHECK_PORT')
+    ? 'http://127.0.0.1:${Platform.environment['CHECK_PORT']}'
+    : const String.fromEnvironment('CHECK_CONTROL');
 final _device =
     Platform.environment['CHECK_NAME'] ??
     const String.fromEnvironment('CHECK_DEVICE');
@@ -42,6 +44,7 @@ Future<void> main() async {
   if (run != 'after') await SharedPreferencesAsync().clear();
   _since.reset();
   await app.main();
+  await WidgetsBinding.instance.endOfFrame;
   _listen();
   try {
     await _settle(language, theme);
@@ -56,6 +59,8 @@ Future<void> main() async {
         await _until(() => _now.awakePlant, 'the plant is awake');
       case 'still':
         await _stillStory();
+      default:
+        await _only(int.parse(run));
     }
     _frames();
     await _say(_errors == 0 ? 'CHECK END' : 'CHECK FAILED: $_errors errors');
@@ -119,10 +124,11 @@ Future<void> _settle(String language, String theme) async {
   final speaks = Localizations.localeOf(context).languageCode;
   final looks = Theme.of(context).brightness.name;
   final size = MediaQuery.sizeOf(context);
+  final safe = MediaQuery.viewPaddingOf(context);
   await _say(
     'opened in $speaks and $looks after ${_since.elapsedMilliseconds} ms, '
-    '$size, ratio ${MediaQuery.devicePixelRatioOf(context)}, '
-    'safe ${MediaQuery.viewPaddingOf(context)}, '
+    '${size.width} x ${size.height}, ratio ${MediaQuery.devicePixelRatioOf(context)}, '
+    'safe ${safe.top} ${safe.bottom}, '
     'motion ${MediaQuery.disableAnimationsOf(context) ? 'reduced' : 'full'}',
   );
   if (speaks == language && looks == theme) return;
@@ -156,7 +162,34 @@ Offset _middle(GlobalKey key) {
 Finder _button(String label) => find.widgetWithText(NamaaButton, label);
 
 /// The whole story, by hand.
+final _scenes = [_thePlant, _pieces, _choose, _friends, _offline, _end];
+
 Future<void> _play() async {
+  // One that fails does not hide the ones after it.
+  for (final scene in WelcomeScene.values) {
+    try {
+      while (_now.scene != scene) {
+        _cubit.open(scene);
+      }
+      await _scenes[scene.index]();
+    } on Object catch (e, stack) {
+      _errors++;
+      await _picture('failed-${scene.name}');
+      await _say('FAILED ${scene.name}: $e\n${_state()}\n$stack');
+    }
+  }
+}
+
+/// One scene alone.
+Future<void> _only(int number) async {
+  final scene = WelcomeScene.values[number];
+  while (_now.scene != scene) {
+    _cubit.open(scene);
+  }
+  await _scenes[number]();
+}
+
+Future<void> _thePlant() async {
   // 1. The plant.
   await _picture('01-seed');
   await _wait(700);
@@ -200,6 +233,9 @@ Future<void> _play() async {
   await _scene(WelcomeScene.pieces);
   await _ok('back goes a scene back, and on again');
 
+}
+
+Future<void> _pieces() async {
   // 2. The pieces.
   await _until(() => _now.hint == WelcomeHint.pieces, 'what to do');
   await _wait(700);
@@ -215,12 +251,7 @@ Future<void> _play() async {
     await _shakeOrPress(_strings.welcomeHintPhonePiecesShake);
   } else {
     final from = _piece(first), to = _place(first);
-    await _hand('down ${_xy(from)}');
-    await _wait(80);
-    for (var i = 1; i <= 8; i++) {
-      await _hand('move ${_xy(Offset.lerp(from, to, i / 8.5)!)}');
-      await _wait(30);
-    }
+    await _hand('pull ${_xy(from)} ${_xy(Offset.lerp(from, to, 0.93)!)} 500');
     await _until(() => _parts.world.near.value, 'the piece is near');
     await _wait(250);
     await _picture('09-dragged');
@@ -235,6 +266,9 @@ Future<void> _play() async {
   await _scene(WelcomeScene.choose);
   await _ok('the pieces');
 
+}
+
+Future<void> _choose() async {
   // 3. Choosing.
   await _until(() => _now.hint == WelcomeHint.choose, 'what to do');
   await _wait(500);
@@ -268,6 +302,9 @@ Future<void> _play() async {
   await _scene(WelcomeScene.friends);
   await _ok('choosing');
 
+}
+
+Future<void> _friends() async {
   // 4. Friends and the race.
   await _until(() => _now.hint == WelcomeHint.friends, 'what to do');
   await _wait(600);
@@ -320,6 +357,9 @@ Future<void> _play() async {
   await _scene(WelcomeScene.offline);
   await _ok('friends and the race');
 
+}
+
+Future<void> _offline() async {
   // 5. No internet.
   await _until(() => _now.hint == WelcomeHint.tick, 'what to do');
   await _wait(600);
@@ -360,6 +400,9 @@ Future<void> _play() async {
   await _scene(WelcomeScene.end);
   await _ok('no internet');
 
+}
+
+Future<void> _end() async {
   // 6. The end.
   await _wait(1000);
   await _picture('23-gathering');
@@ -492,7 +535,7 @@ Future<void> _corners() async {
       'on the line of the buttons',
     );
   }
-  await _say('the language is at $language');
+  await _say('the language is at ${_edges(language)}');
   if (Platform.isMacOS) {
     // As "x y width height" each, inside the window.
     final answer = await _hand('buttons');
@@ -500,15 +543,18 @@ Future<void> _corners() async {
     for (final part in answer.trim().split(',')) {
       final [x, y, w, h] = part.trim().split(' ').map(double.parse).toList();
       final its = Rect.fromLTWH(x, y, w, h);
-      _expect(!language.inflate(4).overlaps(its), 'nothing under $its');
+      _expect(!language.inflate(4).overlaps(its), 'nothing under ${_edges(its)}');
       for (final e in find.byType(NamaaButton).hitTestable().evaluate()) {
         final box = e.renderObject! as RenderBox;
         final at = box.localToGlobal(Offset.zero) & box.size;
-        _expect(!at.overlaps(its), 'no button under $its');
+        _expect(!at.overlaps(its), 'no button under ${_edges(its)}');
       }
     }
   }
 }
+
+String _edges(Rect it) =>
+    '${it.left.round()}-${it.right.round()} x ${it.top.round()}-${it.bottom.round()}';
 
 /// A phone stays upright in Welcome only. A tablet turns as it likes.
 Future<void> _upright(String where, {required bool turns}) async {
@@ -517,7 +563,7 @@ Future<void> _upright(String where, {required bool turns}) async {
   if (await _hand('turn side') == 'no') return;
   await _wait(3500);
   final side = size().width > size().height;
-  await _say('turned on its side $where: ${size()}');
+  await _say('turned $where: ${size().width} x ${size().height}');
   if (side) await _picture('50-side-${where.split(' ').first}');
   await _hand('turn up');
   await _wait(2500);
@@ -575,7 +621,7 @@ Future<void> _shakeOrPress(String words, {bool gone = false}) async {
   await _tap(_c.getCenter(find.text(words).hitTestable().first));
 }
 
-double get _ratio => Platform.isAndroid
+double get _ratio => Platform.isAndroid || Platform.isWindows
     ? _c.binding.platformDispatcher.views.first.devicePixelRatio
     : 1;
 String _xy(Offset at) =>

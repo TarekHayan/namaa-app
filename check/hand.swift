@@ -55,7 +55,7 @@ case "up":
   mouse(.leftMouseDragged, at(n(1), n(2)))
   pause(40)
   mouse(.leftMouseUp, at(n(1), n(2)))
-case "drag":
+case "drag", "pull":
   mouse(.mouseMoved, at(n(1), n(2)))
   pause(40)
   mouse(.leftMouseDown, at(n(1), n(2)))
@@ -64,7 +64,7 @@ case "drag":
     mouse(.leftMouseDragged, at(n(1) + (n(3) - n(1)) * t, n(2) + (n(4) - n(2)) * t))
     pause(n(5) / 20)
   }
-  mouse(.leftMouseUp, at(n(3), n(4)))
+  if word == "drag" { mouse(.leftMouseUp, at(n(3), n(4))) }
 case "scroll":
   mouse(.mouseMoved, at(n(2), n(3)))
   pause(40)
