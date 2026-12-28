@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
 
-/// A filled shape with an optional edge. Its colors fade when they change.
+/// A filled shape with an optional edge. Its colors fade when they change, but
+/// not with the theme: the new ones spread over the screen as they are.
 ///
 /// Corners are capped at half the height, so a large radius makes a capsule.
 /// The edge is drawn inside and takes no room, so a thicker one moves nothing.
@@ -15,6 +16,7 @@ class NamaaSurface extends ImplicitlyAnimatedWidget {
     this.lineWidth = NamaaLine.border,
     this.dashed = false,
     this.corners = const BorderRadius.all(Radius.circular(NamaaRadius.md)),
+    this.fadesWithTheme = false,
     super.duration = NamaaMotion.fastEnter,
     super.curve = NamaaMotion.easeEnter,
   });
@@ -28,6 +30,9 @@ class NamaaSurface extends ImplicitlyAnimatedWidget {
   final bool dashed;
   final BorderRadiusGeometry corners;
 
+  /// For the switch that changes the theme: it ends its own motion.
+  final bool fadesWithTheme;
+
   @override
   AnimatedWidgetBaseState<NamaaSurface> createState() => _NamaaSurfaceState();
 }
@@ -36,6 +41,19 @@ class _NamaaSurfaceState extends AnimatedWidgetBaseState<NamaaSurface> {
   ColorTween? _color;
   ColorTween? _line;
   Tween<double>? _width;
+  Brightness? _brightness;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final brightness = Theme.of(context).brightness;
+    if (_brightness != null &&
+        _brightness != brightness &&
+        !widget.fadesWithTheme) {
+      controller.value = 1;
+    }
+    _brightness = brightness;
+  }
 
   static Color _clear(Color? color) => color ?? const Color(0x00000000);
 

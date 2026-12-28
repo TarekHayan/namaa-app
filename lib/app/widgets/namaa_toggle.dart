@@ -4,6 +4,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_field.dart';
@@ -37,6 +38,7 @@ class NamaaToggle extends StatefulWidget {
     this.busy = false,
     this.error,
     this.focusNode,
+    this.style = const NamaaStyle(),
   });
 
   final NamaaToggleKind kind;
@@ -52,6 +54,10 @@ class NamaaToggle extends StatefulWidget {
   /// Says what went wrong. For a switch that failed, put [value] back too.
   final String? error;
   final FocusNode? focusNode;
+
+  /// Its text and padding are for the words. The rest is for the mark: see
+  /// [NamaaToggleMark.style].
+  final NamaaStyle style;
 
   @override
   State<NamaaToggle> createState() => _NamaaToggleState();
@@ -77,7 +83,8 @@ class _NamaaToggleState extends State<NamaaToggle> {
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final style = widget.style;
+    final colors = style.tinted(NamaaColors.of(context));
     final enabled = widget.onChanged != null;
     final isSwitch = widget.kind == NamaaToggleKind.toggle;
     final inGroup = _InGroup.of(context);
@@ -101,6 +108,7 @@ class _NamaaToggleState extends State<NamaaToggle> {
                       : mobile
                       ? NamaaRadius.mobileCheck
                       : NamaaRadius.desktopCheck,
+                  corners: style.corners?.resolve(Directionality.of(context)),
                 )
               : null,
           child: NamaaToggleMark(
@@ -109,6 +117,7 @@ class _NamaaToggleState extends State<NamaaToggle> {
             busy: widget.busy,
             error: widget.error != null,
             state: state,
+            style: style,
           ),
         );
         final words = Column(
@@ -117,9 +126,9 @@ class _NamaaToggleState extends State<NamaaToggle> {
           children: [
             Text(
               widget.label,
-              style: (mobile ? NamaaText.body : NamaaText.small).copyWith(
-                color: enabled ? colors.text : colors.text3,
-              ),
+              style: style
+                  .words(mobile ? NamaaText.body : NamaaText.small)
+                  .copyWith(color: enabled ? colors.text : colors.text3),
             ),
             if (widget.description != null)
               Text(
@@ -135,7 +144,9 @@ class _NamaaToggleState extends State<NamaaToggle> {
             : IconTheme.merge(
                 data: IconThemeData(
                   color: enabled ? colors.text2 : colors.text3,
-                  size: mobile ? NamaaIconSize.md : NamaaDesktop.toggleIcon,
+                  size:
+                      style.iconSize ??
+                      (mobile ? NamaaIconSize.md : NamaaDesktop.toggleIcon),
                 ),
                 child: widget.icon!,
               );
@@ -147,10 +158,12 @@ class _NamaaToggleState extends State<NamaaToggle> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: NamaaMobile.button),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: NamaaSpace.s4,
-                  vertical: NamaaSpace.s2,
-                ),
+                padding:
+                    style.padding ??
+                    const EdgeInsets.symmetric(
+                      horizontal: NamaaSpace.s4,
+                      vertical: NamaaSpace.s2,
+                    ),
                 child: Row(
                   spacing: NamaaSpace.s3,
                   children: [
@@ -166,7 +179,9 @@ class _NamaaToggleState extends State<NamaaToggle> {
         return ConstrainedBox(
           constraints: const BoxConstraints(minHeight: NamaaDesktop.toggleRow),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: NamaaSpace.s1),
+            padding:
+                style.padding ??
+                const EdgeInsets.symmetric(vertical: NamaaSpace.s1),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: NamaaSpace.s2,
@@ -222,23 +237,45 @@ class _InGroup extends InheritedWidget {
 
 /// Toggles that belong together: one card on mobile, side by side on desktop.
 class NamaaToggleGroup extends StatelessWidget {
-  const NamaaToggleGroup({super.key, required this.children, this.error});
+  const NamaaToggleGroup({
+    super.key,
+    required this.children,
+    this.error,
+    this.style = const NamaaStyle(),
+  });
 
   final List<Widget> children;
 
   /// A problem with the whole group.
   final String? error;
 
+  /// The card around them. On desktop it is there only if this gives it a color
+  /// or an edge. Its accent goes to every toggle in it.
+  final NamaaStyle style;
+
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final colors = style.holding(NamaaColors.of(context));
     if (!mobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Wrap(spacing: NamaaSpace.s4, children: children),
+          NamaaSurface(
+            color: style.color,
+            line: style.line,
+            lineWidth: style.lineWidth ?? NamaaLine.border,
+            corners: style.cornersOr(NamaaRadius.md),
+            child: Padding(
+              padding: style.padding ?? EdgeInsets.zero,
+              child: NamaaColorScope.part(
+                context,
+                colors: colors,
+                child: Wrap(spacing: NamaaSpace.s4, children: children),
+              ),
+            ),
+          ),
           if (error != null) NamaaErrorText(error!),
         ],
       );
@@ -248,25 +285,35 @@ class NamaaToggleGroup extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         NamaaSurface(
-          color: colors.card,
-          line: error == null ? colors.border : colors.danger,
-          lineWidth: error == null ? NamaaLine.border : NamaaLine.active,
+          color: style.color ?? colors.card,
+          line: error == null ? style.line ?? colors.border : colors.danger,
+          lineWidth: error == null
+              ? style.lineWidth ?? NamaaLine.border
+              : NamaaLine.active,
+          corners: style.cornersOr(NamaaRadius.md),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(NamaaRadius.md),
+            borderRadius: style.cornersOr(NamaaRadius.md),
             child: _InGroup(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final (i, child) in children.indexed) ...[
-                    if (i > 0)
-                      SizedBox(
-                        height: NamaaLine.border,
-                        width: double.infinity,
-                        child: ColoredBox(color: colors.border),
-                      ),
-                    child,
-                  ],
-                ],
+              child: Padding(
+                padding: style.padding ?? EdgeInsets.zero,
+                child: NamaaColorScope.part(
+                  context,
+                  colors: colors,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final (i, child) in children.indexed) ...[
+                        if (i > 0)
+                          SizedBox(
+                            height: NamaaLine.border,
+                            width: double.infinity,
+                            child: ColoredBox(color: colors.border),
+                          ),
+                        child,
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -302,12 +349,20 @@ class NamaaRadioGroup<T> extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.error,
+    this.style = const NamaaStyle(),
+    this.groupStyle = const NamaaStyle(),
   });
 
   final List<NamaaRadioOption<T>> options;
   final T? value;
   final ValueChanged<T>? onChanged;
   final String? error;
+
+  /// Every circle and its words, as in [NamaaToggle].
+  final NamaaStyle style;
+
+  /// What is around them, as in [NamaaToggleGroup].
+  final NamaaStyle groupStyle;
 
   @override
   State<NamaaRadioGroup<T>> createState() => _NamaaRadioGroupState<T>();
@@ -377,6 +432,7 @@ class _NamaaRadioGroupState<T> extends State<NamaaRadioGroup<T>> {
       onKeyEvent: _onKey,
       child: NamaaToggleGroup(
         error: widget.error,
+        style: widget.groupStyle,
         children: [
           for (final (i, option) in widget.options.indexed)
             NamaaToggle(
@@ -386,6 +442,7 @@ class _NamaaRadioGroupState<T> extends State<NamaaRadioGroup<T>> {
               icon: option.icon,
               value: option.value == widget.value,
               focusNode: _nodes[i],
+              style: widget.style,
               onChanged: option.enabled && widget.onChanged != null
                   ? (_) => widget.onChanged!(option.value)
                   : null,
@@ -406,6 +463,7 @@ class NamaaToggleMark extends StatelessWidget {
     this.busy = false,
     this.error = false,
     required this.state,
+    this.style = const NamaaStyle(),
   });
 
   final NamaaToggleKind kind;
@@ -414,23 +472,38 @@ class NamaaToggleMark extends StatelessWidget {
   final bool error;
   final NamaaPressState state;
 
+  /// Its accent is the color when it is on, its color and line when it is off,
+  /// and its height is its size.
+  final NamaaStyle style;
+
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final colors = style.tinted(NamaaColors.of(context));
     final enabled = state.enabled;
     final strong = enabled && (error || state.hovered);
     final edge = !enabled
         ? colors.line
         : error
         ? colors.danger
-        : value || state.hovered || state.pressed
+        : value
+        ? colors.primaryEdge
+        : state.hovered || state.pressed
         ? colors.text
-        : colors.line;
+        : style.line ?? colors.line;
+    final edgeWidth = style.lineWidth ?? NamaaLine.border;
     if (kind == NamaaToggleKind.toggle) {
-      return _switch(context, mobile, colors, edge, strong);
+      return _switch(
+        context,
+        mobile,
+        colors,
+        edge,
+        strong ? NamaaLine.active : edgeWidth,
+      );
     }
-    final size = mobile ? NamaaMobile.check : NamaaDesktop.check;
+    final approved = mobile ? NamaaMobile.check : NamaaDesktop.check;
+    final size = style.height ?? approved;
+    final scale = size / approved;
     if (busy) return NamaaLoader(size: size);
     final radio = kind == NamaaToggleKind.radio;
     final filled = value && !radio;
@@ -444,16 +517,16 @@ class NamaaToggleMark extends StatelessWidget {
         color: !enabled
             ? null
             : filled
-            ? colors.text
+            ? colors.primary
             : state.pressed
             ? colors.softPress
-            : colors.card,
+            : style.color ?? colors.card,
         line: edge,
         lineWidth: strong || (radio && value && enabled)
             ? NamaaLine.active
-            : NamaaLine.border,
+            : edgeWidth,
         dashed: !enabled,
-        corners: BorderRadius.circular(
+        corners: style.cornersOr(
           radio
               ? size
               : mobile
@@ -462,70 +535,83 @@ class NamaaToggleMark extends StatelessWidget {
         ),
         child: SizedBox.square(
           dimension: size,
-          child: Center(child: radio ? _dot(context, mobile) : _tick(context)),
-        ),
-      ),
-    );
-  }
-
-  Widget _tick(BuildContext context) {
-    final colors = NamaaColors.of(context);
-    return NamaaCheckMark(
-      shown: value,
-      bold: true,
-      size: NamaaDevice.isMobile(context) ? NamaaIconSize.xs : 12,
-      color: state.enabled ? colors.bg : colors.text3,
-    );
-  }
-
-  Widget _dot(BuildContext context, bool mobile) {
-    final colors = NamaaColors.of(context);
-    return AnimatedScale(
-      scale: value ? 1 : 0,
-      duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
-      curve: NamaaMotion.easeEnter,
-      child: SizedBox.square(
-        dimension: mobile ? NamaaMobile.radioDot : NamaaDesktop.radioDot,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: state.enabled ? colors.text : colors.text3,
+          child: Center(
+            child: radio
+                ? _dot(
+                    context,
+                    !enabled
+                        ? colors.text3
+                        : style.color == null
+                        ? colors.primaryEdge
+                        : colors.over(style.color!).primary,
+                    (mobile ? NamaaMobile.radioDot : NamaaDesktop.radioDot) *
+                        scale,
+                  )
+                : NamaaCheckMark(
+                    shown: value,
+                    bold: true,
+                    size: (mobile ? NamaaIconSize.xs : 12) * scale,
+                    color: enabled ? colors.onPrimary : colors.text3,
+                  ),
           ),
         ),
       ),
     );
   }
 
+  Widget _dot(BuildContext context, Color color, double size) => AnimatedScale(
+    scale: value ? 1 : 0,
+    duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
+    curve: NamaaMotion.easeEnter,
+    child: SizedBox.square(
+      dimension: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      ),
+    ),
+  );
+
   Widget _switch(
     BuildContext context,
     bool mobile,
     NamaaColors colors,
     Color edge,
-    bool strong,
+    double edgeWidth,
   ) {
-    final width = mobile ? NamaaMobile.switchWidth : NamaaDesktop.switchWidth;
-    final height = mobile
+    final approved = mobile
         ? NamaaMobile.switchHeight
         : NamaaDesktop.switchHeight;
-    final thumb = mobile ? NamaaMobile.switchThumb : NamaaDesktop.switchThumb;
-    final pressed = mobile
-        ? NamaaMobile.switchThumbPressed
-        : NamaaDesktop.switchThumbPressed;
+    final height = style.height ?? approved;
+    final scale = height / approved;
+    final width =
+        style.width ??
+        (mobile ? NamaaMobile.switchWidth : NamaaDesktop.switchWidth) * scale;
+    final thumb =
+        (mobile ? NamaaMobile.switchThumb : NamaaDesktop.switchThumb) * scale;
+    final pressed =
+        (mobile
+            ? NamaaMobile.switchThumbPressed
+            : NamaaDesktop.switchThumbPressed) *
+        scale;
+    final gap = NamaaSpace.s1 * scale;
     final enabled = state.enabled;
+    final off = style.color == null ? colors : colors.over(style.color!);
     return NamaaSurface(
       color: !enabled
           ? null
           : value
-          ? colors.text
-          : colors.fill,
+          ? colors.primary
+          : style.color ?? colors.fill,
       line: edge,
-      lineWidth: strong ? NamaaLine.active : NamaaLine.border,
+      lineWidth: edgeWidth,
       dashed: !enabled,
+      corners: style.cornersOr(NamaaRadius.md),
+      fadesWithTheme: true,
       child: SizedBox(
         width: width,
         height: height,
         child: Padding(
-          padding: const EdgeInsets.all(NamaaSpace.s1),
+          padding: EdgeInsets.all(gap),
           child: AnimatedAlign(
             alignment: value
                 ? AlignmentDirectional.centerEnd
@@ -541,16 +627,20 @@ class NamaaToggleMark extends StatelessWidget {
                 color: !enabled
                     ? null
                     : value
-                    ? colors.bg
-                    : colors.line,
+                    ? colors.onPrimary
+                    : off.line,
                 border: enabled ? null : Border.all(color: colors.text3),
-                borderRadius: BorderRadius.circular(thumb),
+                borderRadius: style.innerCorners(
+                  thumb,
+                  gap,
+                  Directionality.of(context),
+                ),
               ),
               child: busy
                   ? Center(
                       child: NamaaLoader(
                         size: thumb - 2,
-                        color: value ? colors.text : colors.bg,
+                        color: value ? colors.primary : off.bg,
                       ),
                     )
                   : null,

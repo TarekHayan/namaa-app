@@ -1,0 +1,33 @@
+# Only the files that can hold a generated part are read, so a build is quick.
+targets:
+  $default:
+    builders:
+      injectable_generator:injectable_builder:
+        generate_for: &parts
+          - lib/app/*.dart
+          - lib/app/navigation/**.dart
+          - lib/foundation/**.dart
+          - lib/core/**.dart
+          - lib/sections/**.dart
+      injectable_generator:injectable_config_builder:
+        generate_for:
+          - lib/app/dependencies.dart
+      freezed:
+        generate_for: *parts
+      # Every table gets its own file, so a Section holds all of its own.
+      drift_dev:
+        enabled: false
+      drift_dev:analyzer:
+        enabled: true
+        generate_for: &tables
+          - lib/app/*.dart
+          - lib/foundation/**.dart
+          - lib/core/**.dart
+          - lib/sections/**.dart
+          - test/support/*.dart
+        options: &drift
+          store_date_time_values_as_text: true
+      drift_dev:modular:
+        enabled: true
+        generate_for: *tables
+        options: *drift

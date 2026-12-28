@@ -37,6 +37,9 @@ abstract final class IdentityMotion {
   static const Duration cycle = Duration(milliseconds: 2400);
   static const Curve grow = NamaaMotion.easeEnter;
 
+  /// Inside a screen a shorter wait shows no loader at all.
+  static const Duration worthShowing = Duration(milliseconds: 400);
+
   /// Empty time before the launch mark grows, so the opening window does not
   /// hide the start of the animation.
   static const Duration launchLead = Duration(milliseconds: 300);
@@ -49,6 +52,5 @@ abstract final class IdentityMotion {
 /// Sizes of the mark in the loader.
 abstract final class IdentitySizes {
   static const double launch = 128;
-  static const double inline = 32;
   static const double button = 24;
 }

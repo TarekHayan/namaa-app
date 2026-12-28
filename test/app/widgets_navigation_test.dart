@@ -11,9 +11,11 @@ import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_page.dart';
 import 'package:namaa/app/widgets/namaa_place.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
+import 'package:namaa/app/widgets/namaa_search_field.dart';
 import 'package:namaa/app/widgets/namaa_shell.dart';
 import 'package:namaa/app/widgets/namaa_sidebar.dart';
 import 'package:namaa/app/widgets/namaa_strike.dart';
+import 'package:namaa/app/widgets/namaa_surface.dart';
 import 'package:namaa/app/widgets/namaa_tabs.dart';
 import 'package:namaa/app/widgets/namaa_window.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -30,10 +32,18 @@ NamaaPlace _place(int i, {int badge = 0}) => NamaaPlace(
 
 /// Keeps the place where the user is.
 class _Shell extends StatefulWidget {
-  const _Shell({this.onAdd, this.hidesDock = false, this.actions = const []});
+  const _Shell({
+    this.onAdd,
+    this.hidesDock = false,
+    this.folded = false,
+    this.onFolded,
+    this.actions = const [],
+  });
 
   final VoidCallback? onAdd;
   final bool hidesDock;
+  final bool folded;
+  final ValueChanged<bool>? onFolded;
   final List<NamaaPageAction> actions;
 
   @override
@@ -52,6 +62,8 @@ class _ShellState extends State<_Shell> {
     last: _place(6),
     current: current,
     hidesDock: widget.hidesDock,
+    sidebarFolded: widget.folded,
+    onSidebarFolded: widget.onFolded,
     onPlace: (id) => setState(() => current = id),
     adds: [
       NamaaAddAction(
@@ -257,6 +269,79 @@ void main() {
       expect(width(tester), 64);
     });
 
+    group('remembers', () {
+      final heard = <bool>[];
+
+      Future<void> open(
+        WidgetTester tester, {
+        required bool folded,
+        double width = 1200,
+      }) {
+        heard.clear();
+        return pumpNamaa(
+          tester,
+          _Shell(folded: folded, onFolded: heard.add),
+          platform: desktop,
+          center: false,
+          size: Size(width, 700),
+        );
+      }
+
+      Future<void> press(WidgetTester tester) async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> resize(WidgetTester tester, double width) async {
+        tester.view.physicalSize = Size(width, 700);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('starts as it was left and tells of a new choice', (
+        tester,
+      ) async {
+        await open(tester, folded: true);
+        expect(width(tester), 64);
+        await press(tester);
+        expect(width(tester), 232);
+        await press(tester);
+        expect(heard, [false, true]);
+      });
+
+      testWidgets('a narrow window does not change the choice', (tester) async {
+        await open(tester, folded: false);
+        await resize(tester, 1000);
+        expect(width(tester), 64);
+        await press(tester);
+        expect(width(tester), 232);
+        await press(tester);
+        await resize(tester, 1200);
+        expect(width(tester), 232);
+        expect(heard, isEmpty);
+      });
+
+      testWidgets('a folded bar stays folded when the window grows', (
+        tester,
+      ) async {
+        await open(tester, folded: true, width: 1000);
+        await press(tester);
+        expect(width(tester), 232);
+        await resize(tester, 1200);
+        expect(width(tester), 64);
+      });
+
+      testWidgets('a choice that comes from outside is followed', (
+        tester,
+      ) async {
+        await open(tester, folded: false);
+        await open(tester, folded: true);
+        await tester.pumpAndSettle();
+        expect(width(tester), 64);
+      });
+    });
+
     testWidgets('arrows move between places', (tester) async {
       await pump(tester);
       await tester.tap(find.text('مكان 2'));
@@ -317,6 +402,36 @@ void main() {
       expect(find.bySemanticsLabel('نجمة'), findsOneWidget);
       expect(find.bySemanticsLabel('أوامر'), findsOneWidget);
       expect(find.byType(NamaaWindowButtons), findsNothing);
+    });
+
+    testWidgets('the desktop search turns to glass with the bar', (
+      tester,
+    ) async {
+      await pumpNamaa(
+        tester,
+        NamaaPage(
+          title: 'صفحة',
+          search: NamaaSearchField(hint: 'دوّر', onChanged: (_) {}),
+          child: const SizedBox(height: 3000),
+        ),
+        platform: desktop,
+        center: false,
+      );
+      Finder inSearch(Type type) => find.descendant(
+        of: find.byType(NamaaSearchField),
+        matching: find.byType(type),
+      );
+      double fill() =>
+          tester.widget<NamaaSurface>(inSearch(NamaaSurface).first).color!.a;
+      double glass() =>
+          tester.widget<NamaaGlass>(inSearch(NamaaGlass)).reveal.value;
+      expect((fill(), glass()), (1, 0));
+      await tester.drag(find.byType(NamaaPage), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect((fill(), glass()), (0, 1));
+      await tester.drag(find.byType(NamaaPage), const Offset(0, 600));
+      await tester.pumpAndSettle();
+      expect((fill(), glass()), (1, 0));
     });
 
     testWidgets('mobile floats a bar over the end of the page', (tester) async {

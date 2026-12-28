@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 
 /// The name of an icon, shown near it in the desktop design.
@@ -15,6 +16,7 @@ class NamaaTip extends StatefulWidget {
     required this.visible,
     this.beside = false,
     this.shortcut,
+    this.style = const NamaaStyle(),
     required this.child,
   });
 
@@ -24,6 +26,9 @@ class NamaaTip extends StatefulWidget {
 
   /// Toward the end of the line instead of above.
   final bool beside;
+
+  /// The bubble.
+  final NamaaStyle style;
   final Widget child;
 
   @override
@@ -38,6 +43,10 @@ class _NamaaTipState extends State<NamaaTip>
         ..addStatusListener((status) {
           if (status.isDismissed && _portal.isShowing) _portal.hide();
         });
+  late final CurvedAnimation _curve = CurvedAnimation(
+    parent: _show,
+    curve: NamaaMotion.easeEnter,
+  );
 
   @override
   void didUpdateWidget(NamaaTip old) {
@@ -57,6 +66,7 @@ class _NamaaTipState extends State<NamaaTip>
 
   @override
   void dispose() {
+    _curve.dispose();
     _show.dispose();
     super.dispose();
   }
@@ -65,7 +75,9 @@ class _NamaaTipState extends State<NamaaTip>
   Widget build(BuildContext context) => OverlayPortal.overlayChildLayoutBuilder(
     controller: _portal,
     overlayChildBuilder: (context, info) {
-      final colors = NamaaColors.of(this.context);
+      final style = widget.style;
+      final screen = NamaaColorScope.screenOf(this.context);
+      final colors = screen.withPrimary(style.color ?? screen.text);
       final target = MatrixUtils.transformRect(
         info.childPaintTransform,
         Offset.zero & info.childSize,
@@ -79,20 +91,25 @@ class _NamaaTipState extends State<NamaaTip>
               direction: Directionality.of(context),
             ),
             child: FadeTransition(
-              opacity: CurvedAnimation(
-                parent: _show,
-                curve: NamaaMotion.easeEnter,
-              ),
+              opacity: _curve,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: colors.text,
-                  borderRadius: BorderRadius.circular(NamaaRadius.tip),
+                  color: colors.primary,
+                  borderRadius: style.cornersOr(NamaaRadius.tip),
+                  border: style.line == null
+                      ? null
+                      : Border.all(
+                          color: style.line!,
+                          width: style.lineWidth ?? NamaaLine.border,
+                        ),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: NamaaSpace.s2,
-                    vertical: NamaaSpace.s1,
-                  ),
+                  padding:
+                      style.padding ??
+                      const EdgeInsets.symmetric(
+                        horizontal: NamaaSpace.s2,
+                        vertical: NamaaSpace.s1,
+                      ),
                   child: Text.rich(
                     TextSpan(
                       text: widget.text,
@@ -104,10 +121,12 @@ class _NamaaTipState extends State<NamaaTip>
                           ),
                       ],
                     ),
-                    style: NamaaText.note.copyWith(
-                      color: colors.bg,
-                      decoration: TextDecoration.none,
-                    ),
+                    style: style
+                        .words(NamaaText.note)
+                        .copyWith(
+                          color: style.textColor ?? colors.onPrimary,
+                          decoration: TextDecoration.none,
+                        ),
                   ),
                 ),
               ),

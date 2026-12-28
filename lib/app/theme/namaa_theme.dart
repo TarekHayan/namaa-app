@@ -24,8 +24,8 @@ ThemeData namaaTheme(Brightness brightness) {
 /// Every role is one of our tokens, so no default Material color shows up.
 ColorScheme _scheme(Brightness brightness, NamaaColors c) => ColorScheme(
   brightness: brightness,
-  primary: c.text,
-  onPrimary: c.bg,
+  primary: c.primary,
+  onPrimary: c.onPrimary,
   primaryContainer: c.fill,
   onPrimaryContainer: c.text,
   primaryFixed: c.fill,

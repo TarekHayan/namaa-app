@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:namaa/app/app_icon.dart';
+import 'package:namaa/foundation/settings/app_icon_color.dart';
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();

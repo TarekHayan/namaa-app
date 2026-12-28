@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
+import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 import 'package:namaa/app/widgets/namaa_mark_shapes.dart';
 
@@ -11,6 +14,48 @@ enum NamaaLoaderMode {
 
   /// Grows once and rests on the complete mark.
   once,
+}
+
+/// Keeps the place of [child], a loader inside a screen, and shows it only when
+/// the wait is long enough to need one.
+class NamaaLongWait extends StatefulWidget {
+  const NamaaLongWait({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<NamaaLongWait> createState() => _NamaaLongWaitState();
+}
+
+class _NamaaLongWaitState extends State<NamaaLongWait> {
+  bool _long = false;
+  late final Timer _timer = Timer(
+    IdentityMotion.worthShowing,
+    () => setState(() => _long = true),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _timer;
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TickerMode(
+    // The plant grows from its start when it shows.
+    enabled: _long,
+    child: AnimatedOpacity(
+      opacity: _long ? 1 : 0,
+      duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
+      child: widget.child,
+    ),
+  );
 }
 
 /// The Namaa mark growing: the stem rises, then each leaf opens.
@@ -102,7 +147,7 @@ class _NamaaLoaderState extends State<NamaaLoader>
       child: RepaintBoundary(
         child: CustomPaint(
           size: Size.square(widget.size),
-          painter: _NamaaMarkPainter(
+          painter: NamaaMarkPainter(
             animation: _controller,
             still: _still!,
             fades: widget.mode == NamaaLoaderMode.loop,
@@ -119,20 +164,26 @@ class _NamaaLoaderState extends State<NamaaLoader>
   }
 }
 
-class _NamaaMarkPainter extends CustomPainter {
-  _NamaaMarkPainter({
+/// Draws the Namaa mark at one moment of its growth.
+class NamaaMarkPainter extends CustomPainter {
+  NamaaMarkPainter({
     required this.animation,
     required this.still,
     required this.fades,
     required this.upper,
     required this.lower,
-  }) : super(repaint: animation);
+    this.turns,
+  }) : super(repaint: Listenable.merge([animation, ?turns]));
 
-  final Animation<double> animation;
+  final ValueListenable<double> animation;
   final bool still;
   final bool fades;
   final Color upper;
   final Color lower;
+
+  /// How far each leaf is turned, in degrees, in a mark that is alive. Its
+  /// parts are never joined.
+  final ValueListenable<({double small, double big})>? turns;
 
   static const double _designSize = 200;
 
@@ -184,7 +235,8 @@ class _NamaaMarkPainter extends CustomPainter {
       ..translate(-26.332, -28.882)
       ..scale(1.18687);
 
-    final joined = t >= _joinAt;
+    final turns = this.turns?.value;
+    final joined = turns == null && t >= _joinAt;
     final lowerPaint = Paint()..color = lower;
 
     void leaf(
@@ -192,13 +244,14 @@ class _NamaaMarkPainter extends CustomPainter {
       Path lowerPath,
       double grown,
       double degrees,
+      double turn,
       Offset origin,
     ) {
       if (grown == 0) return;
       canvas
         ..save()
         ..translate(origin.dx, origin.dy)
-        ..rotate(degrees * (1 - grown) * math.pi / 180)
+        ..rotate((degrees * (1 - grown) + turn) * math.pi / 180)
         ..scale(grown)
         ..translate(-origin.dx, -origin.dy)
         ..drawPath(upperPath, Paint()..color = upper)
@@ -218,6 +271,7 @@ class _NamaaMarkPainter extends CustomPainter {
       _smallLower,
       _segment(t, 0.14, 0.52),
       38,
+      turns?.small ?? 0,
       const Offset(97, 133),
     );
     leaf(
@@ -225,6 +279,7 @@ class _NamaaMarkPainter extends CustomPainter {
       _bigLower,
       _segment(t, 0.22, 0.64),
       -30,
+      turns?.big ?? 0,
       const Offset(104, 114),
     );
 
@@ -243,9 +298,10 @@ class _NamaaMarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_NamaaMarkPainter old) =>
+  bool shouldRepaint(NamaaMarkPainter old) =>
       old.still != still ||
       old.fades != fades ||
       old.upper != upper ||
-      old.lower != lower;
+      old.lower != lower ||
+      old.turns != turns;
 }

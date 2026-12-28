@@ -1,3 +1,5 @@
+import 'dart:ui' show PictureRecorder;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/namaa_localizations.dart';
@@ -67,5 +69,28 @@ void main() {
     );
     expect(tester.getSize(find.byType(NamaaLoader)), const Size.square(24));
     expect(find.bySemanticsLabel('بيحمّل'), findsOneWidget);
+  });
+
+  test('the leaves of a grown mark turn by themselves', () async {
+    final turns = ValueNotifier((small: 0.0, big: 0.0));
+    final grown = ValueNotifier(1.0);
+    Future<List<int>> picture() async {
+      final recorder = PictureRecorder();
+      NamaaMarkPainter(
+        animation: grown,
+        still: false,
+        fades: false,
+        upper: const Color(0xFF6E6E6E),
+        lower: const Color(0xFF0A0A0A),
+        turns: turns,
+      ).paint(Canvas(recorder), const Size(100, 100));
+      final image = await recorder.endRecording().toImage(100, 100);
+      return (await image.toByteData())!.buffer.asUint8List();
+    }
+
+    final before = await picture();
+    expect(await picture(), before);
+    turns.value = (small: 0, big: 12);
+    expect(await picture(), isNot(before));
   });
 }

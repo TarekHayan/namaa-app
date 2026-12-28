@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,6 +112,70 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(await result(), false);
+    });
+  });
+
+  group('dialog', () {
+    Future<bool> ask(Future<String?> Function() onConfirm) => showNamaaDialog(
+      _context,
+      title: 'تحفظ؟',
+      confirmLabel: 'احفظ',
+      cancelLabel: 'لأ',
+      onConfirm: onConfirm,
+    );
+
+    testWidgets('work that breaks does not lock the user in', (tester) async {
+      await pumpNamaa(tester, _Page(key: _page), platform: desktop);
+      ask(() async => throw StateError('broken')).ignore();
+      await tester.pumpAndSettle();
+      Object? reported;
+      await runZonedGuarded(
+        () => tester.tap(find.text('احفظ'), warnIfMissed: false),
+        (error, _) => reported = error,
+      );
+      await tester.pumpAndSettle();
+      expect(reported, isStateError);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('تحفظ؟'), findsNothing);
+    });
+
+    testWidgets('leaving while it says "done" keeps the good answer', (
+      tester,
+    ) async {
+      await pumpNamaa(tester, _Page(key: _page), platform: desktop);
+      // A page of its own below the dialog, which must stay.
+      Navigator.of(_context).push(
+        PageRouteBuilder<void>(
+          pageBuilder: (_, _, _) => const Text('تحت', key: ValueKey('below')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      bool? answer;
+      ask(() async => null).then((value) => answer = value).ignore();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('احفظ'), warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(answer, isTrue);
+      expect(find.text('تحفظ؟'), findsNothing);
+      expect(find.byKey(const ValueKey('below')), findsOneWidget);
+    });
+
+    testWidgets('two quick presses with the keyboard up open one', (
+      tester,
+    ) async {
+      await pumpNamaa(tester, _Page(key: _page), platform: mobile);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      ask(() async => null).ignore();
+      ask(() async => null).ignore();
+      await tester.pump();
+      expect(find.text('تحفظ؟'), findsNothing);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(find.text('تحفظ؟'), findsOneWidget);
     });
   });
 
@@ -316,6 +382,21 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       expect(ran, ['edit']);
+    });
+
+    testWidgets('the delete key of a Mac is the one that goes back', (
+      tester,
+    ) async {
+      await pumpNamaa(tester, thing(), platform: TargetPlatform.macOS);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      expect(ran, ['delete']);
+      await pumpNamaa(tester, thing(), platform: desktop);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      expect(ran, ['delete']);
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+      expect(ran, ['delete', 'delete']);
     });
   });
 }

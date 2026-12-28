@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_progress.dart';
@@ -18,6 +19,7 @@ class NamaaTag extends StatelessWidget {
     this.icon,
     this.tone = NamaaTone.plain,
     this.selected = false,
+    this.style = const NamaaStyle(),
   }) : assert(
          tone == NamaaTone.plain || icon != null,
          'A tag with a meaning needs an icon, not only a color.',
@@ -28,12 +30,15 @@ class NamaaTag extends StatelessWidget {
   final NamaaTone tone;
   final bool selected;
 
+  /// Its accent is the color of a chosen tag.
+  final NamaaStyle style;
+
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final colors = style.filled(NamaaColors.of(context));
     final color = selected
-        ? colors.bg
+        ? colors.onPrimary
         : switch (tone) {
             NamaaTone.plain => colors.text,
             NamaaTone.success => colors.success,
@@ -43,20 +48,30 @@ class NamaaTag extends StatelessWidget {
     final side = mobile ? 12.0 : 10.0;
     final hasLead = selected || icon != null;
     return NamaaSurface(
-      color: selected ? colors.text : colors.fill,
+      color: selected ? colors.primary : colors.fill,
+      line: style.line,
+      lineWidth: style.lineWidth ?? NamaaLine.border,
+      corners: style.cornersOr(NamaaRadius.md),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: mobile ? NamaaMobile.tag : NamaaDesktop.tag,
+          minWidth: style.width ?? 0,
+          minHeight:
+              style.height ?? (mobile ? NamaaMobile.tag : NamaaDesktop.tag),
         ),
         child: Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: hasLead ? side - NamaaSpace.s1 : side,
-            end: side,
-            top: mobile ? 5 : 3,
-            bottom: mobile ? 5 : 3,
-          ),
+          padding:
+              style.padding ??
+              EdgeInsetsDirectional.only(
+                start: hasLead ? side - NamaaSpace.s1 : side,
+                end: side,
+                top: mobile ? 5 : 3,
+                bottom: mobile ? 5 : 3,
+              ),
           child: IconTheme.merge(
-            data: IconThemeData(size: NamaaIconSize.xs, color: color),
+            data: IconThemeData(
+              size: style.iconSize ?? NamaaIconSize.xs,
+              color: color,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -65,7 +80,9 @@ class NamaaTag extends StatelessWidget {
                 Flexible(
                   child: Text(
                     label,
-                    style: NamaaText.caption.copyWith(color: color),
+                    style: style
+                        .words(NamaaText.caption)
+                        .copyWith(color: color),
                   ),
                 ),
               ],
@@ -98,6 +115,7 @@ class NamaaBadge extends StatelessWidget {
     required this.count,
     this.dot = false,
     this.behind,
+    this.style = const NamaaStyle(),
     required this.child,
   });
 
@@ -108,13 +126,16 @@ class NamaaBadge extends StatelessWidget {
 
   /// The color under the badge. The page color when null.
   final Color? behind;
+
+  /// The same as in [NamaaCount]. Its height is the size of the dot.
+  final NamaaStyle style;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     if (count <= 0) return child;
     final colors = NamaaColors.of(context);
-    final size = dot ? NamaaSize.badgeDot : NamaaSize.badge;
+    final size = style.height ?? (dot ? NamaaSize.badgeDot : NamaaSize.badge);
     const edge = NamaaLine.active;
     return Semantics(
       label: NamaaStrings.of(context).newItems(count),
@@ -129,7 +150,7 @@ class NamaaBadge extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: behind ?? colors.bg,
-                  borderRadius: BorderRadius.circular(size),
+                  borderRadius: style.cornersOr(size),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(edge),
@@ -138,12 +159,13 @@ class NamaaBadge extends StatelessWidget {
                           dimension: size,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: colors.text,
-                              shape: BoxShape.circle,
+                              color:
+                                  style.color ?? style.accent ?? colors.primary,
+                              borderRadius: style.cornersOr(size),
                             ),
                           ),
                         )
-                      : NamaaCount(count),
+                      : NamaaCount(count, style: style),
                 ),
               ),
             ),
@@ -156,25 +178,43 @@ class NamaaBadge extends StatelessWidget {
 
 /// A number in a small pill. It flips when it changes.
 class NamaaCount extends StatelessWidget {
-  const NamaaCount(this.count, {super.key, this.inverse = false});
+  const NamaaCount(
+    this.count, {
+    super.key,
+    this.inverse = false,
+    this.style = const NamaaStyle(),
+  });
 
   final int count;
 
   /// For a black surface.
   final bool inverse;
 
+  /// Its color and its accent are the same: the pill.
+  final NamaaStyle style;
+
   @override
   Widget build(BuildContext context) {
-    final colors = NamaaColors.of(context);
+    final own = style.color ?? style.accent;
+    final around = NamaaColors.of(context);
+    final colors = own == null ? around : around.withPrimary(own);
+    final turned = inverse && own == null;
+    final size = style.height ?? NamaaSize.badge;
     return Container(
-      constraints: const BoxConstraints(
-        minWidth: NamaaSize.badge,
-        minHeight: NamaaSize.badge,
+      constraints: BoxConstraints(
+        minWidth: style.width ?? size,
+        minHeight: size,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 5),
+      padding: style.padding ?? const EdgeInsets.symmetric(horizontal: 5),
       decoration: BoxDecoration(
-        color: inverse ? colors.bg : colors.text,
-        borderRadius: BorderRadius.circular(NamaaSize.badge),
+        color: turned ? colors.onPrimary : colors.primary,
+        borderRadius: style.cornersOr(size),
+        border: style.line == null
+            ? null
+            : Border.all(
+                color: style.line!,
+                width: style.lineWidth ?? NamaaLine.border,
+              ),
       ),
       child: Center(
         widthFactor: 1,
@@ -182,9 +222,13 @@ class NamaaCount extends StatelessWidget {
         child: NamaaRollingNumber(
           count > 99 ? 99 : count,
           suffix: count > 99 ? '+' : '',
-          style: NamaaText.caption.copyWith(
-            color: inverse ? colors.text : colors.bg,
-          ),
+          style: style
+              .words(NamaaText.caption)
+              .copyWith(
+                color:
+                    style.textColor ??
+                    (turned ? colors.primary : colors.onPrimary),
+              ),
         ),
       ),
     );

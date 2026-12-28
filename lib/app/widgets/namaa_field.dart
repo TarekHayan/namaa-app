@@ -3,9 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
+import 'package:namaa/app/theme/namaa_glass_tokens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
+import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
 import 'package:namaa/app/widgets/namaa_loader.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
@@ -59,6 +62,7 @@ class NamaaField extends StatefulWidget {
     this.textInputAction,
     this.focusNode,
     this.autofocus = false,
+    this.style = const NamaaStyle(),
   });
 
   final String label;
@@ -97,6 +101,10 @@ class NamaaField extends StatefulWidget {
   final TextInputAction? textInputAction;
   final FocusNode? focusNode;
   final bool autofocus;
+
+  /// The box, what is typed in it, and its accent: the edge and the cursor while
+  /// the user writes. The words around the box keep the colors of the page.
+  final NamaaStyle style;
 
   @override
   State<NamaaField> createState() => _NamaaFieldState();
@@ -182,7 +190,9 @@ class _NamaaFieldState extends State<NamaaField> {
 
   Widget _build(BuildContext context, String? error) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final page = NamaaColors.of(context);
+    final inside = widget.style.holding(page, enabled: widget.enabled);
+    final colors = mobile ? page : inside;
     final enabled = widget.enabled;
     final isNote = widget.kind == NamaaFieldKind.note;
     final label = Text.rich(
@@ -217,6 +227,7 @@ class _NamaaFieldState extends State<NamaaField> {
       enabled: enabled,
       error: error != null,
       top: isNote,
+      style: widget.style,
       leading: [
         ?icon,
         if (!mobile)
@@ -230,8 +241,9 @@ class _NamaaFieldState extends State<NamaaField> {
             child: label,
           ),
       ],
-      trailing: (hovered, focused) => _trailing(context, hovered, focused),
-      child: _input(context, mobile, colors),
+      trailing: (hovered, focused) =>
+          _trailing(context, inside, hovered, focused),
+      child: _input(context, mobile, inside),
     );
     return Semantics(
       container: true,
@@ -268,14 +280,15 @@ class _NamaaFieldState extends State<NamaaField> {
       _ => false,
     };
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final style = (mobile ? NamaaText.body : NamaaText.small).copyWith(
-      color: widget.enabled ? colors.text : colors.text3,
-    );
+    final style = widget.style
+        .words(mobile ? NamaaText.body : NamaaText.small)
+        .copyWith(color: widget.enabled ? colors.text : colors.text3);
     final isNote = kind == NamaaFieldKind.note;
     return NamaaTextInput(
       controller: _controller,
       focusNode: _focus,
       style: style,
+      cursor: widget.style.accent,
       placeholder: widget.placeholder,
       semanticLabel: widget.label,
       enabled: widget.enabled,
@@ -316,9 +329,13 @@ class _NamaaFieldState extends State<NamaaField> {
     );
   }
 
-  List<Widget> _trailing(BuildContext context, bool hovered, bool focused) {
+  List<Widget> _trailing(
+    BuildContext context,
+    NamaaColors colors,
+    bool hovered,
+    bool focused,
+  ) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
     final strings = NamaaStrings.of(context);
     if (!widget.enabled) {
       return [
@@ -388,6 +405,7 @@ class NamaaFieldBox extends StatefulWidget {
     this.enabled = true,
     this.error = false,
     this.top = false,
+    this.style = const NamaaStyle(),
   });
 
   final FocusNode focusNode;
@@ -399,6 +417,9 @@ class NamaaFieldBox extends StatefulWidget {
 
   /// Keeps what is beside the text at the first line.
   final bool top;
+
+  /// Its accent is the edge and the cursor while the user writes.
+  final NamaaStyle style;
 
   @override
   State<NamaaFieldBox> createState() => _NamaaFieldBoxState();
@@ -446,12 +467,16 @@ class _NamaaFieldBoxState extends State<NamaaFieldBox> {
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final style = widget.style;
     final enabled = widget.enabled;
+    final colors = style.holding(NamaaColors.of(context), enabled: enabled);
     final strong = enabled && (_focused || widget.error);
     final side = mobile ? NamaaSpace.s4 : NamaaSpace.s3;
     final vertical = mobile ? 14.0 : 9.0;
     final trailing = widget.trailing?.call(_hovered, _focused) ?? const [];
+    final glass = enabled && style.color == null && !NamaaGlass.isSolid(context)
+        ? NamaaBarGlass.maybeOf(context)
+        : null;
     return TextFieldTapRegion(
       child: MouseRegion(
         cursor: enabled ? SystemMouseCursors.text : SystemMouseCursors.basic,
@@ -463,60 +488,106 @@ class _NamaaFieldBoxState extends State<NamaaFieldBox> {
           onTap: enabled ? widget.focusNode.requestFocus : null,
           child: CustomPaint(
             foregroundPainter: _ringed && !mobile
-                ? NamaaRingPainter(color: colors.text, radius: NamaaRadius.md)
+                ? NamaaRingPainter(
+                    color: NamaaColors.of(context).text,
+                    radius: NamaaRadius.md,
+                    corners: style.corners?.resolve(Directionality.of(context)),
+                  )
                 : null,
-            child: NamaaSurface(
-              color: enabled ? colors.card : null,
-              line: enabled && widget.error
-                  ? colors.danger
-                  : enabled && (_focused || (_hovered && !mobile))
-                  ? colors.text
-                  : colors.line,
-              lineWidth: strong ? NamaaLine.active : NamaaLine.border,
-              dashed: !enabled,
+            child: AnimatedBuilder(
+              animation: glass ?? kAlwaysDismissedAnimation,
+              builder: (context, child) {
+                final floats = glass?.status.isForwardOrCompleted ?? false;
+                return Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    if (glass != null)
+                      Positioned.fill(
+                        child: NamaaGlass(
+                          kind: NamaaGlassKind.bar,
+                          shared: true,
+                          edged: false,
+                          radius: NamaaRadius.md,
+                          style: NamaaStyle(corners: style.corners),
+                          reveal: glass,
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                    NamaaSurface(
+                      color: enabled
+                          ? style.color ??
+                                colors.card.withValues(alpha: floats ? 0 : 1)
+                          : null,
+                      line: enabled && widget.error
+                          ? colors.danger
+                          : enabled && (_focused || (_hovered && !mobile))
+                          ? style.accent ?? colors.text
+                          : enabled
+                          ? style.line ?? colors.line
+                          : colors.line,
+                      lineWidth: strong
+                          ? NamaaLine.active
+                          : style.lineWidth ?? NamaaLine.border,
+                      dashed: !enabled,
+                      corners: style.cornersOr(NamaaRadius.md),
+                      child: child!,
+                    ),
+                  ],
+                );
+              },
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: mobile ? NamaaMobile.field : NamaaDesktop.field,
+                  minHeight:
+                      style.height ??
+                      (mobile ? NamaaMobile.field : NamaaDesktop.field),
                 ),
-                child: Padding(
-                  // Icons at the end have empty room around them already.
-                  padding: EdgeInsetsDirectional.only(
-                    start: side,
-                    end: trailing.isEmpty ? side : (mobile ? 12 : 10),
-                  ),
-                  child: IconTheme.merge(
-                    data: IconThemeData(
-                      color: enabled ? colors.text2 : colors.text3,
-                      size: mobile ? NamaaIconSize.md : NamaaIconSize.sm,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: widget.top
-                          ? CrossAxisAlignment.start
-                          : CrossAxisAlignment.center,
-                      children: [
-                        for (final item in widget.leading)
-                          Padding(
-                            padding: EdgeInsetsDirectional.only(
-                              top: vertical,
-                              bottom: vertical,
-                              end: NamaaSpace.s2,
-                            ),
-                            child: item,
-                          ),
-                        Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(vertical: vertical),
-                            child: widget.child,
-                          ),
+                child: NamaaColorScope.part(
+                  context,
+                  colors: colors,
+                  child: Padding(
+                    // Icons at the end have empty room around them already.
+                    padding:
+                        style.padding ??
+                        EdgeInsetsDirectional.only(
+                          start: side,
+                          end: trailing.isEmpty ? side : (mobile ? 12 : 10),
                         ),
-                        for (final item in trailing)
-                          Padding(
-                            padding: widget.top
-                                ? const EdgeInsets.only(top: NamaaSpace.s1)
-                                : EdgeInsets.zero,
-                            child: item,
+                    child: IconTheme.merge(
+                      data: IconThemeData(
+                        color: enabled ? colors.text2 : colors.text3,
+                        size:
+                            style.iconSize ??
+                            (mobile ? NamaaIconSize.md : NamaaIconSize.sm),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: widget.top
+                            ? CrossAxisAlignment.start
+                            : CrossAxisAlignment.center,
+                        children: [
+                          for (final item in widget.leading)
+                            Padding(
+                              padding: EdgeInsetsDirectional.only(
+                                top: vertical,
+                                bottom: vertical,
+                                end: NamaaSpace.s2,
+                              ),
+                              child: item,
+                            ),
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: vertical),
+                              child: widget.child,
+                            ),
                           ),
-                      ],
+                          for (final item in trailing)
+                            Padding(
+                              padding: widget.top
+                                  ? const EdgeInsets.only(top: NamaaSpace.s1)
+                                  : EdgeInsets.zero,
+                              child: item,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -603,6 +674,7 @@ class NamaaTextInput extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.style,
+    this.cursor,
     this.placeholder,
     this.semanticLabel,
     this.enabled = true,
@@ -623,6 +695,9 @@ class NamaaTextInput extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final TextStyle style;
+
+  /// The cursor and what is selected. The color of the words when null.
+  final Color? cursor;
   final String? placeholder;
   final String? semanticLabel;
   final bool enabled;
@@ -642,15 +717,16 @@ class NamaaTextInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = NamaaColors.of(context);
+    final cursor = this.cursor ?? colors.text;
     return Semantics(
       label: semanticLabel,
       child: Material(
         type: MaterialType.transparency,
         child: TextSelectionTheme(
           data: TextSelectionThemeData(
-            cursorColor: colors.text,
-            selectionColor: colors.text.withValues(alpha: 0.2),
-            selectionHandleColor: colors.text,
+            cursorColor: cursor,
+            selectionColor: cursor.withValues(alpha: 0.2),
+            selectionHandleColor: cursor,
           ),
           child: TextField(
             controller: controller,

@@ -177,6 +177,35 @@ void main() {
       expect(find.text('شغل'), findsNothing);
     });
 
+    testWidgets('going to the next field closes the desktop menu', (
+      tester,
+    ) async {
+      await pumpNamaa(
+        tester,
+        Column(children: [one(), const TextField()]),
+        platform: desktop,
+      );
+      await tester.tap(find.text('اختار'));
+      await tester.pumpAndSettle();
+      expect(find.text('شغل'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(find.text('شغل'), findsNothing);
+    });
+
+    testWidgets('its name is read with the comma of the language', (
+      tester,
+    ) async {
+      for (final (language, spoken) in [
+        ('ar', 'التصنيف، اختار'),
+        ('en', 'التصنيف, اختار'),
+      ]) {
+        await pumpNamaa(tester, one(), platform: mobile, language: language);
+        await tester.pumpAndSettle();
+        expect(find.bySemanticsLabel(spoken), findsOneWidget);
+      }
+    });
+
     testWidgets('the menu opens upward when there is no room below', (
       tester,
     ) async {
@@ -335,6 +364,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(_kept<DateTime?>(tester), DateTime(2026, 12, 10));
       expect(find.byType(NamaaGlass), findsNothing);
+    });
+
+    testWidgets('a needed date that was left empty says so', (tester) async {
+      const problem = 'التاريخ فاضي. اختار اليوم';
+      await pumpNamaa(tester, date(need: true), platform: mobile);
+      await tester.tap(find.text('اختار التاريخ'));
+      await tester.pumpAndSettle();
+      expect(find.text(problem), findsNothing);
+      await tester.tap(find.text('تم'));
+      await tester.pumpAndSettle();
+      expect(find.text(problem), findsOneWidget);
+
+      for (final need in [true, false]) {
+        await pumpNamaa(
+          tester,
+          Column(
+            key: ValueKey(need),
+            children: [
+              const TextField(),
+              date(need: need),
+            ],
+          ),
+          platform: desktop,
+        );
+        await tester.tap(find.byType(EditableText).last);
+        await tester.pumpAndSettle();
+        expect(find.text(problem), findsNothing);
+        await tester.tap(find.byType(EditableText).first);
+        await tester.pumpAndSettle();
+        expect(find.text(problem), need ? findsOneWidget : findsNothing);
+      }
     });
 
     testWidgets('an empty date is a problem only when saving needs it', (

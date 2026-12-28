@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_loader.dart';
@@ -25,6 +26,7 @@ class NamaaCard extends StatefulWidget {
     this.enabled = true,
     this.loading = false,
     this.error,
+    this.style = const NamaaStyle(),
   });
 
   final String? title;
@@ -39,6 +41,9 @@ class NamaaCard extends StatefulWidget {
 
   /// Takes the place of [description], and says how to fix the problem.
   final String? error;
+
+  /// Its accent is the color of a chosen card.
+  final NamaaStyle style;
 
   @override
   State<NamaaCard> createState() => _NamaaCardState();
@@ -63,18 +68,23 @@ class _NamaaCardState extends State<NamaaCard> {
             },
       selected: widget.selected,
       scale: NamaaPress.wide,
+      corners: widget.style.corners,
       builder: _face,
     );
   }
 
   Widget _face(BuildContext context, NamaaPressState state) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final style = widget.style;
+    final colors = style.filled(
+      NamaaColors.of(context),
+      enabled: state.enabled,
+    );
     final chosen = widget.selected ?? false;
     final text = !state.enabled
         ? colors.text3
         : chosen
-        ? colors.bg
+        ? colors.onPrimary
         : colors.text;
     final note = !state.enabled
         ? colors.text3
@@ -86,7 +96,7 @@ class _NamaaCardState extends State<NamaaCard> {
           ? null
           : chosen
           ? state.pick(
-              normal: colors.text,
+              normal: colors.primary,
               hover: colors.primaryHover,
               press: colors.primaryPress,
             )
@@ -99,63 +109,77 @@ class _NamaaCardState extends State<NamaaCard> {
           ? colors.line
           : widget.error != null
           ? colors.danger
-          : null,
+          : style.line,
       lineWidth: widget.error != null && state.enabled
           ? NamaaLine.active
-          : NamaaLine.border,
+          : style.lineWidth ?? NamaaLine.border,
       dashed: !state.enabled,
+      corners: style.cornersOr(NamaaRadius.md),
       child: Container(
-        width: double.infinity,
+        width: style.width ?? double.infinity,
         constraints: BoxConstraints(
-          minHeight: mobile ? NamaaMobile.card : NamaaDesktop.card,
+          minHeight:
+              style.height ?? (mobile ? NamaaMobile.card : NamaaDesktop.card),
         ),
-        padding: const EdgeInsets.all(NamaaSpace.s4),
-        child: Align(
-          heightFactor: 1,
-          alignment: mobile
-              ? AlignmentDirectional.centerStart
-              : AlignmentDirectional.topStart,
-          child: widget.loading
-              ? NamaaLoadingWords(style: NamaaText.small)
-              : Row(
-                  crossAxisAlignment: mobile
-                      ? CrossAxisAlignment.center
-                      : CrossAxisAlignment.start,
-                  spacing: NamaaSpace.s3,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (widget.title != null)
-                            Text(
-                              widget.title!,
-                              style:
-                                  (mobile ? NamaaText.title3 : NamaaText.label)
-                                      .copyWith(color: text),
-                            ),
-                          if (widget.error != null)
-                            NamaaProblemWords(widget.error!)
-                          else if (widget.description != null)
-                            Text(
-                              widget.description!,
-                              style: NamaaText.small.copyWith(color: note),
-                            ),
-                          if (widget.child != null)
-                            DefaultTextStyle.merge(
-                              style: NamaaText.body.copyWith(color: text),
-                              child: widget.child!,
-                            ),
-                        ],
+        padding: style.padding ?? const EdgeInsets.all(NamaaSpace.s4),
+        child: NamaaColorScope.part(
+          context,
+          colors: colors,
+          child: Align(
+            heightFactor: 1,
+            alignment: mobile
+                ? AlignmentDirectional.centerStart
+                : AlignmentDirectional.topStart,
+            child: widget.loading
+                ? NamaaLoadingWords(style: NamaaText.small)
+                : Row(
+                    crossAxisAlignment: mobile
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.start,
+                    spacing: NamaaSpace.s3,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (widget.title != null)
+                              Text(
+                                widget.title!,
+                                style: style
+                                    .words(
+                                      mobile
+                                          ? NamaaText.title3
+                                          : NamaaText.label,
+                                    )
+                                    .copyWith(color: text),
+                              ),
+                            if (widget.error != null)
+                              NamaaProblemWords(widget.error!)
+                            else if (widget.description != null)
+                              Text(
+                                widget.description!,
+                                style: NamaaText.small.copyWith(color: note),
+                              ),
+                            if (widget.child != null)
+                              DefaultTextStyle.merge(
+                                style: NamaaText.body.copyWith(color: text),
+                                child: widget.child!,
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    if (widget.selected != null)
-                      _Choice(chosen: chosen, enabled: state.enabled)
-                    else if (widget.onTap != null)
-                      _Go(play: _presses, enabled: state.enabled),
-                  ],
-                ),
+                      if (widget.selected != null)
+                        _Choice(chosen: chosen, enabled: state.enabled)
+                      else if (widget.onTap != null)
+                        _Go(
+                          play: _presses,
+                          enabled: state.enabled,
+                          size: style.iconSize,
+                        ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
@@ -195,10 +219,11 @@ class NamaaCards extends StatelessWidget {
 }
 
 class _Go extends StatelessWidget {
-  const _Go({required this.play, required this.enabled});
+  const _Go({required this.play, required this.enabled, required this.size});
 
   final int play;
   final bool enabled;
+  final double? size;
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +238,7 @@ class _Go extends StatelessWidget {
         child: Center(
           child: NamaaNudgeArrow(
             play: play,
-            size: NamaaIconSize.sm,
+            size: size ?? NamaaIconSize.sm,
             color: enabled ? colors.text : colors.text3,
           ),
         ),
@@ -232,7 +257,7 @@ class _Choice extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = NamaaColors.of(context);
     return NamaaSurface(
-      color: chosen ? colors.bg : null,
+      color: chosen ? colors.onPrimary : null,
       line: chosen ? null : colors.line,
       child: SizedBox.square(
         dimension: NamaaMobile.check,
@@ -241,7 +266,7 @@ class _Choice extends StatelessWidget {
             shown: chosen,
             bold: true,
             size: NamaaIconSize.xs,
-            color: enabled ? colors.text : colors.text3,
+            color: enabled ? colors.primary : colors.text3,
           ),
         ),
       ),
@@ -256,18 +281,20 @@ class NamaaLoadingWords extends StatelessWidget {
   final TextStyle style;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: NamaaSpace.s2,
-    children: [
-      const ExcludeSemantics(child: NamaaLoader(size: NamaaIconSize.sm)),
-      Flexible(
-        child: Text(
-          NamaaStrings.of(context).loading,
-          style: style.copyWith(color: NamaaColors.of(context).text2),
+  Widget build(BuildContext context) => NamaaLongWait(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: NamaaSpace.s2,
+      children: [
+        const ExcludeSemantics(child: NamaaLoader(size: NamaaIconSize.sm)),
+        Flexible(
+          child: Text(
+            NamaaStrings.of(context).loading,
+            style: style.copyWith(color: NamaaColors.of(context).text2),
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 

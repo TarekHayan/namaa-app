@@ -7,6 +7,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_glass_tokens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
@@ -35,6 +36,7 @@ class NamaaDock extends StatefulWidget {
     required this.onPlace,
     required this.adds,
     this.hidden = false,
+    this.style = const NamaaStyle(),
     required this.child,
   });
 
@@ -46,6 +48,10 @@ class NamaaDock extends StatefulWidget {
 
   /// Leaves its place to the bar of the page.
   final bool hidden;
+
+  /// The bar, and the panel it grows into. Its accent is the plus and the place
+  /// where the user is.
+  final NamaaStyle style;
   final Widget child;
 
   static const int most = 4;
@@ -136,7 +142,8 @@ class _NamaaDockState extends State<NamaaDock> with TickerProviderStateMixin {
   }
 
   static Duration _tileTime(int count) =>
-      Duration(milliseconds: 40 + 24 * math.max(0, count - 1)) +
+      NamaaMotion.tileLead +
+      NamaaMotion.tileStep * math.max(0, count - 1) +
       NamaaMotion.baseEnter;
 
   /// The icon moves first, then the panel closes.
@@ -261,6 +268,7 @@ class _NamaaDockState extends State<NamaaDock> with TickerProviderStateMixin {
   Widget _growing(BuildContext context, double room) => NamaaGlass(
     kind: NamaaGlassKind.bar,
     radius: NamaaRadius.md,
+    style: widget.style,
     grown: _glass,
     child: AnimatedBuilder(
       animation: Listenable.merge([_size, _pull]),
@@ -333,7 +341,17 @@ class _NamaaDockState extends State<NamaaDock> with TickerProviderStateMixin {
                 child: FractionallySizedBox(
                   widthFactor: 1 / math.max(1, places.length),
                   heightFactor: 1,
-                  child: const NamaaLens(),
+                  child: NamaaLens(
+                    corners: widget.style.corners == null
+                        ? null
+                        : widget.style
+                              .innerCorners(
+                                NamaaRadius.md,
+                                NamaaSpace.s1,
+                                Directionality.of(context),
+                              )
+                              .resolve(null),
+                  ),
                 ),
               ),
             ),
@@ -345,6 +363,7 @@ class _NamaaDockState extends State<NamaaDock> with TickerProviderStateMixin {
                   child: _DockItem(
                     place: place,
                     active: place.id == widget.current,
+                    style: widget.style,
                     onTap: () => widget.onPlace(place.id),
                   ),
                 ),
@@ -377,6 +396,7 @@ class _NamaaDockState extends State<NamaaDock> with TickerProviderStateMixin {
                       label: add.label,
                       icon: add.icon,
                       motion: add.motion,
+                      style: widget.style,
                       playing: _chosen == add,
                       onTap: () => _choose(
                         add,
@@ -403,6 +423,7 @@ class _NamaaDockState extends State<NamaaDock> with TickerProviderStateMixin {
                       icon: place.icon,
                       motion: place.motion,
                       badge: place.badge,
+                      style: widget.style,
                       active: place.id == widget.current,
                       playing: _chosen == place.id,
                       onTap: () => _choose(
@@ -424,7 +445,9 @@ class _NamaaDockState extends State<NamaaDock> with TickerProviderStateMixin {
   /// A tile comes up from below. The lowest one is first.
   Widget _rising(int order, int count, Widget tile) {
     final total = _tileTime(count).inMilliseconds;
-    final start = (40 + 24 * order) / total;
+    final start =
+        (NamaaMotion.tileLead + NamaaMotion.tileStep * order).inMilliseconds /
+        total;
     final end = start + NamaaMotion.baseEnter.inMilliseconds / total;
     return AnimatedBuilder(
       animation: _tiles,
@@ -444,34 +467,38 @@ class _NamaaDockState extends State<NamaaDock> with TickerProviderStateMixin {
   }
 
   Widget _plus(BuildContext context) {
-    final colors = NamaaColors.of(context);
+    final style = widget.style;
+    final colors = style.holding(NamaaColors.of(context));
     final strings = NamaaStrings.of(context);
-    final tokens = NamaaGlassTokens.of(context);
+    final tokens = NamaaGlassTokens.of(colors);
     final inPanel = _more.any((p) => p.id == widget.current);
     return NamaaPressable(
       onTap: () => _set(!_open),
       label: _open ? strings.close : strings.add,
+      corners: style.corners,
       builder: (context, state) => SizedBox.square(
         dimension: NamaaMobile.dock,
         child: AnimatedBuilder(
           animation: _grow,
           builder: (context, _) {
             final t = _glass.value.clamp(0.0, 1.0);
-            final color = Color.lerp(colors.bg, colors.text, t)!;
+            final color = Color.lerp(colors.onPrimary, colors.text, t)!;
             return Stack(
               fit: StackFit.expand,
               children: [
                 NamaaGlass(
                   kind: NamaaGlassKind.bar,
                   radius: NamaaMobile.dock / 2,
+                  style: style,
                   reveal: _glass,
                   child: const SizedBox.expand(),
                 ),
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: (state.pressed ? colors.primaryPress : colors.text)
-                        .withValues(alpha: 1 - t),
+                    borderRadius: style.cornersOr(NamaaMobile.dock / 2),
+                    color:
+                        (state.pressed ? colors.primaryPress : colors.primary)
+                            .withValues(alpha: 1 - t),
                     boxShadow: [
                       BoxShadow(
                         color: tokens.shadow.color.withValues(
@@ -486,7 +513,11 @@ class _NamaaDockState extends State<NamaaDock> with TickerProviderStateMixin {
                 Center(
                   child: Transform.rotate(
                     angle: _size.value * 135 * math.pi / 180,
-                    child: NamaaIcon(PhosphorIconsLight.plus, color: color),
+                    child: NamaaIcon(
+                      PhosphorIconsLight.plus,
+                      size: style.iconSize,
+                      color: color,
+                    ),
                   ),
                 ),
                 Align(
@@ -551,18 +582,19 @@ class _DockItem extends StatelessWidget {
   const _DockItem({
     required this.place,
     required this.active,
+    required this.style,
     required this.onTap,
   });
 
   final NamaaPlace place;
   final bool active;
+  final NamaaStyle style;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = NamaaColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final color = active || !dark ? colors.text : colors.text2;
+    final color = active || !colors.isDark ? colors.text : colors.text2;
     return NamaaPressable(
       onTap: onTap,
       selected: active,
@@ -590,8 +622,8 @@ class _DockItem extends StatelessWidget {
                   child: NamaaPlaceIcon(
                     place,
                     active: active,
-                    size: NamaaIconSize.md,
-                    color: color,
+                    size: style.iconSize ?? NamaaIconSize.md,
+                    color: active ? colors.primaryEdge : color,
                   ),
                 ),
               ),
@@ -601,7 +633,7 @@ class _DockItem extends StatelessWidget {
                   place.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: NamaaText.caption.copyWith(color: color),
+                  style: style.words(NamaaText.caption).copyWith(color: color),
                 ),
               ),
             ],
@@ -670,6 +702,7 @@ class _PanelTile extends StatelessWidget {
     required this.motion,
     required this.playing,
     required this.onTap,
+    required this.style,
     this.active = false,
     this.badge = 0,
   });
@@ -680,12 +713,13 @@ class _PanelTile extends StatelessWidget {
   final bool playing;
   final bool active;
   final int badge;
+  final NamaaStyle style;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = NamaaColors.of(context);
-    final color = active ? colors.bg : colors.text;
+    final color = active ? colors.onPrimary : colors.text;
     return NamaaPressable(
       onTap: onTap,
       selected: active,
@@ -693,7 +727,7 @@ class _PanelTile extends StatelessWidget {
       ringGap: -NamaaLine.focus,
       builder: (context, state) => NamaaSurface(
         color: active
-            ? colors.text
+            ? colors.primary
             : state.pressed
             ? colors.softPress
             : colors.fill,
@@ -728,7 +762,9 @@ class _PanelTile extends StatelessWidget {
                 Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: NamaaText.labelSmall.copyWith(color: color),
+                  style: style
+                      .words(NamaaText.labelSmall)
+                      .copyWith(color: color),
                 ),
               ],
             ),

@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_scroll.dart';
+import 'package:namaa/app/widgets/namaa_words.dart';
 
 /// A glass menu that belongs to something on the screen, in the desktop
 /// design. It opens below its owner, or above when there is no room, and
@@ -14,14 +17,11 @@ class NamaaPopup extends StatefulWidget {
     required this.onClose,
     required this.menu,
     required this.child,
-    this.width,
     this.maxWidth,
     this.maxHeight = NamaaDesktop.menuMax,
     this.point,
     this.gap = NamaaSpace.s2,
-    this.padding = const EdgeInsets.all(NamaaSpace.s2),
-    this.scrolls = true,
-    this.radius = NamaaRadius.md,
+    this.style = const NamaaStyle(),
   });
 
   final bool open;
@@ -29,19 +29,17 @@ class NamaaPopup extends StatefulWidget {
   final WidgetBuilder menu;
   final Widget child;
 
-  /// The width of the owner when both widths are null.
-  final double? width;
-
-  /// Lets the menu take the width of its content up to this.
+  /// Lets the menu take the width of its content up to this. When this and the
+  /// width of [style] are null, it is as wide as the owner.
   final double? maxWidth;
   final double maxHeight;
 
   /// A point inside the owner to open at, such as a right click.
   final Offset? point;
   final double gap;
-  final EdgeInsets padding;
-  final bool scrolls;
-  final double radius;
+
+  /// The menu, not the owner.
+  final NamaaStyle style;
 
   @override
   State<NamaaPopup> createState() => _NamaaPopupState();
@@ -123,14 +121,15 @@ class _NamaaPopupState extends State<NamaaPopup>
     if (widget.point case final point?) {
       owner = owner.topLeft + point & Size.zero;
     }
+    final style = widget.style;
     final padded = Padding(
-      padding: widget.padding,
+      padding: style.padding ?? const EdgeInsets.all(NamaaSpace.s2),
       child: Builder(builder: widget.menu),
     );
     return CustomSingleChildLayout(
       delegate: _PopupPlace(
         owner: owner,
-        width: widget.width ?? (widget.maxWidth == null ? owner.width : null),
+        width: style.width ?? (widget.maxWidth == null ? owner.width : null),
         maxWidth: widget.maxWidth,
         maxHeight: widget.maxHeight,
         gap: widget.gap,
@@ -144,12 +143,16 @@ class _NamaaPopupState extends State<NamaaPopup>
             animation: _curve,
             onTransform: (t) =>
                 Matrix4.translationValues(0, -NamaaSpace.s2 * (1 - t), 0),
-            child: NamaaGlass(
-              radius: widget.radius,
-              reveal: _curve,
-              child: Material(
-                type: MaterialType.transparency,
-                child: widget.scrolls ? NamaaScroll(child: padded) : padded,
+            child: NamaaColorScope.above(
+              context,
+              child: NamaaGlass(
+                radius: NamaaRadius.md,
+                style: style,
+                reveal: _curve,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: NamaaWords(child: NamaaScroll(child: padded)),
+                ),
               ),
             ),
           ),

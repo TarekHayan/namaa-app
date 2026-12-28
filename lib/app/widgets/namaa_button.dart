@@ -3,6 +3,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
@@ -41,16 +42,14 @@ class NamaaButton extends StatefulWidget {
     this.kind = NamaaButtonKind.primary,
     this.small = false,
     this.expand = false,
-    this.minHeight,
     this.icon,
     this.work,
-    this.busyLabel,
-    this.doneLabel,
     this.status = NamaaButtonStatus.idle,
     this.shortcut,
     this.haptic = true,
     this.focusNode,
     this.autofocus = false,
+    this.style = const NamaaStyle(),
   });
 
   final String label;
@@ -63,15 +62,11 @@ class NamaaButton extends StatefulWidget {
   /// Takes the whole width.
   final bool expand;
 
-  /// For the few places whose button has its own height.
-  final double? minHeight;
   final Widget? icon;
 
   /// Set it when the button can be [NamaaButtonStatus.busy]. Room for the busy
   /// and done words is kept from the start, so the width never changes.
   final NamaaWork? work;
-  final String? busyLabel;
-  final String? doneLabel;
   final NamaaButtonStatus status;
 
   /// Desktop only: runs the button and is written inside it.
@@ -81,6 +76,9 @@ class NamaaButton extends StatefulWidget {
   final bool haptic;
   final FocusNode? focusNode;
   final bool autofocus;
+
+  /// Its color fills the button, whatever its [kind].
+  final NamaaStyle style;
 
   @override
   State<NamaaButton> createState() => _NamaaButtonState();
@@ -102,15 +100,20 @@ class _NamaaButtonState extends State<NamaaButton> {
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final style = widget.style;
+    final colors = style.tinted(NamaaColors.of(context));
     final small = widget.small;
     final enabled = widget.onPressed != null;
     final idle = widget.status == NamaaButtonStatus.idle;
     final shortcut = mobile ? null : widget.shortcut;
-    final textStyle = mobile
-        ? (small ? NamaaText.labelSmall : NamaaText.label)
-        : (small ? NamaaText.caption : NamaaText.labelSmall);
-    final iconSize = !mobile && small ? NamaaIconSize.xs : NamaaIconSize.sm;
+    final textStyle = style.words(
+      mobile
+          ? (small ? NamaaText.labelSmall : NamaaText.label)
+          : (small ? NamaaText.caption : NamaaText.labelSmall),
+    );
+    final iconSize =
+        style.iconSize ??
+        (!mobile && small ? NamaaIconSize.xs : NamaaIconSize.sm);
     final wide =
         mobile &&
         (widget.expand || widget.kind == NamaaButtonKind.primary) &&
@@ -124,24 +127,29 @@ class _NamaaButtonState extends State<NamaaButton> {
         scale: wide ? NamaaPress.wide : NamaaPress.normal,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
+        corners: style.corners,
         builder: (context, state) {
-          final (fill, text) = _colors(widget.kind, colors, state);
+          final (fill, text) = _colors(widget.kind, colors, state, style);
           final hintColor =
               state.hovered ||
                   state.pressed ||
                   !enabled ||
-                  widget.kind != NamaaButtonKind.primary
+                  widget.kind != NamaaButtonKind.primary ||
+                  style.color != null ||
+                  style.textColor != null
               ? text
               : colors.onPrimary2;
           return NamaaSurface(
             color: fill,
-            line: enabled ? null : colors.line,
+            line: enabled ? style.line : colors.line,
+            lineWidth: style.lineWidth ?? NamaaLine.border,
             dashed: !enabled,
+            corners: style.cornersOr(NamaaRadius.md),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minWidth: widget.expand ? double.infinity : 0,
+                minWidth: style.width ?? (widget.expand ? double.infinity : 0),
                 minHeight:
-                    widget.minHeight ??
+                    style.height ??
                     (mobile
                         ? (small ? NamaaMobile.buttonSmall : NamaaMobile.button)
                         : (small
@@ -149,7 +157,7 @@ class _NamaaButtonState extends State<NamaaButton> {
                               : NamaaDesktop.button)),
               ),
               child: Padding(
-                padding: _padding(mobile),
+                padding: style.padding ?? _padding(mobile),
                 child: IconTheme.merge(
                   data: IconThemeData(color: text, size: iconSize),
                   child: DefaultTextStyle(
@@ -244,7 +252,7 @@ class _NamaaButtonState extends State<NamaaButton> {
                         )
                       : SizedBox.square(dimension: IconTheme.of(context).size))
                 : NamaaActionIcon(icon, loop: busy, color: color),
-            label: widget.busyLabel ?? busyLabel,
+            label: busyLabel,
           ),
         ),
         _Layer(
@@ -255,7 +263,7 @@ class _NamaaButtonState extends State<NamaaButton> {
               play: done,
               color: color,
             ),
-            label: widget.doneLabel ?? doneLabel ?? strings.done,
+            label: doneLabel ?? strings.done,
           ),
         ),
       ],
@@ -267,12 +275,28 @@ class _NamaaButtonState extends State<NamaaButton> {
   NamaaButtonKind kind,
   NamaaColors c,
   NamaaPressState state,
+  NamaaStyle style,
 ) {
   if (!state.enabled) return (null, c.text3);
-  return switch (kind) {
+  if (style.color case final color?) {
+    final own = c.withPrimary(color);
+    return (
+      state.pick(
+        normal: color,
+        hover: own.primaryHover,
+        press: own.primaryPress,
+      ),
+      style.textColor ?? own.onPrimary,
+    );
+  }
+  final (fill, text) = switch (kind) {
     NamaaButtonKind.primary => (
-      state.pick(normal: c.text, hover: c.primaryHover, press: c.primaryPress),
-      c.bg,
+      state.pick(
+        normal: c.primary,
+        hover: c.primaryHover,
+        press: c.primaryPress,
+      ),
+      c.onPrimary,
     ),
     NamaaButtonKind.secondary => (
       state.pick(normal: c.fill, hover: c.softHover, press: c.softPress),
@@ -292,9 +316,10 @@ class _NamaaButtonState extends State<NamaaButton> {
     ),
     NamaaButtonKind.deleteConfirm => (
       state.pick(normal: c.danger, hover: c.dangerHover, press: c.dangerPress),
-      c.bg,
+      c.wordsOn(c.danger),
     ),
   };
+  return (fill, style.textColor ?? text);
 }
 
 class _Face extends StatelessWidget {
@@ -372,6 +397,7 @@ class NamaaIconButton extends StatefulWidget {
     this.runsShortcut = true,
     this.tipBeside = false,
     this.focusNode,
+    this.style = const NamaaStyle(),
   });
 
   final Widget icon;
@@ -388,6 +414,9 @@ class NamaaIconButton extends StatefulWidget {
   final bool tipBeside;
   final FocusNode? focusNode;
 
+  /// Its height is the size of the whole button.
+  final NamaaStyle style;
+
   @override
   State<NamaaIconButton> createState() => _NamaaIconButtonState();
 }
@@ -396,15 +425,20 @@ class _NamaaIconButtonState extends State<NamaaIconButton> {
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final style = widget.style;
+    final colors = style.tinted(NamaaColors.of(context));
     final small = widget.small;
     final shortcut = mobile ? null : widget.shortcut;
-    final size = mobile
-        ? (small ? NamaaMobile.buttonSmall : NamaaMobile.button)
-        : (small ? NamaaDesktop.buttonSmall : NamaaDesktop.button);
-    final iconSize = mobile
-        ? (small ? NamaaIconSize.sm : NamaaIconSize.md)
-        : (small ? NamaaIconSize.xs : NamaaIconSize.sm);
+    final size =
+        style.height ??
+        (mobile
+            ? (small ? NamaaMobile.buttonSmall : NamaaMobile.button)
+            : (small ? NamaaDesktop.buttonSmall : NamaaDesktop.button));
+    final iconSize =
+        style.iconSize ??
+        (mobile
+            ? (small ? NamaaIconSize.sm : NamaaIconSize.md)
+            : (small ? NamaaIconSize.xs : NamaaIconSize.sm));
     return NamaaShortcutListener(
       shortcut: shortcut,
       onInvoke: widget.runsShortcut ? widget.onPressed : null,
@@ -413,8 +447,9 @@ class _NamaaIconButtonState extends State<NamaaIconButton> {
         onTap: widget.onPressed,
         label: widget.label,
         focusNode: widget.focusNode,
+        corners: style.corners,
         builder: (context, state) {
-          final (fill, color) = _colors(widget.kind, colors, state);
+          final (fill, color) = _colors(widget.kind, colors, state, style);
           return NamaaTip(
             text: widget.label,
             shortcut: shortcut?.text(context),
@@ -422,10 +457,13 @@ class _NamaaIconButtonState extends State<NamaaIconButton> {
             visible: !mobile && (state.hovered || state.ringed),
             child: NamaaSurface(
               color: fill,
-              line: state.enabled ? null : colors.line,
+              line: state.enabled ? style.line : colors.line,
+              lineWidth: style.lineWidth ?? NamaaLine.border,
               dashed: !state.enabled,
-              child: SizedBox.square(
-                dimension: size,
+              corners: style.cornersOr(NamaaRadius.md),
+              child: SizedBox(
+                width: style.width ?? size,
+                height: size,
                 child: IconTheme.merge(
                   data: IconThemeData(color: color, size: iconSize),
                   child: Center(child: widget.icon),

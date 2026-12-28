@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
@@ -82,6 +83,32 @@ void main() {
       await tester.tap(find.text('مقفول'), warnIfMissed: false);
       await tester.tap(find.text('بيحمّل'), warnIfMissed: false);
       expect(taps, 0);
+    });
+
+    testWidgets('a short wait shows no loader', (tester) async {
+      await pumpNamaa(
+        tester,
+        const NamaaCard(title: 'مستني', loading: true),
+        platform: mobile,
+      );
+      double shown() => tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: find.text('بيحمّل'),
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          )
+          .opacity
+          .value;
+      final height = tester.getSize(find.byType(NamaaCard)).height;
+      await tester.pump(const Duration(milliseconds: 390));
+      expect(shown(), 0);
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(shown(), 1);
+      expect(tester.getSize(find.byType(NamaaCard)).height, height);
     });
 
     testWidgets('three desktop cards share the width 2, 1, 1', (tester) async {
@@ -195,6 +222,72 @@ void main() {
       expect(deleted, 0);
       await tester.pumpAndSettle();
       expect(deleted, 1);
+    });
+
+    // While the trash moves, then while the row folds.
+    for (final wait in [300, 900]) {
+      testWidgets('leaving the page keeps what was deleted away, $wait', (
+        tester,
+      ) async {
+        var deleted = 0;
+        await pumpNamaa(
+          tester,
+          rows(onDelete: () => deleted++),
+          platform: desktop,
+        );
+        await _mouse(tester, find.byType(NamaaRow).first);
+        await tester.tap(find.bySemanticsLabel('حذف').first);
+        await tester.pump(Duration(milliseconds: wait));
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(deleted, 0);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+        expect(deleted, 1);
+      });
+    }
+
+    testWidgets('a disabled row keeps its actions from the keyboard', (
+      tester,
+    ) async {
+      for (final enabled in [false, true]) {
+        var runs = 0;
+        await pumpNamaa(
+          tester,
+          NamaaRow(
+            title: 'سطر',
+            enabled: enabled,
+            actions: [NamaaRowAction.edit(onPressed: () => runs++)],
+          ),
+          platform: desktop,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        expect(runs, enabled ? 1 : 0);
+      }
+    });
+
+    testWidgets('finishing vibrates, more for the last, never for undoing', (
+      tester,
+    ) async {
+      final haptics = recordHaptics(tester);
+      for (final (done, last, expected) in [
+        (false, false, ['lightImpact']),
+        (false, true, ['successNotification']),
+        (true, false, <String>[]),
+      ]) {
+        haptics.clear();
+        await pumpNamaa(
+          tester,
+          NamaaRow(title: 'مهمة', done: done, onDone: (_) {}, lastLeft: last),
+          platform: mobile,
+        );
+        final row = tester.getRect(find.byType(NamaaRow));
+        await tester.tapAt(row.centerRight - const Offset(28, 0));
+        await tester.pumpAndSettle();
+        expect(haptics, expected);
+      }
     });
 
     testWidgets('the mouse shows the actions in place of the value', (
@@ -393,7 +486,9 @@ void main() {
       );
     });
 
-    testWidgets('a retry that fails vibrates once', (tester) async {
+    testWidgets('a retry that fails leaves the vibration to its toast', (
+      tester,
+    ) async {
       final haptics = recordHaptics(tester);
       Future<void> pump(NamaaRetryStatus status) => pumpNamaa(
         tester,
@@ -404,7 +499,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await pump(NamaaRetryStatus.idle);
       await tester.pumpAndSettle();
-      expect(haptics, ['errorNotification']);
+      expect(haptics, isEmpty);
     });
   });
 }

@@ -6,6 +6,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
@@ -77,6 +78,7 @@ class NamaaProgressBar extends StatelessWidget {
     required this.value,
     this.thin = false,
     this.label,
+    this.style = const NamaaStyle(),
   });
 
   final double value;
@@ -85,21 +87,32 @@ class NamaaProgressBar extends StatelessWidget {
   /// What is being measured, for screen readers.
   final String? label;
 
+  /// Its color is the whole bar, and its accent the part that is done.
+  final NamaaStyle style;
+
   @override
   Widget build(BuildContext context) {
     final colors = NamaaColors.of(context);
-    final height = thin ? NamaaSize.progressThin : NamaaSize.progress;
-    final shape = BorderRadius.circular(height);
+    final height =
+        style.height ?? (thin ? NamaaSize.progressThin : NamaaSize.progress);
+    final shape = style.cornersOr(height);
     final done = value.clamp(0.0, 1.0);
     return Semantics(
       label: label,
       value: '${(done * 100).round()}%',
       child: SizedBox(
+        width: style.width ?? double.infinity,
         height: height,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: colors.softPress,
+            color: style.color ?? colors.softPress,
             borderRadius: shape,
+            border: style.line == null
+                ? null
+                : Border.all(
+                    color: style.line!,
+                    width: style.lineWidth ?? NamaaLine.border,
+                  ),
           ),
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: done),
@@ -110,7 +123,7 @@ class NamaaProgressBar extends StatelessWidget {
               widthFactor: part,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: colors.text,
+                  color: style.accent ?? colors.primary,
                   borderRadius: shape,
                 ),
               ),
@@ -129,26 +142,35 @@ class NamaaProgressRing extends StatelessWidget {
     required this.value,
     this.small = false,
     this.label,
+    this.style = const NamaaStyle(),
   });
 
   final double value;
   final bool small;
   final String? label;
 
+  /// Its color is the whole circle and its accent the part that is done. The
+  /// width of the line is how thick they are.
+  final NamaaStyle style;
+
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
     final colors = NamaaColors.of(context);
-    final size = mobile
-        ? (small ? NamaaMobile.ringSmall : NamaaMobile.ring)
-        : (small ? NamaaDesktop.ringSmall : NamaaDesktop.ring);
+    final size =
+        style.height ??
+        (mobile
+            ? (small ? NamaaMobile.ringSmall : NamaaMobile.ring)
+            : (small ? NamaaDesktop.ringSmall : NamaaDesktop.ring));
     final done = value.clamp(0.0, 1.0);
     final percent = (done * 100).round();
-    final style = small
-        ? NamaaText.caption
-        : mobile
-        ? NamaaText.title2
-        : NamaaText.title3;
+    final words = style.words(
+      small
+          ? NamaaText.caption
+          : mobile
+          ? NamaaText.title2
+          : NamaaText.title3,
+    );
     return Semantics(
       label: label,
       value: '$percent%',
@@ -163,29 +185,35 @@ class NamaaProgressRing extends StatelessWidget {
               painter: _RingPainter(
                 part: part,
                 // The approved ring is drawn on a board of its mobile size.
-                stroke: small
-                    ? size * 4 / NamaaMobile.ringSmall
-                    : size * 8 / NamaaMobile.ring,
-                back: colors.softPress,
-                front: colors.text,
+                stroke:
+                    style.lineWidth ??
+                    (small
+                        ? size * 4 / NamaaMobile.ringSmall
+                        : size * 8 / NamaaMobile.ring),
+                back: style.color ?? colors.softPress,
+                front: style.accent ?? colors.primary,
               ),
               child: child,
             ),
             child: Center(
               child: small && percent == 100
-                  ? const NamaaActionIcon(
+                  ? NamaaActionIcon(
                       NamaaActionIcons.check,
                       playOnShow: true,
-                      size: NamaaIconSize.sm,
+                      size: style.iconSize ?? NamaaIconSize.sm,
+                      color: style.textColor,
                     )
                   : FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Padding(
-                        padding: EdgeInsets.all(small ? 6 : 12),
+                        padding:
+                            style.padding ?? EdgeInsets.all(small ? 6 : 12),
                         child: NamaaRollingNumber(
                           percent,
                           suffix: '%',
-                          style: style.copyWith(color: colors.text),
+                          style: words.copyWith(
+                            color: style.textColor ?? colors.text,
+                          ),
                         ),
                       ),
                     ),
@@ -246,6 +274,7 @@ class NamaaProgressLine extends StatelessWidget {
     this.words,
     this.stopped = false,
     this.thin = false,
+    this.style = const NamaaStyle(),
   });
 
   final String label;
@@ -258,9 +287,12 @@ class NamaaProgressLine extends StatelessWidget {
   final bool stopped;
   final bool thin;
 
+  /// The same as in [NamaaProgressBar], and the words above it.
+  final NamaaStyle style;
+
   @override
   Widget build(BuildContext context) {
-    final colors = NamaaColors.of(context);
+    final colors = style.tinted(NamaaColors.of(context));
     final strings = NamaaStrings.of(context);
     final done = value >= 1 && !stopped;
     final (icon, text, color) = stopped
@@ -284,7 +316,9 @@ class NamaaProgressLine extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: NamaaText.small.copyWith(color: colors.text),
+                style: style
+                    .words(NamaaText.small)
+                    .copyWith(color: colors.text),
               ),
             ),
             Flexible(
@@ -293,7 +327,11 @@ class NamaaProgressLine extends StatelessWidget {
                 spacing: NamaaSpace.s1,
                 children: [
                   if (icon != null)
-                    NamaaIcon(icon, size: NamaaIconSize.sm, color: color),
+                    NamaaIcon(
+                      icon,
+                      size: style.iconSize ?? NamaaIconSize.sm,
+                      color: color,
+                    ),
                   if (text != null)
                     Flexible(
                       child: Text(
@@ -314,7 +352,7 @@ class NamaaProgressLine extends StatelessWidget {
             ),
           ],
         ),
-        NamaaProgressBar(value: value, thin: thin),
+        NamaaProgressBar(value: value, thin: thin, style: style),
       ],
     );
   }

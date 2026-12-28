@@ -3,10 +3,10 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
-import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -21,6 +21,7 @@ class NamaaEmptyState extends StatelessWidget {
     this.description,
     this.actionLabel,
     this.onAction,
+    this.style = const NamaaStyle(),
   });
 
   final Widget icon;
@@ -29,22 +30,32 @@ class NamaaEmptyState extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Its color and corners are those of the circle around the icon, its accent
+  /// is the button, and its height is the least room it takes.
+  final NamaaStyle style;
+
   @override
   Widget build(BuildContext context) => _StateBody(
     icon: icon,
     title: title,
     description: description,
+    style: style,
     action: onAction == null || actionLabel == null
         ? null
-        : NamaaButton(label: actionLabel!, onPressed: onAction),
+        : NamaaButton(
+            label: actionLabel!,
+            onPressed: onAction,
+            style: NamaaStyle(accent: style.accent),
+          ),
   );
 }
 
 enum NamaaRetryStatus { idle, trying, solved }
 
 /// What a screen shows when it could not load: the problem, how to fix it, and
-/// a button to try again.
-class NamaaErrorState extends StatefulWidget {
+/// a button to try again. When that fails, show an error toast: the vibration
+/// comes with it.
+class NamaaErrorState extends StatelessWidget {
   const NamaaErrorState({
     super.key,
     this.icon = const NamaaIcon(PhosphorIconsLight.cloudSlash),
@@ -52,6 +63,7 @@ class NamaaErrorState extends StatefulWidget {
     this.description,
     required this.onRetry,
     this.status = NamaaRetryStatus.idle,
+    this.style = const NamaaStyle(),
   });
 
   final Widget icon;
@@ -60,23 +72,12 @@ class NamaaErrorState extends StatefulWidget {
   final VoidCallback onRetry;
   final NamaaRetryStatus status;
 
-  @override
-  State<NamaaErrorState> createState() => _NamaaErrorStateState();
-}
-
-class _NamaaErrorStateState extends State<NamaaErrorState> {
-  @override
-  void didUpdateWidget(NamaaErrorState old) {
-    super.didUpdateWidget(old);
-    if (old.status == NamaaRetryStatus.trying &&
-        widget.status == NamaaRetryStatus.idle) {
-      NamaaHaptics.error(context);
-    }
-  }
+  /// The same as in [NamaaEmptyState]. Its accent fills the button.
+  final NamaaStyle style;
 
   @override
   Widget build(BuildContext context) {
-    final solved = widget.status == NamaaRetryStatus.solved;
+    final solved = status == NamaaRetryStatus.solved;
     return _StateBody(
       icon: AnimatedSwitcher(
         duration: NamaaMotion.of(context, NamaaMotion.baseEnter),
@@ -86,21 +87,23 @@ class _NamaaErrorStateState extends State<NamaaErrorState> {
                 playOnShow: true,
                 color: NamaaColors.of(context).success,
               )
-            : widget.icon,
+            : icon,
       ),
-      title: widget.title,
-      description: widget.description,
+      title: title,
+      description: description,
+      style: style,
       action: NamaaButton(
         label: NamaaStrings.of(context).retry,
         kind: NamaaButtonKind.secondary,
         work: NamaaWork.other,
         haptic: false,
-        status: switch (widget.status) {
+        status: switch (status) {
           NamaaRetryStatus.idle => NamaaButtonStatus.idle,
           NamaaRetryStatus.trying => NamaaButtonStatus.busy,
           NamaaRetryStatus.solved => NamaaButtonStatus.done,
         },
-        onPressed: widget.onRetry,
+        onPressed: onRetry,
+        style: NamaaStyle(color: style.accent),
       ),
     );
   }
@@ -112,21 +115,26 @@ class _StateBody extends StatelessWidget {
     required this.title,
     required this.description,
     required this.action,
+    required this.style,
   });
 
   final Widget icon;
   final String title;
   final String? description;
   final Widget? action;
+  final NamaaStyle style;
 
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
-    final colors = NamaaColors.of(context);
+    final around = NamaaColors.of(context);
+    final colors = style.tinted(around);
     return Container(
-      constraints: const BoxConstraints(minHeight: NamaaSize.emptyHeight),
+      constraints: BoxConstraints(
+        minHeight: style.height ?? NamaaSize.emptyHeight,
+      ),
       alignment: Alignment.center,
-      padding: const EdgeInsets.all(NamaaSpace.s4),
+      padding: style.padding ?? const EdgeInsets.all(NamaaSpace.s4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -134,11 +142,20 @@ class _StateBody extends StatelessWidget {
             dimension: NamaaSize.emptyCircle,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: colors.fill,
+                borderRadius: style.cornersOr(NamaaSize.emptyCircle),
+                color: style.color ?? colors.fill,
+                border: style.line == null
+                    ? null
+                    : Border.all(
+                        color: style.line!,
+                        width: style.lineWidth ?? NamaaLine.border,
+                      ),
               ),
               child: IconTheme.merge(
-                data: IconThemeData(size: NamaaIconSize.lg, color: colors.text),
+                data: IconThemeData(
+                  size: style.iconSize ?? NamaaIconSize.lg,
+                  color: style.filled(around).text,
+                ),
                 child: Center(child: icon),
               ),
             ),
@@ -147,16 +164,16 @@ class _StateBody extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: (mobile ? NamaaText.title2 : NamaaText.title3).copyWith(
-              color: colors.text,
-            ),
+            style: style
+                .words(mobile ? NamaaText.title2 : NamaaText.title3)
+                .copyWith(color: colors.text),
           ),
           if (description != null)
             Padding(
               padding: const EdgeInsets.only(top: NamaaSpace.s2),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: NamaaSize.emptyText,
+                constraints: BoxConstraints(
+                  maxWidth: style.width ?? NamaaSize.emptyText,
                 ),
                 child: Text(
                   description!,

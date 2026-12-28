@@ -5,6 +5,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
@@ -55,10 +56,14 @@ class NamaaCommandMenu extends StatefulWidget {
   const NamaaCommandMenu({
     super.key,
     required this.commands,
+    this.style = const NamaaStyle(),
     required this.child,
   });
 
   final List<NamaaCommand> commands;
+
+  /// The same as in [openNamaaMenu].
+  final NamaaStyle style;
   final Widget child;
 
   @override
@@ -78,6 +83,7 @@ class _NamaaCommandMenuState extends State<NamaaCommandMenu> {
       widget.commands,
       point: point,
       keyboard: keyboard,
+      style: widget.style,
     );
     if (mounted) setState(() => _open = false);
   }
@@ -149,11 +155,19 @@ class NamaaMoreButton extends StatelessWidget {
     required this.commands,
     this.kind = NamaaButtonKind.secondary,
     this.small = false,
+    this.style = const NamaaStyle(),
+    this.menuStyle = const NamaaStyle(),
   });
 
   final List<NamaaCommand> commands;
   final NamaaButtonKind kind;
   final bool small;
+
+  /// The same as in [NamaaIconButton].
+  final NamaaStyle style;
+
+  /// The same as in [openNamaaMenu].
+  final NamaaStyle menuStyle;
 
   @override
   Widget build(BuildContext context) => NamaaIconButton(
@@ -161,10 +175,12 @@ class NamaaMoreButton extends StatelessWidget {
     label: NamaaStrings.of(context).moreActions,
     kind: kind,
     small: small,
+    style: style,
     onPressed: () => openNamaaMenu(
       context,
       commands,
       keyboard: NamaaKeyboardMode.active.value,
+      style: menuStyle,
     ),
   );
 }
@@ -190,6 +206,9 @@ Future<void> openNamaaMenu(
   List<NamaaCommand> commands, {
   Offset? point,
   bool keyboard = false,
+
+  /// The menu. Its height, text and icon size are those of each command.
+  NamaaStyle style = const NamaaStyle(),
 }) async {
   final navigator = Navigator.of(context, rootNavigator: true);
   final box = context.findRenderObject()! as RenderBox;
@@ -211,6 +230,8 @@ Future<void> openNamaaMenu(
       closeLabel: NamaaStrings.of(context).close,
       still: MediaQuery.disableAnimationsOf(context),
       themes: InheritedTheme.capture(from: context, to: navigator.context),
+      tint: NamaaTint.carry(context),
+      style: style,
     ),
   );
   chosen?.onRun?.call();
@@ -227,6 +248,8 @@ class _MenuRoute extends PopupRoute<NamaaCommand> {
     required this.closeLabel,
     required this.still,
     required this.themes,
+    required this.tint,
+    required this.style,
   });
 
   final List<NamaaCommand> commands;
@@ -238,6 +261,8 @@ class _MenuRoute extends PopupRoute<NamaaCommand> {
   final String closeLabel;
   final bool still;
   final CapturedThemes themes;
+  final Widget Function(Widget child) tint;
+  final NamaaStyle style;
 
   @override
   Color? get barrierColor => mobile ? scrim : null;
@@ -269,7 +294,9 @@ class _MenuRoute extends PopupRoute<NamaaCommand> {
         delegate: _MenuPlace(
           owner: owner,
           gap: gap,
-          width: mobile ? NamaaMobile.menuWidth : NamaaDesktop.menuWidth,
+          width:
+              style.width ??
+              (mobile ? NamaaMobile.menuWidth : NamaaDesktop.menuWidth),
           edges: EdgeInsets.fromLTRB(
             edge,
             safe.top + edge,
@@ -278,7 +305,14 @@ class _MenuRoute extends PopupRoute<NamaaCommand> {
           ),
           direction: Directionality.of(context),
         ),
-        child: _Menu(commands: commands, keyboard: keyboard, route: animation),
+        child: tint(
+          _Menu(
+            commands: commands,
+            keyboard: keyboard,
+            route: animation,
+            style: style,
+          ),
+        ),
       ),
     );
   }
@@ -343,11 +377,13 @@ class _Menu extends StatefulWidget {
     required this.commands,
     required this.keyboard,
     required this.route,
+    required this.style,
   });
 
   final List<NamaaCommand> commands;
   final bool keyboard;
   final Animation<double> route;
+  final NamaaStyle style;
 
   @override
   State<_Menu> createState() => _MenuState();
@@ -436,11 +472,13 @@ class _MenuState extends State<_Menu> {
         label: NamaaStrings.of(context).moreActions,
         child: NamaaGlass(
           radius: NamaaRadius.md,
+          style: widget.style,
           reveal: _curve,
           child: Material(
             type: MaterialType.transparency,
             child: NamaaScroll(
-              padding: const EdgeInsets.all(NamaaSpace.s2),
+              padding:
+                  widget.style.padding ?? const EdgeInsets.all(NamaaSpace.s2),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -452,6 +490,7 @@ class _MenuState extends State<_Menu> {
                       command: command,
                       current: i == _current,
                       playing: i == _chosen,
+                      style: widget.style,
                       onHover: () => setState(() => _current = i),
                       onTap: () => _choose(i),
                     ),
@@ -482,6 +521,7 @@ class _CommandRow extends StatelessWidget {
     required this.command,
     required this.current,
     required this.playing,
+    required this.style,
     required this.onHover,
     required this.onTap,
   });
@@ -489,6 +529,7 @@ class _CommandRow extends StatelessWidget {
   final NamaaCommand command;
   final bool current;
   final bool playing;
+  final NamaaStyle style;
   final VoidCallback onHover;
   final VoidCallback onTap;
 
@@ -502,7 +543,8 @@ class _CommandRow extends StatelessWidget {
         : command.deletes
         ? colors.danger
         : colors.text;
-    final size = mobile ? NamaaIconSize.md : NamaaIconSize.sm;
+    final size =
+        style.iconSize ?? (mobile ? NamaaIconSize.md : NamaaIconSize.sm);
     final shortcut = mobile ? null : command.shortcut;
     return NamaaPressable(
       enabled: enabled,
@@ -530,7 +572,9 @@ class _CommandRow extends StatelessWidget {
           corners: BorderRadius.circular(NamaaRadius.row),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: mobile ? NamaaMobile.touch : NamaaDesktop.menuRow,
+              minHeight:
+                  style.height ??
+                  (mobile ? NamaaMobile.touch : NamaaDesktop.menuRow),
             ),
             child: Padding(
               padding: EdgeInsets.symmetric(
@@ -552,7 +596,8 @@ class _CommandRow extends StatelessWidget {
                   Expanded(
                     child: Text(
                       command.label,
-                      style: (mobile ? NamaaText.body : NamaaText.small)
+                      style: style
+                          .words(mobile ? NamaaText.body : NamaaText.small)
                           .copyWith(color: color),
                     ),
                   ),

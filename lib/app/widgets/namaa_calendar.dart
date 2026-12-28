@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/app/widgets/namaa_date_text.dart';
@@ -23,6 +26,7 @@ class NamaaCalendar extends StatefulWidget {
     required this.onPick,
     this.allowPast = false,
     this.twoMonths = false,
+    this.style = const NamaaStyle(),
   });
 
   final DateTime? selected;
@@ -30,6 +34,10 @@ class NamaaCalendar extends StatefulWidget {
   final ValueChanged<DateTime> onPick;
   final bool allowPast;
   final bool twoMonths;
+
+  /// Its accent is the chosen day. Its corners, height and text are those of
+  /// every day.
+  final NamaaStyle style;
 
   @override
   State<NamaaCalendar> createState() => NamaaCalendarState();
@@ -194,7 +202,11 @@ class NamaaCalendarState extends State<NamaaCalendar> {
       canRequestFocus: false,
       skipTraversal: true,
       onKeyEvent: _onKey,
-      child: child,
+      child: NamaaColorScope.part(
+        context,
+        colors: widget.style.tinted(NamaaColors.of(context)),
+        child: child,
+      ),
     );
   }
 
@@ -209,7 +221,7 @@ class NamaaCalendarState extends State<NamaaCalendar> {
   }) {
     final mobile = NamaaDevice.isMobile(context);
     final strings = NamaaStrings.of(context);
-    final colors = NamaaColors.of(context);
+    final colors = widget.style.tinted(NamaaColors.of(context));
     final room = SizedBox.square(
       dimension: mobile ? NamaaMobile.touch : NamaaDesktop.button,
     );
@@ -340,6 +352,7 @@ class NamaaCalendarState extends State<NamaaCalendar> {
       reached: _reached,
       enabled: _enabled,
       node: _node,
+      style: widget.style,
       onPick: (day) {
         setState(() => _reached = day);
         widget.onPick(day);
@@ -357,6 +370,7 @@ class _MonthGrid extends StatelessWidget {
     required this.reached,
     required this.enabled,
     required this.node,
+    required this.style,
     required this.onPick,
   });
 
@@ -366,6 +380,7 @@ class _MonthGrid extends StatelessWidget {
   final DateTime reached;
   final bool Function(DateTime day) enabled;
   final FocusNode Function(DateTime day) node;
+  final NamaaStyle style;
   final ValueChanged<DateTime> onPick;
 
   static const _week = [6, 7, 1, 2, 3, 4, 5];
@@ -374,8 +389,12 @@ class _MonthGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
     final colors = NamaaColors.of(context);
-    final cell = mobile ? NamaaMobile.dayCell : NamaaDesktop.dayCell;
-    final circle = mobile ? NamaaMobile.day : NamaaDesktop.day;
+    final circle =
+        style.height ?? (mobile ? NamaaMobile.day : NamaaDesktop.day);
+    final cell = math.max(
+      circle,
+      mobile ? NamaaMobile.dayCell : NamaaDesktop.dayCell,
+    );
     // Days before the first one, counting from Saturday.
     final lead = (month.weekday - DateTime.saturday) % 7;
     final count = DateTime(month.year, month.month + 1, 0).day;
@@ -426,7 +445,8 @@ class _MonthGrid extends StatelessWidget {
                       _ChosenCircle(
                         place: place(chosen),
                         size: circle,
-                        color: colors.text,
+                        corners: style.cornersOr(circle),
+                        color: colors.primary,
                       ),
                     for (var i = 1; i <= count; i++)
                       PositionedDirectional(
@@ -466,6 +486,7 @@ class _MonthGrid extends StatelessWidget {
         chosen: day == selected,
         today: day == today,
         state: state,
+        style: style,
       ),
     );
   }
@@ -480,6 +501,7 @@ class NamaaDayFace extends StatelessWidget {
     required this.state,
     this.today = false,
     this.fills = false,
+    this.style = const NamaaStyle(),
   });
 
   final String text;
@@ -490,18 +512,24 @@ class NamaaDayFace extends StatelessWidget {
   /// Draws the black circle too. In a month it slides on its own.
   final bool fills;
 
+  /// The same as in [NamaaCalendar].
+  final NamaaStyle style;
+
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
     final colors = NamaaColors.of(context);
-    final size = mobile ? NamaaMobile.day : NamaaDesktop.day;
+    final size = style.height ?? (mobile ? NamaaMobile.day : NamaaDesktop.day);
     final color = !state.enabled
-        ? colors.text3
+        // The gray is chosen for the approved primary only.
+        ? (chosen && colors.primary != colors.text
+              ? colors.onPrimary2
+              : colors.text3)
         : chosen
-        ? colors.bg
+        ? colors.onPrimary
         : colors.text;
     final fill = chosen
-        ? (fills ? colors.text : null)
+        ? (fills ? colors.primary : null)
         : state.pick(normal: null, hover: colors.fill, press: colors.softPress);
     return ExcludeSemantics(
       child: Center(
@@ -513,14 +541,19 @@ class NamaaDayFace extends StatelessWidget {
           curve: NamaaMotion.easeEnter,
           child: CustomPaint(
             foregroundPainter: state.ringed
-                ? NamaaRingPainter(color: colors.text, radius: size, gap: 1)
+                ? NamaaRingPainter(
+                    color: colors.text,
+                    radius: size,
+                    corners: style.corners?.resolve(Directionality.of(context)),
+                    gap: 1,
+                  )
                 : null,
             child: AnimatedContainer(
               duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
               width: size,
               height: size,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
+                borderRadius: style.cornersOr(size),
                 color: fill ?? colors.text.withValues(alpha: 0),
                 border: state.hovered && !chosen && !state.pressed
                     ? Border.all(color: colors.line)
@@ -532,7 +565,8 @@ class NamaaDayFace extends StatelessWidget {
                   Text(
                     text,
                     textDirection: TextDirection.ltr,
-                    style: (mobile ? NamaaText.label : NamaaText.labelSmall)
+                    style: style
+                        .words(mobile ? NamaaText.label : NamaaText.labelSmall)
                         .copyWith(color: color),
                   ),
                   if (!state.enabled)
@@ -569,11 +603,13 @@ class _ChosenCircle extends StatelessWidget {
   const _ChosenCircle({
     required this.place,
     required this.size,
+    required this.corners,
     required this.color,
   });
 
   final Offset place;
   final double size;
+  final BorderRadiusGeometry corners;
   final Color color;
 
   @override
@@ -593,7 +629,7 @@ class _ChosenCircle extends StatelessWidget {
         builder: (context, scale, child) =>
             Transform.scale(scale: scale, child: child),
         child: DecoratedBox(
-          decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+          decoration: BoxDecoration(borderRadius: corners, color: color),
         ),
       ),
     );

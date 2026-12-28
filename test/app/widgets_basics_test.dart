@@ -68,6 +68,15 @@ void main() {
       );
     });
 
+    testWidgets('a desktop draws it once before the first menu', (
+      tester,
+    ) async {
+      for (final (platform, pieces) in [(desktop, 2), (mobile, 0)]) {
+        await pumpNamaa(tester, const NamaaGlassWarmUp(), platform: platform);
+        expect(find.byType(NamaaGlass), findsNWidgets(pieces));
+      }
+    });
+
     testWidgets('is solid on a slow device', (tester) async {
       await pumpNamaa(
         tester,
