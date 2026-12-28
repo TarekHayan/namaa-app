@@ -35,23 +35,24 @@ class WelcomeBodyView extends StatelessWidget {
         top: 0,
         width: size.width,
         height: size.height,
-        child: Offstage(
-          offstage: body.opacity == 0,
-          child: Transform(
-            transform:
-                Matrix4.translationValues(
-                    pose.rect.center.dx,
-                    pose.rect.center.dy,
-                    0,
-                  )
-                  ..rotateZ(pose.turn * math.pi / 180)
-                  ..scaleByDouble(
-                    pose.scale * body.landing,
-                    pose.scale * body.landing,
-                    1,
-                    1,
-                  )
-                  ..translateByDouble(-size.width / 2, -size.height / 2, 0, 1),
+        // Outermost, or a touch would miss the piece where it is drawn.
+        child: Transform(
+          transform:
+              Matrix4.translationValues(
+                  pose.rect.center.dx,
+                  pose.rect.center.dy,
+                  0,
+                )
+                ..rotateZ(pose.turn * math.pi / 180)
+                ..scaleByDouble(
+                  pose.scale * body.landing,
+                  pose.scale * body.landing,
+                  1,
+                  1,
+                )
+                ..translateByDouble(-size.width / 2, -size.height / 2, 0, 1),
+          child: Offstage(
+            offstage: body.opacity == 0,
             child: Opacity(opacity: body.opacity, child: child),
           ),
         ),

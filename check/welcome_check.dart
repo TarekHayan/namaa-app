@@ -283,18 +283,13 @@ Future<void> _choose() async {
   }
   await _picture('11-choose');
   const wanted = [WelcomePiece.tasks, WelcomePiece.worship, WelcomePiece.dates];
-  if (Platform.isAndroid) {
-    await _hand('taps ${wanted.map((piece) => _xy(_piece(piece))).join(' ')}');
-    _expect(_now.chosen.length == 3, '${_now.chosen} are chosen');
-  } else {
-    for (final piece in wanted) {
-      if (_mobile || piece == wanted.first) {
-        await _tap(_piece(piece));
-      } else {
-        await _hand('key ${WelcomePiece.numbered.indexOf(piece) + 1}');
-      }
-      await _until(() => _now.chosen.contains(piece), '$piece is chosen');
+  for (final piece in wanted) {
+    if (_mobile || piece != wanted.last) {
+      await _tap(_piece(piece));
+    } else {
+      await _hand('key ${WelcomePiece.numbered.indexOf(piece) + 1}');
     }
+    await _mine(() => _now.chosen.contains(piece), '$piece is chosen');
   }
   await _wait(400);
   await _picture('12-chosen');
@@ -321,14 +316,14 @@ Future<void> _friends() async {
   await _picture('14-friends');
   if (_mobile) {
     await _tap(_middle(_parts.avatars[WelcomeRacer.sara]!));
-    await _until(() => _now.friends.length == 1, 'a friend');
+    await _mine(() => _now.friends.length == 1, 'a friend');
     await _tap(_middle(_parts.avatars[WelcomeRacer.marwan]!));
   } else {
     await _tap(_middle(_parts.avatars[WelcomeRacer.sara]!));
-    await _until(() => _now.friends.length == 1, 'a friend');
+    await _mine(() => _now.friends.length == 1, 'a friend');
     await _hand('key 2');
   }
-  await _until(() => _now.friends.length == 2, 'two friends');
+  await _mine(() => _now.friends.length == 2, 'two friends');
   await _wait(700);
   await _picture('15-two-friends');
   final race = _piece(WelcomePiece.training);
@@ -346,11 +341,7 @@ Future<void> _friends() async {
   await _wait(5000);
   final winner = _now.winner;
   _expect(winner != null, 'the race ended once');
-  if (_mobile) {
-    await _tap(race);
-  } else {
-    await _hand('key space');
-  }
+  await _tap(race);
   await _until(() => _now.winner == null, 'another race');
   await _until(() => _now.winner != null, 'a friend wins', 12);
   _expect(_now.winner != WelcomeRacer.me, 'a friend wins');
@@ -374,12 +365,8 @@ Future<void> _offline() async {
   await _until(() => _now.hint == WelcomeHint.tick, 'what to do');
   await _wait(600);
   await _picture('19-offline');
-  if (_mobile) {
-    await _tap(_middle(_parts.here[1]));
-  } else {
-    await _hand('key 2');
-  }
-  await _until(() => _now.waiting == 1, 'a task waits');
+  await _tap(_middle(_parts.here[1]));
+  await _mine(() => _now.waiting == 1, 'a task waits');
   await _wait(700);
   await _picture('20-waiting');
   if (Platform.isAndroid) {
@@ -678,6 +665,13 @@ Future<void> _finger(List<Offset> way, int ms) async {
 }
 
 Future<void> _wait(int ms) => Future.delayed(Duration(milliseconds: ms));
+
+/// The user did it. After six seconds the story does the same by itself, which
+/// proves nothing about touches.
+Future<void> _mine(bool Function() it, String what) async {
+  await _until(it, what, 4);
+  _expect(_now.touched, 'the user did it: $what');
+}
 
 Future<void> _until(bool Function() it, String what, [int seconds = 9]) async {
   final from = _since.elapsedMilliseconds;

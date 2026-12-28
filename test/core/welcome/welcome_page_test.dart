@@ -444,6 +444,78 @@ void main() {
     }, variant: computer);
   });
 
+  group('all that is drawn is touched where it is', () {
+    for (final language in ['ar', 'en']) {
+      Future<Story> open(WidgetTester tester, WelcomeScene scene) async {
+        final story = await Story.open(
+          tester,
+          on: defaultTargetPlatform,
+          language: language,
+        );
+        await story.scene(scene);
+        return story;
+      }
+
+      testWidgets('each piece to choose, up to its corners, in $language', (
+        tester,
+      ) async {
+        final story = await open(tester, WelcomeScene.choose);
+        for (final piece in WelcomePiece.values) {
+          final box = story.parts.world.pieces[piece]!.pose.rect.deflate(8);
+          for (final at in [box.center, box.topLeft, box.bottomRight]) {
+            final before = story.now.chosen.contains(piece);
+            await tester.tapAt(story.parts.stageBox!.localToGlobal(at));
+            await story.wait(50);
+            expect(story.now.chosen.contains(piece), !before, reason: '$piece');
+          }
+        }
+        expect(story.now.chosen, WelcomePiece.values.toSet());
+      }, variant: const TargetPlatformVariant(systems));
+
+      testWidgets('the friends, the race and the project in $language', (
+        tester,
+      ) async {
+        final story = await open(tester, WelcomeScene.friends);
+        for (final friend in WelcomeRacer.friends) {
+          final before = story.now.friends.contains(friend);
+          await tester.tap(find.byKey(story.parts.avatars[friend]!));
+          await story.wait(50);
+          expect(story.now.friends.contains(friend), !before);
+        }
+        final race = story.parts.world.pieces[WelcomePiece.training]!.pose.rect;
+        for (final at in [race.centerLeft, race.centerRight]) {
+          final before = story.parts.steps.value;
+          await tester.tapAt(
+            story.parts.stageBox!.localToGlobal(
+              Offset.lerp(at, race.center, 0.1)!,
+            ),
+          );
+          await story.wait(50);
+          expect(story.parts.steps.value, before + 1);
+        }
+        final before = story.now.project;
+        await tester.tapAt(story.middleOf(WelcomePiece.tasks));
+        await story.wait(50);
+        expect(story.now.project, isNot(before));
+      }, variant: const TargetPlatformVariant(systems));
+
+      testWidgets('the tasks and the sign of the internet in $language', (
+        tester,
+      ) async {
+        final story = await open(tester, WelcomeScene.offline);
+        for (var i = 0; i < 3; i++) {
+          final before = story.now.here[i];
+          await tester.tap(find.byKey(story.parts.here[i]));
+          await story.wait(50);
+          expect(story.now.here[i], !before, reason: 'task $i');
+        }
+        await tester.tap(find.byKey(story.parts.internet));
+        await story.wait(50);
+        expect(story.now.online, isTrue);
+      }, variant: const TargetPlatformVariant(systems));
+    }
+  });
+
   testWidgets('the language changes where the story is', (tester) async {
     final story = await Story.open(tester, on: defaultTargetPlatform);
     await story.scene(WelcomeScene.choose);
