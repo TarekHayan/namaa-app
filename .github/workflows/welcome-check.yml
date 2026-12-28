@@ -163,6 +163,40 @@ jobs:
           path: out
           retention-days: 3
 
+  macapp:
+    if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' mac')"
+    name: The Mac app to try
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    defaults: *bash
+    steps:
+      - *code
+      - *flutter
+      - *fonts
+      - name: Build
+        run: flutter build macos --release --dart-define=NAMAA_SERVER_URL=https://example.invalid --dart-define=NAMAA_SERVER_KEY=none
+      - name: Pack it, unpack it and open it
+        run: |
+          set -euo pipefail
+          mkdir -p out reports unpacked
+          ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/namaa.app Namaa-Mac.zip
+          ditto -x -k Namaa-Mac.zip unpacked
+          app=unpacked/namaa.app
+          lipo -archs "$app/Contents/MacOS/namaa"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/namaa" > reports/log.txt 2>&1 &
+          sleep 20
+          pgrep -x namaa
+          screencapture -x reports/macapp-open.png
+          cat reports/log.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-Mac.zip -out out/Namaa-Mac.zip.enc
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in reports/macapp-open.png -out out/open.png.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Namaa-Mac
+          path: out
+          retention-days: 3
+
   linux:
     if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' linux')"
     name: Linux (${{ matrix.part }})
