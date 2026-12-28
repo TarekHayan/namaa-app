@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/navigation/namaa_router.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/app/widgets/namaa_window.dart';
+import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/core/welcome/logic/welcome_cubit.dart';
 import 'package:namaa/core/welcome/logic/welcome_state.dart';
 import 'package:namaa/core/welcome/stage/welcome_scope.dart';
@@ -314,19 +315,28 @@ void main() {
       await story.wait(3500);
       final start = find.widgetWithText(NamaaButton, ar.welcomeStart);
       await tester.tap(start);
-      await story.wait(900);
-      // The next page comes out of it.
+      await story.wait(300);
+      // The words and the buttons go, and only the plant stays.
       expect(start.hitTestable(), findsNothing);
       expect(
         tester
-            .widgetList<AnimatedOpacity>(
-              find.ancestor(of: start, matching: find.byType(AnimatedOpacity)),
+            .widgetList<FadeTransition>(
+              find.ancestor(of: start, matching: find.byType(FadeTransition)),
             )
-            .map((widget) => widget.opacity),
-        everyElement(1),
+            .map((widget) => widget.opacity.value),
+        contains(0),
       );
-      await story.wait(1600);
+      expect(placeOf(story.router), NamaaRoutes.welcome);
+      final plant = story.parts.stageBox!.localToGlobal(
+        story.parts.world.plan.center,
+      );
+      await story.wait(500);
       expect(placeOf(story.router), NamaaRoutes.createAccount);
+      final from = tester.widget<PottedPlant>(find.byType(PottedPlant)).from!;
+      expect(from.box.center.dx, plant.dx);
+      expect(from.ringSince, closeTo(240, 60));
+      await story.wait(4000);
+      expect(find.text(ar.accountCreateText), findsOneWidget);
       expect(story.senses.feelsMovement, isFalse);
       expect(story.senses.undoByShaking, isTrue);
     }, variant: phone);
@@ -416,6 +426,47 @@ void main() {
       await story.wait(100);
       expect(story.now.loose, contains(other));
     }, variant: computer);
+
+    for (final (size, high, wide) in const [
+      (Size(1280, 800), 68.0, 300.0),
+      (Size(880, 600), 60.0, 240.0),
+    ]) {
+      testWidgets('the start button stands still under the last words, at '
+          '${size.width.toInt()}', (tester) async {
+        final story = await Story.open(
+          tester,
+          on: TargetPlatform.windows,
+          size: size,
+        );
+        while (story.now.scene != WelcomeScene.end) {
+          story.cubit.open(WelcomeScene.end);
+        }
+        final start = find.widgetWithText(NamaaButton, ar.welcomeStart);
+        await story.wait(1400);
+        expect(start.hitTestable(), findsNothing);
+        await story.wait(1000);
+        final at = tester.getRect(start.hitTestable());
+        expect(at.height, high);
+        expect(at.width, greaterThanOrEqualTo(wide));
+        final last = tester.getRect(
+          find.textContaining(ar.welcomeEndText.split(' ').last).last,
+        );
+        expect(at.top - last.bottom, closeTo(40, 1));
+        expect(at.right, closeTo(last.right, 1));
+
+        // It keeps its place and its size, near the mouse and pressed.
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: at.bottomLeft + const Offset(-20, 20));
+        await story.wait(400);
+        expect(tester.getRect(start), at);
+        await mouse.moveTo(at.center);
+        await mouse.down(at.center);
+        await story.wait(400);
+        expect(tester.getRect(start), at);
+        await mouse.up();
+        await mouse.removePointer();
+      }, variant: computer);
+    }
 
     testWidgets('a notch of the wheel is one scene', (tester) async {
       final story = await Story.open(tester, on: TargetPlatform.windows);

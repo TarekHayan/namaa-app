@@ -146,5 +146,7 @@
   "welcomeContinue": "كمّل",
   "welcomeStart": "ابدأ",
   "welcomeLanguageSwitch": "English",
-  "welcomeInternetLabel": "النت"
+  "welcomeInternetLabel": "النت",
+  "accountCreateTitle": "اعمل حسابك",
+  "accountCreateText": "عشان حاجتك تفضل معاك على كل أجهزتك."
 }

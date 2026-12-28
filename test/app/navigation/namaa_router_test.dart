@@ -1,11 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/launch_screen.dart';
 import 'package:namaa/app/navigation/missing_page.dart';
 import 'package:namaa/app/navigation/namaa_router.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/app/widgets/namaa_empty_state.dart';
-import 'package:namaa/app/widgets/namaa_spread.dart';
+import 'package:namaa/app/widgets/namaa_plant.dart';
+import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/core/welcome/welcome_page.dart';
 import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/account/open_account.dart';
@@ -127,14 +129,23 @@ void main() {
       final settings = testSettings(const DeviceSettings(), true);
       final router = await pumpApp(tester, settings: settings);
       await settings.change((now) => now.copyWith(welcomePassed: true));
-      tester
-          .widget<WelcomePage>(find.byType(WelcomePage))
-          .onStart(const Offset(200, 700));
+      final plant = NamaaPlantOnItsWay(
+        box: const Rect.fromLTWH(100, 200, 200, 200),
+        scale: 1,
+        sway: NamaaPlantSway(),
+        ringAt: const Offset(200, 300),
+        ringSince: 240,
+      );
+      tester.widget<WelcomePage>(find.byType(WelcomePage)).onStart(plant);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(NamaaSpread), findsOneWidget);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 16));
       expect(placeOf(router), NamaaRoutes.createAccount);
+      // It takes the place of Welcome at once, and the plant goes on in it.
+      expect(find.byType(WelcomePage), findsNothing);
+      expect(
+        tester.widget<PottedPlant>(find.byType(PottedPlant)).from,
+        same(plant),
+      );
       expect(router.canPop(), isFalse);
     });
 

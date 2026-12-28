@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
@@ -11,6 +12,7 @@ import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
 import 'package:namaa/app/widgets/namaa_window.dart';
 import 'package:namaa/core/welcome/logic/welcome_state.dart';
+import 'package:namaa/core/welcome/logic/welcome_times.dart';
 import 'package:namaa/core/welcome/stage/welcome_look.dart';
 import 'package:namaa/core/welcome/stage/welcome_names.dart';
 import 'package:namaa/core/welcome/stage/welcome_scope.dart';
@@ -160,6 +162,8 @@ class _Words extends StatelessWidget {
   final double width;
   final VoidCallback onStart;
 
+  static const double _buttonsHigh = 40;
+
   @override
   Widget build(BuildContext context) {
     final strings = NamaaStrings.of(context);
@@ -201,7 +205,7 @@ class _Words extends StatelessWidget {
                             ],
                           ),
                         ),
-                        _greeting(context, WelcomeScene.end, strings, room),
+                        _end(context, strings, room),
                       ],
                     ),
                   ),
@@ -271,13 +275,86 @@ class _Words extends StatelessWidget {
     );
   }
 
+  /// The last words, and the start button right under them.
+  Widget _end(BuildContext context, NamaaStrings strings, double room) {
+    const under = NamaaSpace.s5;
+    final short = narrow || page.height <= WelcomeDesktop._low;
+    final high = short ? 60.0 : 68.0;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // As much as is under them, so the words stay in the middle.
+        SizedBox(height: under + high),
+        _greeting(context, WelcomeScene.end, strings, room),
+        const SizedBox(height: under),
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: high),
+          child: state.scene == WelcomeScene.end
+              ? _start(context, strings, high: high, short: short)
+              : null,
+        ),
+        // The button is higher than the one of the other scenes, and the words
+        // go up by half of that.
+        SizedBox(height: high - _buttonsHigh),
+      ],
+    );
+  }
+
+  Widget _start(
+    BuildContext context,
+    NamaaStrings strings, {
+    required double high,
+    required bool short,
+  }) => _StartShows(
+    key: ValueKey(state.round),
+    // In a narrow window the key stands a little outside the words.
+    builder: (context, start, key) => OverflowBox(
+      fit: OverflowBoxFit.deferToChild,
+      alignment: AlignmentDirectional.centerStart,
+      maxWidth: double.infinity,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 20,
+        children: [
+          IgnorePointer(
+            ignoring: start == 0,
+            child: Opacity(
+              opacity: start,
+              child: NamaaButton(
+                label: strings.welcomeStart,
+                steady: true,
+                style: NamaaStyle(
+                  width: short ? 240 : 300,
+                  height: high,
+                  corners: BorderRadius.circular(34),
+                  text: short ? WelcomeText.startNarrow : WelcomeText.start,
+                ),
+                onPressed: onStart,
+              ),
+            ),
+          ),
+          Opacity(opacity: key, child: _enter(strings)),
+        ],
+      ),
+    ),
+  );
+
+  Widget _enter(NamaaStrings strings) => ExcludeSemantics(
+    child: WelcomeKeycap(
+      LogicalKeyboardKey.enter,
+      label: strings.welcomeKeyEnter,
+      beside: true,
+    ),
+  );
+
   Widget _buttons(BuildContext context, NamaaStrings strings) {
     final parts = WelcomeScope.of(context);
     final end = state.scene == WelcomeScene.end;
     final goes = state.done && !end;
     const width = NamaaStyle(width: 160);
     return SizedBox(
-      height: 40,
+      height: _buttonsHigh,
       child: Stack(
         alignment: AlignmentDirectional.centerStart,
         clipBehavior: Clip.none,
@@ -302,41 +379,43 @@ class _Words extends StatelessWidget {
               ),
             ),
           ),
-          if (end)
-            _Near(
-              child: WelcomeStartShows(
-                round: state.round,
-                builder: (context, word) => NamaaButton(
-                  key: parts.start,
-                  label: strings.welcomeStart,
-                  style: NamaaStyle(
-                    width: 160,
-                    textColor: word == 1
-                        ? null
-                        : NamaaColors.of(context).onPrimary
-                              .withValues(alpha: word),
-                  ),
-                  onPressed: onStart,
-                ),
-              ),
-            ),
           PositionedDirectional(
             start: 172,
             top: 6,
-            child: _Appears(
-              shown: goes || end,
-              wait: end ? 2800 : 180,
-              child: ExcludeSemantics(
-                child: WelcomeKeycap(
-                  LogicalKeyboardKey.enter,
-                  label: strings.welcomeKeyEnter,
-                  beside: true,
-                ),
-              ),
-            ),
+            child: _Appears(shown: goes, wait: 180, child: _enter(strings)),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Shows the start button, and then its key. Nothing moves.
+class _StartShows extends StatelessWidget {
+  const _StartShows({super.key, required this.builder});
+
+  /// Gets how much each of the two shows.
+  final Widget Function(BuildContext context, double start, double key) builder;
+
+  static const _length = 640, _key = 2800, _keyLength = 360;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return builder(context, 1, 1);
+    return TweenAnimationBuilder(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: _key + _keyLength),
+      builder: (context, time, _) {
+        double shows(int from, int length) =>
+            ((time * (_key + _keyLength) - from) / length).clamp(0.0, 1.0);
+        return builder(
+          context,
+          NamaaMotion.easeMorph.transform(
+            shows(WelcomeTimes.desktopStart.inMilliseconds, _length),
+          ),
+          Curves.ease.transform(shows(_key, _keyLength)),
+        );
+      },
     );
   }
 }
@@ -474,56 +553,5 @@ class WelcomeTurnOpen extends StatelessWidget {
         child: child,
       ),
     ),
-  );
-}
-
-/// Comes a little towards the mouse when it is near.
-class _Near extends StatefulWidget {
-  const _Near({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_Near> createState() => _NearState();
-}
-
-class _NearState extends State<_Near> {
-  static const double _reach = 48;
-  Offset _by = Offset.zero;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
-    super.dispose();
-  }
-
-  void _onPointer(PointerEvent event) {
-    if (event is! PointerHoverEvent && event is! PointerMoveEvent) return;
-    final box = context.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return;
-    if (MediaQuery.disableAnimationsOf(context)) return;
-    final middle = box.size.center(Offset.zero);
-    final from = box.globalToLocal(event.position) - middle;
-    final near =
-        from.dx.abs() < middle.dx + _reach &&
-        from.dy.abs() < middle.dy + _reach;
-    final by = near ? Offset(from.dx * 0.08, from.dy * 0.16) : Offset.zero;
-    if (by != _by) setState(() => _by = by);
-  }
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder(
-    tween: Tween<Offset>(end: _by),
-    duration: NamaaMotion.of(context, NamaaMotion.baseEnter),
-    curve: NamaaMotion.easeEnter,
-    child: widget.child,
-    builder: (context, by, child) =>
-        Transform.translate(offset: by, child: child),
   );
 }

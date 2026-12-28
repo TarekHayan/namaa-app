@@ -10,7 +10,8 @@ import 'package:namaa/app/navigation/missing_page.dart';
 import 'package:namaa/app/navigation/placeholder_page.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
-import 'package:namaa/app/widgets/namaa_spread.dart';
+import 'package:namaa/app/widgets/namaa_plant.dart';
+import 'package:namaa/core/sign_in/create_account_page.dart';
 import 'package:namaa/core/welcome/welcome_page.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/account/account_state.dart';
@@ -78,14 +79,19 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
       GoRoute(
         path: NamaaRoutes.welcome,
         builder: (context, state) => WelcomePage(
-          onStart: (from) => router.go(NamaaRoutes.createAccount, extra: from),
+          onStart: (plant) =>
+              router.go(NamaaRoutes.createAccount, extra: plant),
         ),
       ),
       GoRoute(
         path: NamaaRoutes.createAccount,
         pageBuilder: (context, state) => switch (state.extra) {
-          final Offset from => _spread(context, state, from),
-          _ => _fade(context, state, const PlaceholderPage()),
+          // The plant of Welcome goes on in this page, from where it was.
+          final NamaaPlantOnItsWay plant => NoTransitionPage(
+            key: state.pageKey,
+            child: CreateAccountPage(plant: plant),
+          ),
+          _ => _fade(context, state, const CreateAccountPage()),
         },
       ),
       GoRoute(
@@ -126,23 +132,6 @@ Page<void> _fade(BuildContext context, GoRouterState state, Widget page) =>
       transitionsBuilder: (context, animation, _, child) =>
           FadeTransition(opacity: animation, child: child),
       child: page,
-    );
-
-/// What follows Welcome opens as a circle from its start button. Creating an
-/// account has no design yet, so a placeholder stands there.
-Page<void> _spread(BuildContext context, GoRouterState state, Offset from) =>
-    CustomTransitionPage(
-      key: state.pageKey,
-      transitionDuration: NamaaMotion.of(context, NamaaMotion.calmEnter),
-      transitionsBuilder: (context, animation, _, child) => NamaaSpread(
-        from: from,
-        shown: CurvedAnimation(
-          parent: animation,
-          curve: NamaaMotion.easeSpread,
-        ),
-        child: child,
-      ),
-      child: const PlaceholderPage(),
     );
 
 class _AccountChanges extends ChangeNotifier {

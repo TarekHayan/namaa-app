@@ -427,4 +427,10 @@ class NamaaStringsAr extends NamaaStrings {
 
   @override
   String get welcomeInternetLabel => 'النت';
+
+  @override
+  String get accountCreateTitle => 'اعمل حسابك';
+
+  @override
+  String get accountCreateText => 'عشان حاجتك تفضل معاك على كل أجهزتك.';
 }

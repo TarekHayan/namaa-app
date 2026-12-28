@@ -90,10 +90,10 @@ class WelcomeMobile extends StatelessWidget {
             bottom;
         final stage = math.max(_leastStage, box.maxHeight - fixed);
         final scrolls = fixed + stage > box.maxHeight + 0.5;
-        Widget appear(Widget child, {bool stays = false}) => IgnorePointer(
+        Widget appear(Widget child) => IgnorePointer(
           ignoring: !shown,
           child: AnimatedOpacity(
-            opacity: shown || stays && state.leaving ? 1 : 0,
+            opacity: shown ? 1 : 0,
             duration: NamaaMotion.of(
               context,
               state.leaving ? NamaaMotion.fastExit : NamaaMotion.calmEnter,
@@ -168,8 +168,7 @@ class WelcomeMobile extends StatelessWidget {
                 height: foot,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: _side),
-                  // The next page comes out of the start button, which stays.
-                  child: appear(_foots(context, strings), stays: true),
+                  child: appear(_foots(context, strings)),
                 ),
               ),
               SizedBox(height: bottom),
@@ -231,7 +230,6 @@ class WelcomeMobile extends StatelessWidget {
             child: WelcomeStartShows(
               round: state.round,
               builder: (context, word) => NamaaButton(
-                key: parts.start,
                 label: strings.welcomeStart,
                 expand: true,
                 haptic: false,

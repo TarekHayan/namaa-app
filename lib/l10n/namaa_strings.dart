@@ -892,6 +892,18 @@ abstract class NamaaStrings {
   /// In ar, this message translates to:
   /// **'النت'**
   String get welcomeInternetLabel;
+
+  /// No description provided for @accountCreateTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعمل حسابك'**
+  String get accountCreateTitle;
+
+  /// No description provided for @accountCreateText.
+  ///
+  /// In ar, this message translates to:
+  /// **'عشان حاجتك تفضل معاك على كل أجهزتك.'**
+  String get accountCreateText;
 }
 
 class _NamaaStringsDelegate extends LocalizationsDelegate<NamaaStrings> {

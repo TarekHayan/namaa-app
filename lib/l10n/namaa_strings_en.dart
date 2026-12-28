@@ -426,4 +426,11 @@ class NamaaStringsEn extends NamaaStrings {
 
   @override
   String get welcomeInternetLabel => 'Internet';
+
+  @override
+  String get accountCreateTitle => 'Create your account';
+
+  @override
+  String get accountCreateText =>
+      'So your things stay with you on every device.';
 }

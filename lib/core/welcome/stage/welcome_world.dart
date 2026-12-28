@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/widgets/namaa_plant.dart';
 import 'package:namaa/core/welcome/logic/welcome_state.dart';
 import 'package:namaa/core/welcome/logic/welcome_times.dart';
 import 'package:namaa/core/welcome/stage/welcome_look.dart';
@@ -663,7 +664,7 @@ class WelcomeWorld {
 
   void poke(int direction, int pokes) {
     if (still) return;
-    plant.push(direction * 110, direction * 240, direction * -280);
+    plant.sway.push(direction * 110, direction * 240, direction * -280);
     if (_state.scene == WelcomeScene.end) orbit.speed += orbit.direction * 1.5;
     ring(2.2 + pokes * 0.4);
   }
@@ -673,9 +674,25 @@ class WelcomeWorld {
     if (still) return;
     ring(3);
     plant
-      ..push(160, 0, -300)
+      ..sway.push(160, 0, -300)
       .._growTo(plant.scale * 1.12, now);
     wake();
+  }
+
+  /// The plant as it is now, for the page it goes on to. [stage] is where the
+  /// stage is in the window.
+  NamaaPlantOnItsWay plantOnItsWay(Offset stage) {
+    final ring = sparks.whereType<WelcomeRing>().lastOrNull;
+    return NamaaPlantOnItsWay(
+      box: Rect.fromCircle(
+        center: stage + plan.center - Offset(0, plant.rise),
+        radius: plant.box / 2,
+      ),
+      scale: plant.scale,
+      sway: NamaaPlantSway.from(plant.sway),
+      ringAt: stage + plan.center,
+      ringSince: ring == null ? 900 : now - ring.start,
+    );
   }
 
   void leaves(Offset from) {
@@ -725,16 +742,21 @@ class WelcomePlantMotion extends WelcomeChanges {
 
   /// The share of its growth.
   final ValueNotifier<double> grown = ValueNotifier(1);
-  final ValueNotifier<({double small, double big})> leaves = ValueNotifier((
-    small: 0,
-    big: 0,
-  ));
 
-  bool awake = false;
+  final NamaaPlantSway sway = NamaaPlantSway();
+  final ValueNotifier<NamaaPlantPose> pose = ValueNotifier(
+    const NamaaPlantPose(),
+  );
 
-  /// In degrees.
-  double lean = 0;
-  double _leanSpeed = 0, _small = 0, _smallSpeed = 0, _big = 0, _bigSpeed = 0;
+  bool _awake = false;
+
+  /// It answers to the finger. Until then it only grows.
+  bool get awake => _awake;
+  set awake(bool to) {
+    if (_awake == to) return;
+    _awake = to;
+    changed();
+  }
 
   /// Where the finger or the mouse is, in degrees.
   double wants = 0;
@@ -748,15 +770,9 @@ class WelcomePlantMotion extends WelcomeChanges {
   void changed() => now();
 
   void rest() {
-    lean = _leanSpeed = _small = _smallSpeed = _big = _bigSpeed = wants = 0;
-    rise = 0;
-    leaves.value = (small: 0, big: 0);
-  }
-
-  void push(double all, double small, double big) {
-    _leanSpeed += all;
-    _smallSpeed += small;
-    _bigSpeed += big;
+    sway.rest();
+    wants = rise = 0;
+    pose.value = const NamaaPlantPose();
   }
 
   void _growTo(double to, double now, {bool jump = false}) {
@@ -782,35 +798,21 @@ class WelcomePlantMotion extends WelcomeChanges {
           _scaleFrom +
           (_scaleTo - _scaleFrom) * NamaaMotion.easeEnter.transform(t);
       live = true;
+      changed();
     }
     if (awake) {
       live = true;
-      final w = now / 1000;
-      final goal = (wants + tilt * 14 + math.sin(w * 1.1) * 1.1).clamp(
-        -16.0,
-        16.0,
-      );
-      _leanSpeed += ((goal - lean) * 60 - _leanSpeed * 6) * dt;
-      lean += _leanSpeed * dt;
-      final small = -_leanSpeed * 0.10 + math.sin(w * 1.4) * 1.2;
-      _smallSpeed += ((small - _small) * 120 - _smallSpeed * 5) * dt;
-      _small += _smallSpeed * dt;
-      final big = -_leanSpeed * 0.13 + math.sin(w * 1.2 + 1) * 1.4;
-      _bigSpeed += ((big - _big) * 90 - _bigSpeed * 4.4) * dt;
-      _big += _bigSpeed * dt;
-      leaves.value = (
-        small: _small.clamp(-22.0, 22.0),
-        big: _big.clamp(-22.0, 22.0),
-      );
+      sway.live(now / 1000, dt, wants: wants + tilt * 14);
+      // Only the drawing follows it, and nothing is built again.
+      pose.value = sway.pose;
     }
-    if (live) changed();
     return live;
   }
 
   @override
   void dispose() {
     grown.dispose();
-    leaves.dispose();
+    pose.dispose();
     super.dispose();
   }
 }

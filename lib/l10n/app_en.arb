@@ -132,5 +132,7 @@
   "welcomeStart": "Start",
   "welcomeLanguageSwitch": "عربي",
   "welcomeInternetLabel": "Internet",
-  "welcomeChoosePickedAll": "All of it? That works too."
+  "welcomeChoosePickedAll": "All of it? That works too.",
+  "accountCreateTitle": "Create your account",
+  "accountCreateText": "So your things stay with you on every device."
 }

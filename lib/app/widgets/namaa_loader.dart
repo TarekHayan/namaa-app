@@ -172,18 +172,13 @@ class NamaaMarkPainter extends CustomPainter {
     required this.fades,
     required this.upper,
     required this.lower,
-    this.turns,
-  }) : super(repaint: Listenable.merge([animation, ?turns]));
+  }) : super(repaint: animation);
 
   final ValueListenable<double> animation;
   final bool still;
   final bool fades;
   final Color upper;
   final Color lower;
-
-  /// How far each leaf is turned, in degrees, in a mark that is alive. Its
-  /// parts are never joined.
-  final ValueListenable<({double small, double big})>? turns;
 
   static const double _designSize = 200;
 
@@ -235,8 +230,7 @@ class NamaaMarkPainter extends CustomPainter {
       ..translate(-26.332, -28.882)
       ..scale(1.18687);
 
-    final turns = this.turns?.value;
-    final joined = turns == null && t >= _joinAt;
+    final joined = t >= _joinAt;
     final lowerPaint = Paint()..color = lower;
 
     void leaf(
@@ -244,14 +238,13 @@ class NamaaMarkPainter extends CustomPainter {
       Path lowerPath,
       double grown,
       double degrees,
-      double turn,
       Offset origin,
     ) {
       if (grown == 0) return;
       canvas
         ..save()
         ..translate(origin.dx, origin.dy)
-        ..rotate((degrees * (1 - grown) + turn) * math.pi / 180)
+        ..rotate(degrees * (1 - grown) * math.pi / 180)
         ..scale(grown)
         ..translate(-origin.dx, -origin.dy)
         ..drawPath(upperPath, Paint()..color = upper)
@@ -271,7 +264,6 @@ class NamaaMarkPainter extends CustomPainter {
       _smallLower,
       _segment(t, 0.14, 0.52),
       38,
-      turns?.small ?? 0,
       const Offset(97, 133),
     );
     leaf(
@@ -279,7 +271,6 @@ class NamaaMarkPainter extends CustomPainter {
       _bigLower,
       _segment(t, 0.22, 0.64),
       -30,
-      turns?.big ?? 0,
       const Offset(104, 114),
     );
 
@@ -302,6 +293,5 @@ class NamaaMarkPainter extends CustomPainter {
       old.still != still ||
       old.fades != fades ||
       old.upper != upper ||
-      old.lower != lower ||
-      old.turns != turns;
+      old.lower != lower;
 }

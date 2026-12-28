@@ -8,6 +8,7 @@ import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
+import 'package:namaa/app/widgets/namaa_plant.dart';
 import 'package:namaa/core/welcome/desktop/welcome_desktop.dart';
 import 'package:namaa/core/welcome/logic/welcome_cubit.dart';
 import 'package:namaa/core/welcome/logic/welcome_senses.dart';
@@ -25,8 +26,8 @@ import 'package:namaa/foundation/settings/device_settings_cubit.dart';
 class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key, required this.onStart});
 
-  /// Opens the next page, out of the middle of the start button.
-  final ValueChanged<Offset> onStart;
+  /// Opens the next page, and the plant goes there. With less motion it stays.
+  final ValueChanged<NamaaPlantOnItsWay?> onStart;
 
   @override
   State<WelcomePage> createState() => _WelcomePageState();
@@ -182,19 +183,15 @@ class _WelcomePageState extends State<WelcomePage>
         (now) => now.copyWith(welcomePassed: true),
       ),
     );
-    void go() {
-      final box = parts.start.currentContext?.findRenderObject() as RenderBox?;
-      final size = MediaQuery.sizeOf(context);
-      widget.onStart(
-        box?.localToGlobal(box.size.center(Offset.zero)) ??
-            size.bottomCenter(Offset.zero),
-      );
-    }
-
-    if (cubit.still) return go();
+    if (cubit.still) return widget.onStart(null);
     _leaving
-      ..add(Timer(const Duration(milliseconds: 520), parts.world.swell))
-      ..add(Timer(WelcomeTimes.leave, go));
+      ..add(Timer(WelcomeTimes.swells, parts.world.swell))
+      ..add(
+        Timer(WelcomeTimes.leave, () {
+          final stage = parts.stageBox!.localToGlobal(Offset.zero);
+          widget.onStart(parts.world.plantOnItsWay(stage));
+        }),
+      );
   }
 
   @override

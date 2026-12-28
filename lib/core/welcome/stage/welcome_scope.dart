@@ -13,7 +13,6 @@ class WelcomeParts {
   final WelcomeWorld world;
 
   final stage = GlobalKey();
-  final start = GlobalKey();
   final flag = GlobalKey();
   final internet = GlobalKey();
   final here = List.generate(3, (_) => GlobalKey());

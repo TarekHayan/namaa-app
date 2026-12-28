@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:namaa/app/theme/identity_tokens.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
 import 'package:namaa/app/widgets/namaa_loader.dart';
+import 'package:namaa/app/widgets/namaa_plant.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
 import 'package:namaa/core/welcome/logic/welcome_state.dart';
 import 'package:namaa/core/welcome/stage/welcome_faces.dart';
@@ -26,8 +26,8 @@ class WelcomePlant extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = IdentityColors.of(context);
     final still = MediaQuery.disableAnimationsOf(context);
+    final ink = NamaaPlantInk.of(NamaaColors.of(context));
     final plant = world.plant;
     return ListenableBuilder(
       listenable: plant,
@@ -43,18 +43,24 @@ class WelcomePlant extends StatelessWidget {
                 opacity: plant.shown ? 1 : 0,
                 duration: NamaaMotion.of(context, NamaaMotion.fastEnter),
                 child: Transform(
-                  alignment: const FractionalOffset(0.52, 0.92),
+                  alignment: FractionalOffset(
+                    NamaaPlant.foot.dx,
+                    NamaaPlant.foot.dy,
+                  ),
                   transform: Matrix4.translationValues(0, -plant.rise, 0)
-                    ..rotateZ(plant.lean * math.pi / 180)
                     ..scaleByDouble(plant.scale, plant.scale, 1, 1),
-                  child: CustomPaint(
-                    painter: NamaaMarkPainter(
-                      animation: plant.grown,
-                      still: still,
-                      fades: false,
-                      upper: colors.markUpper,
-                      lower: colors.markLower,
-                      turns: plant.awake ? plant.leaves : null,
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      // Its parts grow one by one, and then they are one shape.
+                      painter: plant.awake || still
+                          ? NamaaPlantPainter(pose: plant.pose, ink: ink)
+                          : NamaaMarkPainter(
+                              animation: plant.grown,
+                              still: false,
+                              fades: false,
+                              upper: ink.light,
+                              lower: ink.dark,
+                            ),
                     ),
                   ),
                 ),
@@ -827,7 +833,13 @@ class WelcomeSparksPainter extends CustomPainter {
         case WelcomeSeed():
           _seed(canvas, spark, t);
         case WelcomeRing():
-          _ring(canvas, spark, t);
+          paintNamaaRing(
+            canvas,
+            spark.at,
+            t: t,
+            grows: spark.grows,
+            color: colors.text,
+          );
         case WelcomeLeaf():
           _leaf(canvas, spark, t);
         case WelcomeDot():
@@ -868,19 +880,6 @@ class WelcomeSparksPainter extends CustomPainter {
         Paint()..color = colors.text.withValues(alpha: opacity),
       )
       ..restore();
-  }
-
-  void _ring(Canvas canvas, WelcomeRing ring, double t) {
-    final u = NamaaMotion.easeEnter.transform(t);
-    final scale = 0.1 + (ring.grows - 0.1) * u;
-    canvas.drawCircle(
-      ring.at,
-      59.5 * scale,
-      Paint()
-        ..color = colors.text.withValues(alpha: 0.5 * (1 - u))
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = scale,
-    );
   }
 
   void _leaf(Canvas canvas, WelcomeLeaf leaf, double t) {

@@ -40,9 +40,12 @@ abstract final class WelcomeTimes {
 
   static const orbit = Duration(milliseconds: 900);
   static const betweenServices = Duration(milliseconds: 75);
-  static const startShows = Duration(milliseconds: 1700);
+  static const desktopStart = Duration(milliseconds: 1500);
   static const startReady = Duration(milliseconds: 2100);
 
-  /// From pressing start to the next page.
-  static const leave = Duration(milliseconds: 1150);
+  /// From pressing start until the services are in the plant.
+  static const swells = Duration(milliseconds: 520);
+
+  /// From pressing start to the next page, where the plant goes on.
+  static const leave = Duration(milliseconds: 760);
 }

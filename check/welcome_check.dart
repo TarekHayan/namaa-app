@@ -10,6 +10,7 @@ import 'package:namaa/app/dependencies.dart';
 import 'package:namaa/app/navigation/placeholder_page.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/app/widgets/namaa_window.dart';
+import 'package:namaa/core/sign_in/create_account_page.dart';
 import 'package:namaa/core/welcome/logic/welcome_cubit.dart';
 import 'package:namaa/core/welcome/logic/welcome_state.dart';
 import 'package:namaa/core/welcome/stage/welcome_scope.dart';
@@ -44,7 +45,9 @@ Future<void> main() async {
   if (run != 'after') await SharedPreferencesAsync().clear();
   _since.reset();
   final size = PlatformDispatcher.instance.views.firstOrNull?.physicalSize;
-  await _say('the app starts, $size, ${WidgetsBinding.instance.lifecycleState}');
+  await _say(
+    'the app starts, $size, ${WidgetsBinding.instance.lifecycleState}',
+  );
   await app.main();
   await _say('the app started, ${WidgetsBinding.instance.lifecycleState}');
   await WidgetsBinding.instance.endOfFrame;
@@ -119,6 +122,7 @@ Future<void> _settle(String language, String theme) async {
     () =>
         find.byType(WelcomePage).evaluate().isNotEmpty ||
         find.byType(PlaceholderPage).evaluate().isNotEmpty ||
+        find.byType(CreateAccountPage).evaluate().isNotEmpty ||
         find.byType(NamaaButton).evaluate().isNotEmpty ||
         _since.elapsed.inSeconds > 10,
     'the first page',
@@ -208,12 +212,18 @@ Future<void> _only(int number) async {
 
 Future<void> _thePlant() async {
   // 1. The plant.
-  await _picture('01-seed');
-  await _wait(700);
-  await _picture('02-growing');
+  // On the simulator of iOS a first picture takes longer than the story waits.
+  final fast = !Platform.isIOS;
+  if (fast) {
+    await _picture('01-seed');
+    await _wait(700);
+    await _picture('02-growing');
+  }
   await _until(() => _now.hint == WelcomeHint.plant, 'the plant is awake');
-  await _wait(500);
-  await _picture('03-plant');
+  if (fast) {
+    await _wait(500);
+    await _picture('03-plant');
+  }
   // Too early.
   if (!_now.done && _now.scene == WelcomeScene.plant) {
     await _on(expected: false);
@@ -249,7 +259,6 @@ Future<void> _thePlant() async {
   await _on();
   await _scene(WelcomeScene.pieces);
   await _ok('back goes a scene back, and on again');
-
 }
 
 Future<void> _pieces() async {
@@ -282,7 +291,6 @@ Future<void> _pieces() async {
   await _on();
   await _scene(WelcomeScene.choose);
   await _ok('the pieces');
-
 }
 
 Future<void> _choose() async {
@@ -319,7 +327,6 @@ Future<void> _choose() async {
   await _on();
   await _scene(WelcomeScene.friends);
   await _ok('choosing');
-
 }
 
 Future<void> _friends() async {
@@ -376,7 +383,6 @@ Future<void> _friends() async {
   await _on();
   await _scene(WelcomeScene.offline);
   await _ok('friends and the race');
-
 }
 
 Future<void> _offline() async {
@@ -418,7 +424,6 @@ Future<void> _offline() async {
   await _on();
   await _scene(WelcomeScene.end);
   await _ok('no internet');
-
 }
 
 Future<void> _end() async {
@@ -464,15 +469,26 @@ Future<void> _end() async {
   );
   await _picture('25-leaving');
   await _until(
-    () => find.byType(PlaceholderPage).evaluate().isNotEmpty,
+    () => find.byType(CreateAccountPage).evaluate().isNotEmpty,
     'the page after Welcome',
   );
-  await _picture('26-opening');
+  // The plant becomes a seed, hops, and lands in its pot.
+  for (var i = 0; i < 4; i++) {
+    await _picture('26-opening-$i');
+    await _wait(250);
+  }
   await _until(
     () => find.byType(WelcomePage).evaluate().isEmpty,
     'Welcome is gone',
   );
-  await _wait(600);
+  await _wait(3000);
+  _expect(
+    find
+        .text(_c.element(find.byType(CreateAccountPage)).words)
+        .evaluate()
+        .isNotEmpty,
+    'the words of the page',
+  );
   await _picture('27-after');
   await _ok('the end, and the page after it');
   if (_mobile) await _upright('after Welcome', turns: true);
@@ -567,7 +583,10 @@ Future<void> _corners() async {
     for (final part in answer.trim().split(',')) {
       final [x, y, w, h] = part.trim().split(' ').map(double.parse).toList();
       final its = Rect.fromLTWH(x, y, w, h);
-      _expect(!language.inflate(4).overlaps(its), 'nothing under ${_edges(its)}');
+      _expect(
+        !language.inflate(4).overlaps(its),
+        'nothing under ${_edges(its)}',
+      );
       for (final e in find.byType(NamaaButton).hitTestable().evaluate()) {
         final box = e.renderObject! as RenderBox;
         final at = box.localToGlobal(Offset.zero) & box.size;
@@ -760,3 +779,7 @@ Future<String> _ask(String path, [String body = '']) async {
 Future<String> _hand(String what) => _ask('hand', what);
 Future<void> _picture(String name) => _ask('picture', name);
 Future<void> _say(String what) => _ask('say', what);
+
+extension on Element {
+  String get words => NamaaStrings.of(this).accountCreateText;
+}

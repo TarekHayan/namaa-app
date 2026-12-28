@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
+import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_glass_tokens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
@@ -427,7 +428,7 @@ class WelcomeLanguage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mobile = WelcomeScope.of(context).cubit.mobile;
+    final mobile = NamaaDevice.isMobile(context);
     final colors = NamaaColors.of(context);
     return NamaaPressable(
       onTap: onSwitch,
@@ -870,8 +871,7 @@ class _WelcomeAsksState extends State<WelcomeAsks>
   );
 }
 
-/// The start button comes out of a small bar: on the phone the last dot, which
-/// falls first, and on the computer a line in its place.
+/// The start button of the phone comes out of the last dot, which falls first.
 class WelcomeStartShows extends StatelessWidget {
   const WelcomeStartShows({
     super.key,
@@ -887,26 +887,22 @@ class WelcomeStartShows extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) return builder(context, 1);
-    final mobile = WelcomeScope.of(context).cubit.mobile;
     return TweenAnimationBuilder(
       key: ValueKey(round),
       tween: Tween<double>(begin: 0, end: 1),
       duration: const Duration(milliseconds: 2800),
       builder: (context, time, _) {
         final t = ((time * 2800 - 1700) / 1100).clamp(0.0, 1.0);
-        final double fall, open;
-        if (!mobile) {
-          (fall, open) = (0, NamaaMotion.easeMorph.transform(t));
-        } else {
-          fall = t < 0.3
-              ? -52 * (1 - NamaaMotion.easeMorph.transform(t / 0.3))
-              : 0;
-          open = t < 0.3 ? 0 : NamaaMotion.easeEnter.transform((t - 0.3) / 0.7);
-        }
+        final double fall = t < 0.3
+            ? -52 * (1 - NamaaMotion.easeMorph.transform(t / 0.3))
+            : 0;
+        final double open = t < 0.3
+            ? 0
+            : NamaaMotion.easeEnter.transform((t - 0.3) / 0.7);
         return Transform.translate(
           offset: Offset(0, fall),
           child: ClipRRect(
-            clipper: _Bar(open, mobile),
+            clipper: _Bar(open),
             child: builder(context, ((t - 0.6) / 0.4).clamp(0.0, 1.0)),
           ),
         );
@@ -916,14 +912,13 @@ class WelcomeStartShows extends StatelessWidget {
 }
 
 class _Bar extends CustomClipper<RRect> {
-  const _Bar(this.open, this.mobile);
+  const _Bar(this.open);
 
   final double open;
-  final bool mobile;
 
   @override
   RRect getClip(Size size) {
-    final bar = mobile ? const Size(40, 8) : const Size(28, 6);
+    const bar = Size(40, 8);
     final now = Size.lerp(bar, size, open)!;
     final radius = ui.lerpDouble(
       bar.height / 2,
@@ -941,5 +936,5 @@ class _Bar extends CustomClipper<RRect> {
   }
 
   @override
-  bool shouldReclip(_Bar old) => old.open != open || old.mobile != mobile;
+  bool shouldReclip(_Bar old) => old.open != open;
 }
