@@ -340,7 +340,7 @@ Future<void> _friends() async {
   if (_mobile) {
     await _hold(race, 3300);
   } else {
-    await _hand('keys space 18 110');
+    await _hand('keys space 15 110');
   }
   await _until(() => (_now.race[WelcomeRacer.me] ?? 0) > 0.3, 'running');
   await _picture('16-race');
