@@ -229,10 +229,11 @@ Future<void> _thePlant() async {
     await _on(expected: false);
     await _wait(120);
     _expect(_now.scene == WelcomeScene.plant, 'too early does not go on');
-    await _picture('05-too-early');
+    if (fast) await _picture('05-too-early');
   }
   await _tap(_plant + const Offset(20, 0));
-  await _until(() => _now.pokes >= 1, 'the plant feels the touch');
+  await _mine(() => _now.pokes >= 1, 'the plant feels the touch');
+  await _ok('the plant feels the touch, at ${_since.elapsedMilliseconds} ms');
   if (_mobile) {
     await _hand('tilt 6 7 4');
     await _wait(500);

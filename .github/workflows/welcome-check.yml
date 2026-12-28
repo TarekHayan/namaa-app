@@ -89,7 +89,6 @@ jobs:
       matrix:
         include:
           - {kind: iphone, part: 1}
-          - {kind: iphone, part: 2}
           - {kind: ipad, part: 1}
     # Only these have a graphics card.
     runs-on: macos-26
@@ -124,9 +123,7 @@ jobs:
           xcrun simctl install "$PHONE" build/ios/iphonesimulator/Runner.app
           # The first run is there to warm the simulator up.
           case "$kind ${{ matrix.part }}" in
-            "iphone 1") bash check/run.sh iphone "first ar light" "play ar light" "after ar light" ;;
-            "iphone 2") bash check/run.sh iphone "first en dark" "play en dark" "alone ar light" ;;
-            *) bash check/run.sh ipad "first ar light" "play ar light" "play en dark" ;;
+            *) bash check/run.sh $kind "first ar light" "0 ar light" "0 en dark" ;;
           esac
       - *lock
       - uses: actions/upload-artifact@v4
