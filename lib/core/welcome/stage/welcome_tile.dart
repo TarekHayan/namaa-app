@@ -8,6 +8,7 @@ import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
 import 'package:namaa/app/widgets/namaa_surface.dart';
+import 'package:namaa/core/welcome/logic/welcome_cubit.dart';
 import 'package:namaa/core/welcome/logic/welcome_state.dart';
 import 'package:namaa/core/welcome/stage/welcome_faces.dart';
 import 'package:namaa/core/welcome/stage/welcome_look.dart';
@@ -477,10 +478,18 @@ class _Runner extends StatefulWidget {
 }
 
 class _RunnerState extends State<_Runner> {
+  late WelcomeCubit _cubit;
   bool _pressed = false;
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _cubit = WelcomeScope.of(context).cubit;
+  }
+
+  /// The finger may leave after the scene did, when this is gone.
   void _end() {
-    WelcomeScope.of(context).cubit.letGo();
+    _cubit.letGo();
     // The tap of the same press comes right after this.
     scheduleMicrotask(() => _pressed = false);
   }
@@ -491,7 +500,7 @@ class _RunnerState extends State<_Runner> {
     return Listener(
       onPointerDown: (_) {
         _pressed = true;
-        WelcomeScope.of(context).cubit.holdRun();
+        _cubit.holdRun();
       },
       onPointerUp: (_) => _end(),
       onPointerCancel: (_) => _end(),

@@ -171,18 +171,27 @@ Future<void> _play() async {
   // One that fails does not hide the ones after it.
   var failed = false;
   for (final scene in WelcomeScene.values) {
-    try {
-      if (failed) _cubit.open(scene);
-      failed = false;
-      while (_now.scene != scene) {
-        _cubit.open(scene);
+    // The simulator may take many seconds for one picture, and then the story
+    // goes on alone. So there a scene is opened again, and it says so.
+    for (var left = Platform.isIOS ? 3 : 1; left > 0; left--) {
+      try {
+        if (failed) _cubit.open(scene);
+        failed = false;
+        while (_now.scene != scene) {
+          _cubit.open(scene);
+        }
+        await _scenes[scene.index]();
+        break;
+      } on Object catch (e, stack) {
+        failed = true;
+        if (left > 1) {
+          await _say('AGAIN ${scene.name}: $e');
+          continue;
+        }
+        _errors++;
+        await _picture('failed-${scene.name}');
+        await _say('FAILED ${scene.name}: $e\n${_state()}\n$stack');
       }
-      await _scenes[scene.index]();
-    } on Object catch (e, stack) {
-      _errors++;
-      failed = true;
-      await _picture('failed-${scene.name}');
-      await _say('FAILED ${scene.name}: $e\n${_state()}\n$stack');
     }
   }
 }
@@ -479,14 +488,17 @@ Future<void> _after() async {
 
 /// Nobody touches it.
 Future<void> _alone() async {
-  final seen = <WelcomeScene>{};
+  // Listened to: a scene may pass while a picture is taken.
+  final seen = {_now.scene};
+  _cubit.stream.listen((state) => seen.add(state.scene));
+  final said = <WelcomeScene>{};
   var n = 0;
   final from = _since.elapsedMilliseconds;
   while (_now.scene != WelcomeScene.end || !_now.awakePlant) {
     if (_since.elapsedMilliseconds - from > 110000) {
       throw StateError('the story does not go on alone');
     }
-    if (seen.add(_now.scene)) {
+    if (said.add(_now.scene)) {
       await _say(
         'alone: ${_now.scene.name} at ${_since.elapsedMilliseconds ~/ 100 / 10} s',
       );
@@ -665,16 +677,20 @@ Future<void> _hold(Offset at, int ms) async {
   unawaited(_finger([at], ms));
 }
 
+var _fingers = 900;
 Future<void> _finger(List<Offset> way, int ms) async {
-  final finger = await _c.createGesture(kind: PointerDeviceKind.touch);
-  await finger.down(way.first, timeStamp: _since.elapsed);
+  // Not a gesture of the tests: that one allows nothing beside it, and a long
+  // press goes on while the check looks.
+  final finger = TestPointer(++_fingers);
+  final send = GestureBinding.instance.handlePointerEvent;
+  send(finger.down(way.first, timeStamp: _since.elapsed));
   final each = Duration(milliseconds: ms ~/ way.length);
   for (final at in way.skip(1)) {
     await Future<void>.delayed(each);
-    await finger.moveTo(at, timeStamp: _since.elapsed);
+    send(finger.move(at, timeStamp: _since.elapsed));
   }
   await Future<void>.delayed(each);
-  await finger.up(timeStamp: _since.elapsed);
+  send(finger.up(timeStamp: _since.elapsed));
 }
 
 Future<void> _wait(int ms) => Future.delayed(Duration(milliseconds: ms));
@@ -736,7 +752,7 @@ Future<String> _run() async {
 Future<String> _ask(String path, [String body = '']) async {
   final answer = await http
       .post(Uri.parse('$_control/$path/$_device'), body: body)
-      .timeout(const Duration(seconds: 45));
+      .timeout(Duration(seconds: Platform.isIOS ? 150 : 45));
   if (answer.statusCode != 200) throw StateError('$path: ${answer.body}');
   return answer.body;
 }

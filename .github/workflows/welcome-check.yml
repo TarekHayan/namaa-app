@@ -88,10 +88,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - {kind: iphone, part: 1}
+          - {kind: iphone, part: 2}
           - {kind: ipad, part: 1}
     # Only these have a graphics card.
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 40
     defaults: *bash
     steps:
       - *code
@@ -120,10 +122,12 @@ jobs:
           xcrun simctl bootstatus "$PHONE" -b > /dev/null
           open -a Simulator; sleep 10
           xcrun simctl install "$PHONE" build/ios/iphonesimulator/Runner.app
-          if [ $kind = iphone ]; then bash check/run.sh iphone "alone ar light" "play ar light" "play en dark" "after ar light"
-          else
-            bash check/run.sh ipad "alone ar light" "play ar light" "play en dark"
-          fi
+          # The first run is there to warm the simulator up.
+          case "$kind ${{ matrix.part }}" in
+            "iphone 1") bash check/run.sh iphone "first ar light" "play ar light" "after ar light" ;;
+            "iphone 2") bash check/run.sh iphone "first en dark" "play en dark" "alone ar light" ;;
+            *) bash check/run.sh ipad "first ar light" "play ar light" "play en dark" ;;
+          esac
       - *lock
       - uses: actions/upload-artifact@v4
         if: always()

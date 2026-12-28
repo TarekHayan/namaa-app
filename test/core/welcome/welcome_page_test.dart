@@ -252,6 +252,26 @@ void main() {
       expect(story.parts.steps.value, last);
     }, variant: phone);
 
+    testWidgets('a finger may stay on the race while the scene goes', (
+      tester,
+    ) async {
+      final story = await Story.open(tester);
+      await story.scene(WelcomeScene.friends);
+      final finger = await tester.startGesture(
+        story.middleOf(WelcomePiece.training),
+      );
+      await story.wait(300);
+      await story.scene(WelcomeScene.offline);
+      await finger.up();
+      await story.wait(300);
+      expect(tester.takeException(), isNull);
+
+      await story.scene(WelcomeScene.friends);
+      final steps = story.parts.steps.value;
+      await story.wait(600);
+      expect(story.parts.steps.value, steps);
+    }, variant: phone);
+
     testWidgets('a tap on the race is one step', (tester) async {
       final story = await Story.open(tester);
       await story.scene(WelcomeScene.friends);
