@@ -15,7 +15,7 @@ start() { # language theme
   case $D in
     iphone|ipad)
       xcrun simctl ui "$PHONE" appearance "$2"
-      SIMCTL_CHILD_CHECK_NAME=$D xcrun simctl launch --stdout="$PWD/$R/$D-log.txt" --stderr="$PWD/$R/$D-log.txt" "$PHONE" $ID -AppleLanguages "($1)" -AppleLocale "$([ "$1" = ar ] && echo ar_EG || echo en_US)" > /dev/null ;;
+      xcrun simctl launch --stdout="$PWD/$R/$D-log.txt" --stderr="$PWD/$R/$D-log.txt" "$PHONE" $ID -AppleLanguages "($1)" -AppleLocale "$([ "$1" = ar ] && echo ar_EG || echo en_US)" > /dev/null ;;
     android)
       adb shell cmd uimode night "$([ "$2" = dark ] && echo yes || echo no)" > /dev/null
       adb shell cmd locale set-app-locales $ID --user 0 --locales "$([ "$1" = ar ] && echo ar-EG || echo en-US)"

@@ -107,9 +107,11 @@ const say = (name, text) => {
 };
 
 createServer(async (request, response) => {
-  const [, what, name] = request.url.split('/');
+  const [, what, says] = request.url.split('/');
+  // An app on iOS cannot read the settings it was launched with, so the tablet
+  // says it is the phone.
+  const name = device === 'ipad' ? device : says;
   let text = '';
-  if (device === 'ipad' && what !== 'say') console.log(`asked: ${request.url}`);
   for await (const part of request) text += part;
   try {
     let answer = 'ok';
