@@ -6,6 +6,8 @@ set -uo pipefail
 D=$1; shift
 R=reports; ID=com.namaa.app
 last=""; bad=0
+# A simulator that has just started needs minutes for its first app.
+case $D in iphone|ipad) PATIENCE=420 ;; *) PATIENCE=75 ;; esac
 
 mac_theme() { osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $([ "$1" = dark ] && echo true || echo false)" || true; }
 
@@ -66,15 +68,20 @@ for run in "$@"; do
   [ "$D $what" = "android still" ] && for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
   start "$language" "$theme"
   [ "$D" = mac ] && allow_mac
-  for i in $(seq 1 240); do
+  for i in $(seq 1 $((PATIENCE + 180))); do
     grep -q -E "^CHECK (END|FAILED)" "$R/$D.txt" && break
     # It did not even open.
-    [ "$i" = 75 ] && [ ! -s "$R/$D.txt" ] && break
+    [ "$i" = "$PATIENCE" ] && [ ! -s "$R/$D.txt" ] && break
     sleep 1
   done
   if ! grep -q "^CHECK END" "$R/$D.txt"; then
     bad=1; echo "== $D FAILED in $run"; tail -30 "$R/$D-log.txt" 2>/dev/null | cut -c1-300
     [ "$D" = android ] && adb logcat -d -s flutter AndroidRuntime | tail -30 | cut -c1-300
+    case $D in iphone|ipad)
+      xcrun simctl io "$PHONE" screenshot "$R/$D-stopped-$what.png" > /dev/null 2>&1
+      xcrun simctl spawn "$PHONE" launchctl list | grep $ID
+      for f in $(ls -t ~/Library/Logs/DiagnosticReports/Runner* 2>/dev/null | head -1); do head -c 6000 "$f"; done ;;
+    esac
     [ "$D" = mac ] && screencapture -x "$R/mac-stopped-$what.png"
     [ "$D" = linux ] && import -window root "$R/linux-stopped-$what.png"
   elif [ "$D" = android ] && [ "$what" = play ]; then back_leaves "the page after Start" || bad=1
