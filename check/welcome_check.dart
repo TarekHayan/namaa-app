@@ -166,14 +166,18 @@ final _scenes = [_thePlant, _pieces, _choose, _friends, _offline, _end];
 
 Future<void> _play() async {
   // One that fails does not hide the ones after it.
+  var failed = false;
   for (final scene in WelcomeScene.values) {
     try {
+      if (failed) _cubit.open(scene);
+      failed = false;
       while (_now.scene != scene) {
         _cubit.open(scene);
       }
       await _scenes[scene.index]();
     } on Object catch (e, stack) {
       _errors++;
+      failed = true;
       await _picture('failed-${scene.name}');
       await _say('FAILED ${scene.name}: $e\n${_state()}\n$stack');
     }
@@ -182,6 +186,7 @@ Future<void> _play() async {
 
 /// One scene alone.
 Future<void> _only(int number) async {
+  await _until(() => _now.awakePlant, 'the plant is awake');
   final scene = WelcomeScene.values[number];
   while (_now.scene != scene) {
     _cubit.open(scene);
@@ -278,13 +283,18 @@ Future<void> _choose() async {
   }
   await _picture('11-choose');
   const wanted = [WelcomePiece.tasks, WelcomePiece.worship, WelcomePiece.dates];
-  for (final piece in wanted) {
-    if (_mobile || piece == wanted.first) {
-      await _tap(_piece(piece));
-    } else {
-      await _hand('key ${WelcomePiece.numbered.indexOf(piece) + 1}');
+  if (Platform.isAndroid) {
+    await _hand('taps ${wanted.map((piece) => _xy(_piece(piece))).join(' ')}');
+    _expect(_now.chosen.length == 3, '${_now.chosen} are chosen');
+  } else {
+    for (final piece in wanted) {
+      if (_mobile || piece == wanted.first) {
+        await _tap(_piece(piece));
+      } else {
+        await _hand('key ${WelcomePiece.numbered.indexOf(piece) + 1}');
+      }
+      await _until(() => _now.chosen.contains(piece), '$piece is chosen');
     }
-    await _until(() => _now.chosen.contains(piece), '$piece is chosen');
   }
   await _wait(400);
   await _picture('12-chosen');
@@ -323,7 +333,7 @@ Future<void> _friends() async {
   await _picture('15-two-friends');
   final race = _piece(WelcomePiece.training);
   if (_mobile) {
-    await _hold(race, 4200);
+    await _hold(race, 3300);
   } else {
     await _hand('keys space 18 110');
   }
@@ -493,13 +503,15 @@ Future<void> _alone() async {
 
 /// With less motion.
 Future<void> _stillStory() async {
-  await _wait(600);
+  // A slow device shows its first picture later than it draws it.
+  final shown = Platform.isAndroid ? 5000 : 600;
+  await _wait(shown);
   _expect(_cubit.still, 'the app hears that motion is reduced');
   await _picture('40-still-plant');
   _expect(_now.done, 'the first scene is done');
   await _press(_strings.welcomeContinue);
   await _scene(WelcomeScene.pieces);
-  await _wait(500);
+  await _wait(shown);
   await _picture('41-still-pieces');
   await _press(_strings.welcomeContinue);
   await _scene(WelcomeScene.choose);

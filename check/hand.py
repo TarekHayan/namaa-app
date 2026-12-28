@@ -125,6 +125,8 @@ elif word == 'keys':
         key(args[0])
         time.sleep(max(0, int(args[2]) / 1000 - .07))
 elif word == 'front':
+    # The computer of GitHub has a console of its own, which comes in front.
+    user.SetWindowPos(wintypes.HWND(window), wintypes.HWND(-1), 0, 0, 0, 0, 3)
     user.SetForegroundWindow(wintypes.HWND(window))
 elif word == 'picture':
     from PIL import Image, ImageGrab

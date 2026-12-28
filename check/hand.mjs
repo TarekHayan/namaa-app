@@ -19,6 +19,13 @@ const adb = (...args) => run('adb', ...args);
 const pull = (x, y, z) => adb('emu', 'sensor', 'set', 'acceleration', `${x}:${y}:${z}`);
 const android = {
   tap: (x, y) => adb('shell', 'input', 'tap', x, y),
+  // Each tap is a program of its own there, which starts slowly, so all start
+  // at once: a person taps faster than this phone starts them one by one.
+  taps: (...at) => {
+    let line = '';
+    for (let i = 0; i < at.length; i += 2) line += `(sleep ${(i * 0.2).toFixed(1)}; input tap ${at[i]} ${at[i + 1]}) & `;
+    return adb('shell', `${line} wait`);
+  },
   drag: (x, y, a, b, ms) => adb('shell', 'input', 'swipe', x, y, a, b, ms),
   hold: (x, y, ms) => later('adb', 'shell', 'input', 'swipe', x, y, x, y, ms),
   back: () => adb('shell', 'input', 'keyevent', 4),
