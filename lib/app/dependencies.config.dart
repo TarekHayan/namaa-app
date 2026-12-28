@@ -61,7 +61,10 @@ extension GetItInjectableX on _i174.GetIt {
       ),
     );
     gh.lazySingleton<_i583.GoRouter>(
-      () => navigationModule.router(gh<_i202.AccountCubit>()),
+      () => navigationModule.router(
+        gh<_i202.AccountCubit>(),
+        gh<_i1024.DeviceSettingsCubit>(),
+      ),
     );
     return this;
   }

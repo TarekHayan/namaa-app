@@ -43,5 +43,19 @@ import UIKit
         result(FlutterMethodNotImplemented)
       }
     }
+
+    // A shake plays a part on the Welcome screen, so it does not offer to undo there.
+    let undo = FlutterMethodChannel(
+      name: "namaa/shake_to_undo",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    undo.setMethodCallHandler { call, result in
+      guard call.method == "set", let on = call.arguments as? Bool else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      UIApplication.shared.applicationSupportsShakeToEdit = on
+      result(nil)
+    }
   }
 }

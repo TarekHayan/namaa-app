@@ -17,7 +17,12 @@ abstract class DeviceSettings with _$DeviceSettings {
     /// As the user left the side bar in a wide window.
     @Default(false) bool sidebarFolded,
 
-    /// The language of the account that is open, or null to follow the device.
+    /// The start button of Welcome was pressed. Welcome never shows again on
+    /// this device, also not after signing out.
+    @Default(false) bool welcomePassed,
+
+    /// The language of the account that is open, or the one that was chosen
+    /// before there was one. Null follows the device.
     String? language,
 
     /// The account that opens with the app.

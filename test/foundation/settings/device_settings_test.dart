@@ -41,6 +41,7 @@ void main() {
     haptics: false,
     solidGlass: true,
     sidebarFolded: true,
+    welcomePassed: true,
     language: 'en',
     accountId: 'someone',
   );

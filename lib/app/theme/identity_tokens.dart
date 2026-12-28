@@ -31,6 +31,28 @@ enum IdentityColors {
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
 
+/// The colors of the pot that the mark stands in, on the pages that lead into
+/// the app.
+enum PotColors {
+  light(face: Color(0xFFE8E8E8), side: Color(0xFFDADADA), shade: 0.10),
+  dark(face: Color(0xFF363636), side: Color(0xFF282828), shade: 0.35);
+
+  const PotColors({
+    required this.face,
+    required this.side,
+    required this.shade,
+  });
+
+  final Color face;
+  final Color side;
+
+  /// The black under the rim.
+  final double shade;
+
+  static PotColors of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? dark : light;
+}
+
 /// Motion of the growing mark.
 abstract final class IdentityMotion {
   /// One full round of the loader.

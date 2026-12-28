@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
@@ -146,7 +147,7 @@ class _NamaaLoaderState extends State<NamaaLoader>
       child: RepaintBoundary(
         child: CustomPaint(
           size: Size.square(widget.size),
-          painter: _NamaaMarkPainter(
+          painter: NamaaMarkPainter(
             animation: _controller,
             still: _still!,
             fades: widget.mode == NamaaLoaderMode.loop,
@@ -163,8 +164,9 @@ class _NamaaLoaderState extends State<NamaaLoader>
   }
 }
 
-class _NamaaMarkPainter extends CustomPainter {
-  _NamaaMarkPainter({
+/// Draws the Namaa mark at one moment of its growth.
+class NamaaMarkPainter extends CustomPainter {
+  NamaaMarkPainter({
     required this.animation,
     required this.still,
     required this.fades,
@@ -172,7 +174,7 @@ class _NamaaMarkPainter extends CustomPainter {
     required this.lower,
   }) : super(repaint: animation);
 
-  final Animation<double> animation;
+  final ValueListenable<double> animation;
   final bool still;
   final bool fades;
   final Color upper;
@@ -287,7 +289,7 @@ class _NamaaMarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_NamaaMarkPainter old) =>
+  bool shouldRepaint(NamaaMarkPainter old) =>
       old.still != still ||
       old.fades != fades ||
       old.upper != upper ||

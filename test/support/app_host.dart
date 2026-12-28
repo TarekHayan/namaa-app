@@ -12,6 +12,8 @@ import 'package:namaa/foundation/settings/device_settings_cubit.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import 'test_senses.dart';
+
 /// Who uses the app, as a test says it.
 class TestAccount extends Cubit<AccountState> implements AccountCubit {
   TestAccount([super.state = const SignedOut()]);
@@ -39,13 +41,15 @@ class SomeAccount extends Fake implements OpenAccount {
   void left() => places--;
 }
 
-/// Settings that are saved for the time of one test.
+/// Settings that are saved for the time of one test. Welcome was passed, unless
+/// the device [isNew].
 DeviceSettingsCubit testSettings([
   DeviceSettings saved = const DeviceSettings(),
+  bool isNew = false,
 ]) {
   SharedPreferencesAsyncPlatform.instance =
       InMemorySharedPreferencesAsync.empty();
-  final settings = DeviceSettingsCubit(saved);
+  final settings = DeviceSettingsCubit(saved.copyWith(welcomePassed: !isNew));
   addTearDown(settings.close);
   return settings;
 }
@@ -55,19 +59,18 @@ Future<GoRouter> pumpApp(
   WidgetTester tester, {
   TestAccount? account,
   DeviceSettingsCubit? settings,
+  TestSenses? senses,
 }) async {
+  senses ?? TestSenses(tester);
   final who = account ?? TestAccount();
-  final router = namaaRouter(who);
+  final kept = settings ?? testSettings();
+  final router = namaaRouter(who, kept);
   addTearDown(() async {
     router.dispose();
     await who.close();
   });
   await tester.pumpWidget(
-    NamaaApp(
-      router: router,
-      settings: settings ?? testSettings(),
-      account: who,
-    ),
+    NamaaApp(router: router, settings: kept, account: who),
   );
   return router;
 }

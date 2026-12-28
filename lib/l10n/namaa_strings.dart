@@ -484,6 +484,426 @@ abstract class NamaaStrings {
   /// In ar, this message translates to:
   /// **'{count, plural, =1{حاجة جديدة} =2{حاجتين جداد} few{{count} حاجات جديدة} other{{count} حاجة جديدة}}'**
   String newItems(int count);
+
+  /// No description provided for @welcomePlantTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أهلًا بيك في نماء'**
+  String get welcomePlantTitle;
+
+  /// No description provided for @welcomePlantText.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل حاجة في يومك جوه تطبيق واحد.'**
+  String get welcomePlantText;
+
+  /// No description provided for @welcomePiecesTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدل تطبيق لكل حاجة'**
+  String get welcomePiecesTitle;
+
+  /// No description provided for @welcomePiecesText.
+  ///
+  /// In ar, this message translates to:
+  /// **'مهامك وعبادتك وفلوسك وتمرينك، وأكتر.'**
+  String get welcomePiecesText;
+
+  /// No description provided for @welcomeChooseTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار اللي تحتاجه بس'**
+  String get welcomeChooseTitle;
+
+  /// No description provided for @welcomeChooseText.
+  ///
+  /// In ar, this message translates to:
+  /// **'والباقي موجود لما تحتاجه.'**
+  String get welcomeChooseText;
+
+  /// No description provided for @welcomeFriendsTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لوحدك أو مع أصحابك'**
+  String get welcomeFriendsTitle;
+
+  /// No description provided for @welcomeFriendsText.
+  ///
+  /// In ar, this message translates to:
+  /// **'شاركهم في مشروع أو سابقهم لهدف.'**
+  String get welcomeFriendsText;
+
+  /// No description provided for @welcomeOfflineTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش نت؟ كمّل عادي'**
+  String get welcomeOfflineTitle;
+
+  /// No description provided for @welcomeOfflineText.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغلك محفوظ على جهازك.'**
+  String get welcomeOfflineText;
+
+  /// No description provided for @welcomeEndTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حياتك كلها في مكان واحد'**
+  String get welcomeEndTitle;
+
+  /// No description provided for @welcomeEndText.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ النهاردة، ودير حياتك بدوسة.'**
+  String get welcomeEndText;
+
+  /// No description provided for @welcomePiecesDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'كده يومك كله قدامك.'**
+  String get welcomePiecesDone;
+
+  /// No description provided for @welcomeChoosePicked.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{حاجة واحدة بس؟ ينفع.} =2{حاجتين بس؟ ينفع.} other{{count} حاجات؟ ينفع.}}'**
+  String welcomeChoosePicked(int count);
+
+  /// No description provided for @welcomeChoosePickedAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'كله مع بعض؟ ينفع.'**
+  String get welcomeChoosePickedAll;
+
+  /// No description provided for @welcomeRaceWonAlone.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت لوحدك. عاش!'**
+  String get welcomeRaceWonAlone;
+
+  /// No description provided for @welcomeRaceWonFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت الأول. عاش!'**
+  String get welcomeRaceWonFirst;
+
+  /// No description provided for @welcomeRaceLostSara.
+  ///
+  /// In ar, this message translates to:
+  /// **'سارة سبقتك المرة دي. تجرّب تاني؟'**
+  String get welcomeRaceLostSara;
+
+  /// No description provided for @welcomeRaceLostMarwan.
+  ///
+  /// In ar, this message translates to:
+  /// **'مروان سبقك المرة دي. تجرّب تاني؟'**
+  String get welcomeRaceLostMarwan;
+
+  /// No description provided for @welcomeRaceLostLaila.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليلى سبقتك المرة دي. تجرّب تاني؟'**
+  String get welcomeRaceLostLaila;
+
+  /// No description provided for @welcomeOfflineBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'النت رجع، وشغلك بقى على الموبايل والكمبيوتر.'**
+  String get welcomeOfflineBack;
+
+  /// No description provided for @welcomePieceTasks.
+  ///
+  /// In ar, this message translates to:
+  /// **'مهام'**
+  String get welcomePieceTasks;
+
+  /// No description provided for @welcomePieceWorship.
+  ///
+  /// In ar, this message translates to:
+  /// **'عبادة'**
+  String get welcomePieceWorship;
+
+  /// No description provided for @welcomePieceMoney.
+  ///
+  /// In ar, this message translates to:
+  /// **'فلوس'**
+  String get welcomePieceMoney;
+
+  /// No description provided for @welcomePieceTraining.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمرين'**
+  String get welcomePieceTraining;
+
+  /// No description provided for @welcomePieceDates.
+  ///
+  /// In ar, this message translates to:
+  /// **'مواعيد'**
+  String get welcomePieceDates;
+
+  /// No description provided for @welcomePieceProjects.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشاريع'**
+  String get welcomePieceProjects;
+
+  /// No description provided for @welcomePieceReading.
+  ///
+  /// In ar, this message translates to:
+  /// **'قراءة'**
+  String get welcomePieceReading;
+
+  /// No description provided for @welcomePieceHabits.
+  ///
+  /// In ar, this message translates to:
+  /// **'عادات'**
+  String get welcomePieceHabits;
+
+  /// No description provided for @welcomeSharedProject.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشروع مشترك'**
+  String get welcomeSharedProject;
+
+  /// No description provided for @welcomeRaceToGoal.
+  ///
+  /// In ar, this message translates to:
+  /// **'سباق لهدف'**
+  String get welcomeRaceToGoal;
+
+  /// No description provided for @welcomeMe.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنا'**
+  String get welcomeMe;
+
+  /// No description provided for @welcomeFriendSara.
+  ///
+  /// In ar, this message translates to:
+  /// **'سارة'**
+  String get welcomeFriendSara;
+
+  /// No description provided for @welcomeFriendSaraInitial.
+  ///
+  /// In ar, this message translates to:
+  /// **'س'**
+  String get welcomeFriendSaraInitial;
+
+  /// No description provided for @welcomeFriendMarwan.
+  ///
+  /// In ar, this message translates to:
+  /// **'مروان'**
+  String get welcomeFriendMarwan;
+
+  /// No description provided for @welcomeFriendMarwanInitial.
+  ///
+  /// In ar, this message translates to:
+  /// **'م'**
+  String get welcomeFriendMarwanInitial;
+
+  /// No description provided for @welcomeFriendLaila.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليلى'**
+  String get welcomeFriendLaila;
+
+  /// No description provided for @welcomeFriendLailaInitial.
+  ///
+  /// In ar, this message translates to:
+  /// **'ل'**
+  String get welcomeFriendLailaInitial;
+
+  /// No description provided for @welcomeOffline.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش نت'**
+  String get welcomeOffline;
+
+  /// No description provided for @welcomeOnline.
+  ///
+  /// In ar, this message translates to:
+  /// **'النت رجع'**
+  String get welcomeOnline;
+
+  /// No description provided for @welcomeHintPhonePlant.
+  ///
+  /// In ar, this message translates to:
+  /// **'المس النبتة'**
+  String get welcomeHintPhonePlant;
+
+  /// No description provided for @welcomeHintPhonePieces.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرّر صباعك على القطع'**
+  String get welcomeHintPhonePieces;
+
+  /// No description provided for @welcomeHintPhonePiecesShake.
+  ///
+  /// In ar, this message translates to:
+  /// **'أو رجّ الموبايل وهتتجمع كلها'**
+  String get welcomeHintPhonePiecesShake;
+
+  /// No description provided for @welcomeHintPhoneChoose.
+  ///
+  /// In ar, this message translates to:
+  /// **'دوس على اللي يهمك'**
+  String get welcomeHintPhoneChoose;
+
+  /// No description provided for @welcomeHintPhoneChooseShake.
+  ///
+  /// In ar, this message translates to:
+  /// **'أو رجّ الموبايل وإحنا نختار لك'**
+  String get welcomeHintPhoneChooseShake;
+
+  /// No description provided for @welcomeHintPhoneFriends.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار صاحب تسابقه'**
+  String get welcomeHintPhoneFriends;
+
+  /// No description provided for @welcomeHintPhoneRace.
+  ///
+  /// In ar, this message translates to:
+  /// **'دوس بسرعة عشان تجري'**
+  String get welcomeHintPhoneRace;
+
+  /// No description provided for @welcomeHintPhoneRaceShake.
+  ///
+  /// In ar, this message translates to:
+  /// **'أو رجّ الموبايل، كل رجّة بخطوة'**
+  String get welcomeHintPhoneRaceShake;
+
+  /// No description provided for @welcomeHintPhoneTick.
+  ///
+  /// In ar, this message translates to:
+  /// **'علّم على أي مهمة'**
+  String get welcomeHintPhoneTick;
+
+  /// No description provided for @welcomeHintPhoneInternet.
+  ///
+  /// In ar, this message translates to:
+  /// **'دوس على علامة النت'**
+  String get welcomeHintPhoneInternet;
+
+  /// No description provided for @welcomeHintDesktopPlant.
+  ///
+  /// In ar, this message translates to:
+  /// **'قرّب من النبتة ودوس عليها'**
+  String get welcomeHintDesktopPlant;
+
+  /// No description provided for @welcomeHintDesktopPlantSpace.
+  ///
+  /// In ar, this message translates to:
+  /// **'تهزها'**
+  String get welcomeHintDesktopPlantSpace;
+
+  /// No description provided for @welcomeHintDesktopPieces.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسحب أي قطعة لمكانها'**
+  String get welcomeHintDesktopPieces;
+
+  /// No description provided for @welcomeHintDesktopPiecesSpace.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجمعها كلها'**
+  String get welcomeHintDesktopPiecesSpace;
+
+  /// No description provided for @welcomeHintDesktopChoose.
+  ///
+  /// In ar, this message translates to:
+  /// **'دوس على اللي يهمك أو اكتب رقمه'**
+  String get welcomeHintDesktopChoose;
+
+  /// No description provided for @welcomeHintDesktopChooseSpace.
+  ///
+  /// In ar, this message translates to:
+  /// **'تختار لك'**
+  String get welcomeHintDesktopChooseSpace;
+
+  /// No description provided for @welcomeHintDesktopFriends.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار صاحب تسابقه أو اكتب رقمه'**
+  String get welcomeHintDesktopFriends;
+
+  /// No description provided for @welcomeHintDesktopRace.
+  ///
+  /// In ar, this message translates to:
+  /// **'دوس بسرعة عشان تجري'**
+  String get welcomeHintDesktopRace;
+
+  /// No description provided for @welcomeHintDesktopRaceSpace.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل دوسة بخطوة'**
+  String get welcomeHintDesktopRaceSpace;
+
+  /// No description provided for @welcomeHintDesktopTick.
+  ///
+  /// In ar, this message translates to:
+  /// **'علّم على أي مهمة'**
+  String get welcomeHintDesktopTick;
+
+  /// No description provided for @welcomeHintDesktopInternet.
+  ///
+  /// In ar, this message translates to:
+  /// **'دوس على علامة النت'**
+  String get welcomeHintDesktopInternet;
+
+  /// No description provided for @welcomeHintDesktopInternetSpace.
+  ///
+  /// In ar, this message translates to:
+  /// **'ترجّع النت'**
+  String get welcomeHintDesktopInternetSpace;
+
+  /// No description provided for @welcomeKeySpace.
+  ///
+  /// In ar, this message translates to:
+  /// **'مسافة'**
+  String get welcomeKeySpace;
+
+  /// No description provided for @welcomeKeyEnter.
+  ///
+  /// In ar, this message translates to:
+  /// **'Enter'**
+  String get welcomeKeyEnter;
+
+  /// No description provided for @welcomeContinue.
+  ///
+  /// In ar, this message translates to:
+  /// **'كمّل'**
+  String get welcomeContinue;
+
+  /// No description provided for @welcomeStart.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ'**
+  String get welcomeStart;
+
+  /// No description provided for @welcomeLanguageSwitch.
+  ///
+  /// In ar, this message translates to:
+  /// **'English'**
+  String get welcomeLanguageSwitch;
+
+  /// No description provided for @welcomeInternetLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'النت'**
+  String get welcomeInternetLabel;
+
+  /// No description provided for @accountCreateTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعمل حسابك'**
+  String get accountCreateTitle;
+
+  /// No description provided for @accountCreateText.
+  ///
+  /// In ar, this message translates to:
+  /// **'عشان حاجتك تفضل معاك على كل أجهزتك.'**
+  String get accountCreateText;
 }
 
 class _NamaaStringsDelegate extends LocalizationsDelegate<NamaaStrings> {

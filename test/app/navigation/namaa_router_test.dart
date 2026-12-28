@@ -1,12 +1,17 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/launch_screen.dart';
 import 'package:namaa/app/navigation/missing_page.dart';
 import 'package:namaa/app/navigation/namaa_router.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/app/widgets/namaa_empty_state.dart';
+import 'package:namaa/app/widgets/namaa_plant.dart';
+import 'package:namaa/core/sign_in/potted_plant.dart';
+import 'package:namaa/core/welcome/welcome_page.dart';
 import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/account/open_account.dart';
+import 'package:namaa/foundation/settings/device_settings.dart';
 
 import '../../support/app_host.dart';
 
@@ -105,6 +110,65 @@ void main() {
     account.now(const SignedOut());
     await tester.pumpAndSettle();
     expect(open.places, 0);
+  });
+
+  group('on a new device', () {
+    testWidgets('Welcome opens at once, without the launch', (tester) async {
+      final router = await pumpApp(
+        tester,
+        settings: testSettings(const DeviceSettings(), true),
+      );
+      expect(placeOf(router), NamaaRoutes.welcome);
+      await tester.pump(const Duration(seconds: 5));
+      expect(placeOf(router), NamaaRoutes.welcome);
+    });
+
+    testWidgets('after Welcome comes the page that makes an account', (
+      tester,
+    ) async {
+      final settings = testSettings(const DeviceSettings(), true);
+      final router = await pumpApp(tester, settings: settings);
+      await settings.change((now) => now.copyWith(welcomePassed: true));
+      final plant = NamaaPlantOnItsWay(
+        box: const Rect.fromLTWH(100, 200, 200, 200),
+        scale: 1,
+        sway: NamaaPlantSway(),
+        ringAt: const Offset(200, 300),
+        ringSince: 240,
+      );
+      tester.widget<WelcomePage>(find.byType(WelcomePage)).onStart(plant);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(placeOf(router), NamaaRoutes.createAccount);
+      // It takes the place of Welcome at once, and the plant goes on in it.
+      expect(find.byType(WelcomePage), findsNothing);
+      expect(
+        tester.widget<PottedPlant>(find.byType(PottedPlant)).from,
+        same(plant),
+      );
+      expect(router.canPop(), isFalse);
+    });
+
+    testWidgets('someone who is signed in does not see Welcome', (
+      tester,
+    ) async {
+      final router = await pumpApp(
+        tester,
+        account: TestAccount(someone),
+        settings: testSettings(const DeviceSettings(accountId: 'a'), true),
+      );
+      await finishLaunch(tester);
+      expect(placeOf(router), NamaaRoutes.today);
+    });
+  });
+
+  testWidgets('Welcome does not come back after signing out', (tester) async {
+    final account = TestAccount(someone);
+    final router = await pumpApp(tester, account: account);
+    await finishLaunch(tester);
+    account.now(const SignedOut());
+    await tester.pumpAndSettle();
+    expect(placeOf(router), NamaaRoutes.signIn);
   });
 
   testWidgets('nobody opens a place of the app without signing in', (

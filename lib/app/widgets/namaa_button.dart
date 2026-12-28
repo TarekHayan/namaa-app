@@ -47,6 +47,7 @@ class NamaaButton extends StatefulWidget {
     this.status = NamaaButtonStatus.idle,
     this.shortcut,
     this.haptic = true,
+    this.steady = false,
     this.focusNode,
     this.autofocus = false,
     this.style = const NamaaStyle(),
@@ -74,6 +75,9 @@ class NamaaButton extends StatefulWidget {
 
   /// False when the owner of the button gives the vibration itself.
   final bool haptic;
+
+  /// Only its color answers a press, and it keeps its size.
+  final bool steady;
   final FocusNode? focusNode;
   final bool autofocus;
 
@@ -124,7 +128,11 @@ class _NamaaButtonState extends State<NamaaButton> {
       child: NamaaPressable(
         enabled: enabled,
         onTap: idle ? widget.onPressed : null,
-        scale: wide ? NamaaPress.wide : NamaaPress.normal,
+        scale: widget.steady
+            ? 1
+            : wide
+            ? NamaaPress.wide
+            : NamaaPress.normal,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
         corners: style.corners,
