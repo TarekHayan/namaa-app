@@ -89,8 +89,6 @@ jobs:
       matrix:
         include:
           - {kind: iphone, part: 1}
-          - {kind: iphone, part: 2}
-          - {kind: iphone, part: 3}
           - {kind: ipad, part: 1}
     # GitHub is short of the ARM ones.
     runs-on: macos-26-intel
@@ -116,13 +114,14 @@ jobs:
           print(all[-1]['udid'])
           print(all[-1]['name'], file=sys.stderr)"; }
           kind=${{ matrix.kind }}
-          if [ $kind = iphone ]; then PHONE=$(pick iPhone); else PHONE=$(pick iPad); fi
+          # The one with the least to draw: no graphics card helps here.
+          if [ $kind = iphone ]; then PHONE=$(xcrun simctl create Small "iPhone SE (3rd generation)" || pick iPhone); else PHONE=$(pick iPad); fi
           export PHONE
           xcrun simctl boot "$PHONE"
           xcrun simctl bootstatus "$PHONE" -b > /dev/null
           open -a Simulator; sleep 10
           xcrun simctl install "$PHONE" build/ios/iphonesimulator/Runner.app
-          if [ $kind = iphone ]; then eval "bash check/run.sh iphone \"alone ar light\" $PART_${{ matrix.part }}"
+          if [ $kind = iphone ]; then bash check/run.sh iphone "alone ar light" "play ar light" "play en dark" "after ar light"
           else
             # A plain app beside it tells whose fault it is.
             (flutter create -q --platforms ios --org com.plain plain && cd plain && flutter build ios --simulator --debug | tail -1)

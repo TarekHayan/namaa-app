@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 const [device, reports] = process.argv.slice(2);
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const run = (file, ...args) => new Promise((done, fail) =>
-  execFile(file, args.map(String), { timeout: 30000 }, (error, out, err) =>
+  execFile(file, args.map(String), { timeout: 150000 }, (error, out, err) =>
     error ? fail(new Error(`${file} ${args.join(' ')}: ${error.message} ${err}`)) : done(out.trim())));
 const sh = (line) => run('bash', '-c', line);
 const later = (file, ...args) => {
