@@ -1,0 +1,197 @@
+name: Trial of the apps
+
+# The real app for an iPhone and a Mac. Apple signs neither: the owner signs the
+# iPhone's on Windows with Sideloadly. Beside them, a simulator, a Mac and Linux
+# open the app and press Google, to see its window or the browser.
+#
+# Anyone can download what a public repository builds, so the app, the pictures
+# and the address of the server are locked with BUILD_PASSWORD. To open one:
+#   openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in X.enc -out X
+on:
+  push:
+    branches: [iphone-trial]
+
+permissions:
+  contents: read
+
+env:
+  PASS: ${{ secrets.BUILD_PASSWORD }}
+
+jobs:
+  phone:
+    name: The app
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: &bash
+      run:
+        shell: bash
+    steps:
+      - &code
+        uses: actions/checkout@v4
+      - &flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: false
+      - &fonts
+        name: Restore the fonts
+        env:
+          FONT_1: ${{ secrets.FONT_1 }}
+          FONT_2: ${{ secrets.FONT_2 }}
+          FONT_3: ${{ secrets.FONT_3 }}
+          FONT_4: ${{ secrets.FONT_4 }}
+          FONT_5: ${{ secrets.FONT_5 }}
+        run: bash tool/restore_fonts.sh
+      - &server
+        name: Open the address of the server
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in server.json.enc -out server.json
+          python3 -c "import json; [print(f'::add-mask::{v}') for v in json.load(open('server.json')).values() if len(v) > 12]"
+      - name: Build
+        run: |
+          flutter build ios --release --no-codesign --dart-define-from-file=server.json
+          plist=build/ios/iphoneos/Runner.app/Info.plist
+          plutil -extract GIDClientID raw "$plist"
+          plutil -extract CFBundleURLTypes json -o - "$plist"; echo
+          plutil -extract MinimumOSVersion raw "$plist"
+          mkdir -p out Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry Namaa-iPhone.ipa Payload
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-iPhone.ipa -out out/Namaa-iPhone.ipa.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Namaa-iPhone
+          path: out/Namaa-iPhone.ipa.enc
+          retention-days: 7
+
+  window:
+    name: The window of Google
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: *bash
+    steps:
+      - *code
+      - *flutter
+      - *fonts
+      - *server
+      - name: Build
+        run: flutter build ios --simulator --debug -t check/google_check.dart --dart-define-from-file=server.json
+      - name: Press Google
+        run: |
+          mkdir -p reports
+          PHONE=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          print([d for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith('iPhone')][-1]['udid'])")
+          xcrun simctl boot "$PHONE"
+          xcrun simctl bootstatus "$PHONE" -b > /dev/null
+          xcrun simctl install "$PHONE" build/ios/iphonesimulator/Runner.app
+          id=$(plutil -extract CFBundleIdentifier raw build/ios/iphonesimulator/Runner.app/Info.plist)
+          xcrun simctl launch --console-pty "$PHONE" "$id" > reports/log.txt 2>&1 &
+          for i in $(seq 1 150); do grep -q "CHECK pressing" reports/log.txt && break; sleep 1; done
+          xcrun simctl io "$PHONE" screenshot reports/before.png
+          sleep 6; xcrun simctl io "$PHONE" screenshot reports/window.png
+          sleep 12; xcrun simctl io "$PHONE" screenshot reports/later.png
+          grep CHECK reports/log.txt
+          xcrun simctl spawn "$PHONE" launchctl list | grep -q "$id"
+          grep -q "CHECK pressed" reports/log.txt
+      - name: Lock the pictures
+        if: always()
+        run: mkdir -p out && tar -czf - reports | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -out out/all.tgz.enc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window
+          path: out
+          retention-days: 3
+
+  mac:
+    name: Mac
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    defaults: *bash
+    steps:
+      - *code
+      - *flutter
+      - *fonts
+      - *server
+      - name: Build the app
+        run: |
+          flutter build macos --release --dart-define-from-file=server.json
+          app=build/macos/Build/Products/Release/namaa.app
+          codesign --verify --deep --strict "$app"
+          lipo -archs "$app/Contents/MacOS/namaa"
+          mkdir -p out
+          ditto -c -k --sequesterRsrc --keepParent "$app" Namaa-Mac.zip
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-Mac.zip -out out/Namaa-Mac.zip.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Namaa-Mac
+          path: out/Namaa-Mac.zip.enc
+          retention-days: 7
+      - name: Build the check
+        run: flutter build macos --release -t check/google_check.dart --dart-define-from-file=server.json
+      - name: Press Google
+        run: |
+          mkdir -p reports
+          build/macos/Build/Products/Release/namaa.app/Contents/MacOS/namaa > reports/log.txt 2>&1 &
+          APP=$! SHOT="screencapture -x" bash check/browser.sh
+      - &lock
+        name: Lock the pictures
+        if: always()
+        run: rm -rf out && mkdir -p out reports && tar -czf - reports | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -out out/all.tgz.enc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac
+          path: out
+          retention-days: 3
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults: *bash
+    steps:
+      - *code
+      - name: Install what Flutter needs, and a desktop to draw on
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev xvfb x11-utils imagemagick dbus-x11 gnome-keyring openbox xdotool desktop-file-utils lsof > /dev/null
+      - *flutter
+      - *fonts
+      - *server
+      - name: Build the check
+        run: flutter build linux --release -t check/google_check.dart --dart-define-from-file=server.json
+      - name: Press Google
+        env:
+          DISPLAY: ":99"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          mkdir -p reports ~/.local/share/applications
+          # A browser that only writes down what it was asked to open.
+          printf '#!/bin/sh\necho "$1" >> %s/opened.txt\n' "$PWD" > browser; chmod +x browser
+          printf '[Desktop Entry]\nType=Application\nName=Pen\nExec=%s/browser %%u\nMimeType=x-scheme-handler/http;x-scheme-handler/https;\n' "$PWD" > ~/.local/share/applications/pen.desktop
+          update-desktop-database ~/.local/share/applications
+          for m in http https; do xdg-mime default pen.desktop x-scheme-handler/$m; done
+          Xvfb :99 -screen 0 1440x900x24 +extension GLX &
+          sleep 2
+          openbox > /dev/null 2>&1 &
+          cat > open.sh <<'O'
+          printf 'check' | gnome-keyring-daemon --unlock --components=secrets > /dev/null
+          build/linux/x64/release/bundle/namaa > reports/log.txt 2>&1 &
+          APP=$! SHOT="import -window root" bash check/browser.sh
+          O
+          dbus-run-session -- bash open.sh
+          # Only the shape of the address: which server it is stays unsaid.
+          grep -qE '^https://[^/]+/auth/v1/authorize\?.*provider=google' opened.txt
+          grep -q 'code_challenge=' opened.txt
+          grep -qE 'redirect_to=http%3A%2F%2F127\.0\.0\.1%3A[0-9]+' opened.txt
+          echo "the browser got the page of Google"
+      - *lock
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux
+          path: out
+          retention-days: 3
