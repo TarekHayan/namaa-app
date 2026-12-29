@@ -1,3 +1,4 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +31,16 @@ Future<void> main() async {
   );
   say();
   cubit.stream.listen((_) => say());
+  // As after Welcome, which follows the connection and then stops.
+  Future<void> stop() async {
+    final net = Connectivity().onConnectivityChanged.listen((_) {});
+    await Future<void>.delayed(const Duration(seconds: 1));
+    await net.cancel();
+  }
+
+  await stop();
+  debugPrint('CHECK package says ${await Connectivity().checkConnectivity()}');
+  await stop();
   debugPrint('CHECK pressing');
   await hand.tap(mark.first);
   debugPrint('CHECK pressed');

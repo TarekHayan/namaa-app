@@ -4,7 +4,7 @@ name: Trial of the apps
 # iPhone's on Windows with Sideloadly. Beside them, a simulator, a Mac and Linux
 # open the app and press Google, to see its window or the browser. A commit with
 # [try] in its message does only that, and
-# one with [only android] or [only linux] takes only that system.
+# one with [only android], [only linux] or [only apple] takes only that.
 #
 # Anyone can download what a public repository builds, so the app, the pictures
 # and the address of the server are locked with BUILD_PASSWORD. To open one:
@@ -70,7 +70,7 @@ jobs:
           retention-days: 7
 
   window:
-    if: ${{ !contains(github.event.head_commit.message, '[only android]') && !contains(github.event.head_commit.message, '[only linux]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[only android]') && !contains(github.event.head_commit.message, '[only linux]') && !contains(github.event.head_commit.message, '[only apple]') }}
     name: The window of Google
     runs-on: macos-26-intel
     timeout-minutes: 45
@@ -156,7 +156,7 @@ jobs:
           retention-days: 3
 
   linux:
-    if: ${{ !contains(github.event.head_commit.message, '[only android]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[only android]') && !contains(github.event.head_commit.message, '[only apple]') }}
     name: Linux
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -218,7 +218,7 @@ jobs:
           retention-days: 3
 
   android:
-    if: ${{ !contains(github.event.head_commit.message, '[only linux]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[only linux]') && !contains(github.event.head_commit.message, '[only apple]') }}
     name: Android
     runs-on: ubuntu-24.04
     timeout-minutes: 45
