@@ -11,6 +11,7 @@ import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/core/sign_in/sign_in_page.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/account/account_state.dart';
+import 'package:namaa/foundation/account/browser_return.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
 import 'package:namaa/foundation/settings/device_settings.dart';
@@ -70,6 +71,51 @@ class FakeAccount extends TestAccount {
       await Future<void>.delayed(Duration.zero);
     }
     return signInAnswer;
+  }
+
+  /// Each page that the browser would come back to.
+  final googled = <ReturnPage>[];
+
+  /// The trip to Google that is waited for.
+  Completer<GoogleAnswer>? google;
+  int agains = 0, cancels = 0;
+
+  /// The browser opens once more.
+  bool againOpens = true;
+
+  /// The account is opening, so it cannot be cancelled.
+  bool entering = false;
+
+  /// How often Google's window was opened, and the try that is waited for.
+  int windows = 0;
+  Completer<GoogleAnswer>? window;
+
+  @override
+  Future<GoogleAnswer> signInWithGoogleInWindow() {
+    windows++;
+    return (window = Completer()).future;
+  }
+
+  @override
+  Future<GoogleAnswer> signInWithGoogleInBrowser(ReturnPage page) {
+    googled.add(page);
+    return (google = Completer()).future;
+  }
+
+  @override
+  Future<bool> openGoogleAgain() async {
+    agains++;
+    return againOpens;
+  }
+
+  @override
+  bool cancelGoogle() {
+    if (entering) return false;
+    cancels++;
+    if (google case final trip? when !trip.isCompleted) {
+      trip.complete(const GoogleCancelled());
+    }
+    return true;
   }
 
   @override

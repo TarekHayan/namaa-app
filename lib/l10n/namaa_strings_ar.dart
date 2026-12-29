@@ -598,6 +598,25 @@ class NamaaStringsAr extends NamaaStrings {
   String get codeTextForgot => 'لو الإيميل ده ليه حساب، هيوصلك كود.';
 
   @override
+  String get googleTitle => 'كمّل في المتصفح';
+
+  @override
+  String get googleText =>
+      'فتحنا لك صفحة الدخول. لما تخلّص، نماء هيكمّل لوحده.';
+
+  @override
+  String get googleAgain => 'افتح المتصفح تاني';
+
+  @override
+  String get googleCancel => 'إلغاء';
+
+  @override
+  String get googleDoneTitle => 'ارجع لنماء';
+
+  @override
+  String get googleDoneText => 'تقدر تقفل الصفحة دي.';
+
+  @override
   String get forgotTitle => 'نسيت كلمة السر؟';
 
   @override

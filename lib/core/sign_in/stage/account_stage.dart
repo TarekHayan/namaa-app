@@ -59,7 +59,7 @@ class AccountContent {
     required this.sentence,
     required this.needs,
     required this.parts,
-    required this.foot,
+    this.foot,
     this.footFolds = true,
   }) : alone = null;
 
@@ -69,7 +69,7 @@ class AccountContent {
       sentence = '',
       needs = 0,
       parts = _none,
-      foot = const SizedBox.shrink(),
+      foot = null,
       footFolds = false;
 
   static List<AccountPart> _none(BuildContext context, AccountPlan plan) =>
@@ -89,8 +89,9 @@ class AccountContent {
   final List<AccountPart> Function(BuildContext context, AccountPlan plan)
   parts;
 
-  /// The last line. On the phone it stays at the bottom of the screen.
-  final Widget foot;
+  /// The last line, if the screen has one. On the phone it stays at the bottom
+  /// of the screen.
+  final Widget? foot;
 
   /// The last line goes while the keyboard of the phone is open.
   final bool footFolds;
@@ -726,7 +727,10 @@ class _AccountStageState extends State<AccountStage>
           part.rises ? arrives(part.child, moves: part.moves) : part.child,
         ),
     ];
-    final foot = arrives(content.foot);
+    final foot = switch (content.foot) {
+      final foot? => arrives(foot),
+      null => null,
+    };
     Widget last(Widget child) => content.footFolds ? _folded(child) : child;
     return LayoutBuilder(
       builder: (context, view) => SingleChildScrollView(
@@ -750,14 +754,15 @@ class _AccountStageState extends State<AccountStage>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         ...form,
-                        if (!mobile) ...[
+                        if (!mobile && foot != null) ...[
                           SizedBox(height: plan.beforeFoot),
                           foot,
                         ],
                       ],
                     ),
                   ),
-                  if (mobile) last(SizedBox(width: plan.width, child: foot)),
+                  if (mobile && foot != null)
+                    last(SizedBox(width: plan.width, child: foot)),
                 ],
               ),
             ),

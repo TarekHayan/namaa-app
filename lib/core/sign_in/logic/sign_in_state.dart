@@ -17,6 +17,9 @@ enum SignInScreen {
   forgot,
   newPassword,
 
+  /// Google asks the person in the browser.
+  browser,
+
   /// The account is in, and its data is on its way.
   ready,
 }
@@ -48,6 +51,9 @@ abstract class SignInState with _$SignInState {
 
     /// Signing in was opened from creating an account, so Back returns there.
     @Default(false) bool fromCreate,
+
+    /// The screen that the browser was opened from.
+    @Default(SignInScreen.create) SignInScreen browserFrom,
 
     /// The plant sleeps: somebody signed out here, and has hardly written yet.
     @Default(false) bool asleep,
@@ -85,6 +91,10 @@ abstract class SignInState with _$SignInState {
 
     /// The server took the code, or let the person in.
     @Default(false) bool accepted,
+
+    /// Google's window is over the form, or has just let the person in. The
+    /// form looks as it did and does nothing.
+    @Default(false) bool withGoogle,
   }) = _SignInState;
 
   /// So many letters wake the plant.
@@ -93,6 +103,9 @@ abstract class SignInState with _$SignInState {
   static final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
 
   static bool isEmail(String text) => _email.hasMatch(text.trim());
+
+  /// The form does nothing for now.
+  bool get held => busy || withGoogle;
 
   /// A code is on its way to the server, or was taken: nothing changes.
   bool get codeHeld => message == CodeMessage.checking || accepted;

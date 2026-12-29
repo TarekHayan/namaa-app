@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 mixin _$SignInState {
 
  SignInScreen get screen; CodeFlow get flow;/// Signing in was opened from creating an account, so Back returns there.
- bool get fromCreate;/// The plant sleeps: somebody signed out here, and has hardly written yet.
+ bool get fromCreate;/// The screen that the browser was opened from.
+ SignInScreen get browserFrom;/// The plant sleeps: somebody signed out here, and has hardly written yet.
  bool get asleep;/// The server signed this device out, and signing in says so.
  bool get safety;/// As it was written. It goes with the person from screen to screen.
  String get email;/// How many characters the password has.
@@ -27,7 +28,9 @@ mixin _$SignInState {
  CodeMessage get message;/// Another code is being asked for.
  bool get resending;/// Grows with each code that was sent again, so the boxes empty.
  int get resends;/// The server took the code, or let the person in.
- bool get accepted;
+ bool get accepted;/// Google's window is over the form, or has just let the person in. The
+/// form looks as it did and does nothing.
+ bool get withGoogle;
 /// Create a copy of SignInState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -39,20 +42,20 @@ $SignInStateCopyWith<SignInState> get copyWith => _$SignInStateCopyWithImpl<Sign
 @override
 bool operator ==(Object other) {
   final _this = this as SignInState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SignInState&&(identical(other.screen, _this.screen) || other.screen == _this.screen)&&(identical(other.flow, _this.flow) || other.flow == _this.flow)&&(identical(other.fromCreate, _this.fromCreate) || other.fromCreate == _this.fromCreate)&&(identical(other.asleep, _this.asleep) || other.asleep == _this.asleep)&&(identical(other.safety, _this.safety) || other.safety == _this.safety)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.letters, _this.letters) || other.letters == _this.letters)&&const DeepCollectionEquality().equals(other.metRules, _this.metRules)&&(identical(other.busy, _this.busy) || other.busy == _this.busy)&&(identical(other.emailProblem, _this.emailProblem) || other.emailProblem == _this.emailProblem)&&(identical(other.passwordProblem, _this.passwordProblem) || other.passwordProblem == _this.passwordProblem)&&(identical(other.news, _this.news) || other.news == _this.news)&&(identical(other.refusals, _this.refusals) || other.refusals == _this.refusals)&&(identical(other.focus, _this.focus) || other.focus == _this.focus)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.resending, _this.resending) || other.resending == _this.resending)&&(identical(other.resends, _this.resends) || other.resends == _this.resends)&&(identical(other.accepted, _this.accepted) || other.accepted == _this.accepted));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SignInState&&(identical(other.screen, _this.screen) || other.screen == _this.screen)&&(identical(other.flow, _this.flow) || other.flow == _this.flow)&&(identical(other.fromCreate, _this.fromCreate) || other.fromCreate == _this.fromCreate)&&(identical(other.browserFrom, _this.browserFrom) || other.browserFrom == _this.browserFrom)&&(identical(other.asleep, _this.asleep) || other.asleep == _this.asleep)&&(identical(other.safety, _this.safety) || other.safety == _this.safety)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.letters, _this.letters) || other.letters == _this.letters)&&const DeepCollectionEquality().equals(other.metRules, _this.metRules)&&(identical(other.busy, _this.busy) || other.busy == _this.busy)&&(identical(other.emailProblem, _this.emailProblem) || other.emailProblem == _this.emailProblem)&&(identical(other.passwordProblem, _this.passwordProblem) || other.passwordProblem == _this.passwordProblem)&&(identical(other.news, _this.news) || other.news == _this.news)&&(identical(other.refusals, _this.refusals) || other.refusals == _this.refusals)&&(identical(other.focus, _this.focus) || other.focus == _this.focus)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.resending, _this.resending) || other.resending == _this.resending)&&(identical(other.resends, _this.resends) || other.resends == _this.resends)&&(identical(other.accepted, _this.accepted) || other.accepted == _this.accepted)&&(identical(other.withGoogle, _this.withGoogle) || other.withGoogle == _this.withGoogle));
 }
 
 
 @override
 int get hashCode {
   final _this = this as SignInState;
-  return Object.hash(runtimeType,_this.screen,_this.flow,_this.fromCreate,_this.asleep,_this.safety,_this.email,_this.letters,const DeepCollectionEquality().hash(_this.metRules),_this.busy,_this.emailProblem,_this.passwordProblem,_this.news,_this.refusals,_this.focus,_this.message,_this.resending,_this.resends,_this.accepted);
+  return Object.hashAll([runtimeType,_this.screen,_this.flow,_this.fromCreate,_this.browserFrom,_this.asleep,_this.safety,_this.email,_this.letters,const DeepCollectionEquality().hash(_this.metRules),_this.busy,_this.emailProblem,_this.passwordProblem,_this.news,_this.refusals,_this.focus,_this.message,_this.resending,_this.resends,_this.accepted,_this.withGoogle]);
 }
 
 @override
 String toString() {
   final _this = this as SignInState;
-  return 'SignInState(screen: ${_this.screen}, flow: ${_this.flow}, fromCreate: ${_this.fromCreate}, asleep: ${_this.asleep}, safety: ${_this.safety}, email: ${_this.email}, letters: ${_this.letters}, metRules: ${_this.metRules}, busy: ${_this.busy}, emailProblem: ${_this.emailProblem}, passwordProblem: ${_this.passwordProblem}, news: ${_this.news}, refusals: ${_this.refusals}, focus: ${_this.focus}, message: ${_this.message}, resending: ${_this.resending}, resends: ${_this.resends}, accepted: ${_this.accepted})';
+  return 'SignInState(screen: ${_this.screen}, flow: ${_this.flow}, fromCreate: ${_this.fromCreate}, browserFrom: ${_this.browserFrom}, asleep: ${_this.asleep}, safety: ${_this.safety}, email: ${_this.email}, letters: ${_this.letters}, metRules: ${_this.metRules}, busy: ${_this.busy}, emailProblem: ${_this.emailProblem}, passwordProblem: ${_this.passwordProblem}, news: ${_this.news}, refusals: ${_this.refusals}, focus: ${_this.focus}, message: ${_this.message}, resending: ${_this.resending}, resends: ${_this.resends}, accepted: ${_this.accepted}, withGoogle: ${_this.withGoogle})';
 }
 
 
@@ -63,7 +66,7 @@ abstract mixin class $SignInStateCopyWith<$Res>  {
   factory $SignInStateCopyWith(SignInState value, $Res Function(SignInState) _then) = _$SignInStateCopyWithImpl;
 @useResult
 $Res call({
- SignInScreen screen, CodeFlow flow, bool fromCreate, bool asleep, bool safety, String email, int letters, Set<PasswordRule> metRules, bool busy, EmailProblem? emailProblem, PasswordProblem? passwordProblem, SignInNews? news, int refusals, SignInField? focus, CodeMessage message, bool resending, int resends, bool accepted
+ SignInScreen screen, CodeFlow flow, bool fromCreate, SignInScreen browserFrom, bool asleep, bool safety, String email, int letters, Set<PasswordRule> metRules, bool busy, EmailProblem? emailProblem, PasswordProblem? passwordProblem, SignInNews? news, int refusals, SignInField? focus, CodeMessage message, bool resending, int resends, bool accepted, bool withGoogle
 });
 
 
@@ -80,12 +83,13 @@ class _$SignInStateCopyWithImpl<$Res>
 
 /// Create a copy of SignInState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? screen = null,Object? flow = null,Object? fromCreate = null,Object? asleep = null,Object? safety = null,Object? email = null,Object? letters = null,Object? metRules = null,Object? busy = null,Object? emailProblem = freezed,Object? passwordProblem = freezed,Object? news = freezed,Object? refusals = null,Object? focus = freezed,Object? message = null,Object? resending = null,Object? resends = null,Object? accepted = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? screen = null,Object? flow = null,Object? fromCreate = null,Object? browserFrom = null,Object? asleep = null,Object? safety = null,Object? email = null,Object? letters = null,Object? metRules = null,Object? busy = null,Object? emailProblem = freezed,Object? passwordProblem = freezed,Object? news = freezed,Object? refusals = null,Object? focus = freezed,Object? message = null,Object? resending = null,Object? resends = null,Object? accepted = null,Object? withGoogle = null,}) {
   return _then(SignInState(
 screen: null == screen ? _self.screen : screen // ignore: cast_nullable_to_non_nullable
 as SignInScreen,flow: null == flow ? _self.flow : flow // ignore: cast_nullable_to_non_nullable
 as CodeFlow,fromCreate: null == fromCreate ? _self.fromCreate : fromCreate // ignore: cast_nullable_to_non_nullable
-as bool,asleep: null == asleep ? _self.asleep : asleep // ignore: cast_nullable_to_non_nullable
+as bool,browserFrom: null == browserFrom ? _self.browserFrom : browserFrom // ignore: cast_nullable_to_non_nullable
+as SignInScreen,asleep: null == asleep ? _self.asleep : asleep // ignore: cast_nullable_to_non_nullable
 as bool,safety: null == safety ? _self.safety : safety // ignore: cast_nullable_to_non_nullable
 as bool,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String,letters: null == letters ? _self.letters : letters // ignore: cast_nullable_to_non_nullable
@@ -100,6 +104,7 @@ as SignInField?,message: null == message ? _self.message : message // ignore: ca
 as CodeMessage,resending: null == resending ? _self.resending : resending // ignore: cast_nullable_to_non_nullable
 as bool,resends: null == resends ? _self.resends : resends // ignore: cast_nullable_to_non_nullable
 as int,accepted: null == accepted ? _self.accepted : accepted // ignore: cast_nullable_to_non_nullable
+as bool,withGoogle: null == withGoogle ? _self.withGoogle : withGoogle // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -185,10 +190,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SignInScreen screen,  CodeFlow flow,  bool fromCreate,  bool asleep,  bool safety,  String email,  int letters,  Set<PasswordRule> metRules,  bool busy,  EmailProblem? emailProblem,  PasswordProblem? passwordProblem,  SignInNews? news,  int refusals,  SignInField? focus,  CodeMessage message,  bool resending,  int resends,  bool accepted)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SignInScreen screen,  CodeFlow flow,  bool fromCreate,  SignInScreen browserFrom,  bool asleep,  bool safety,  String email,  int letters,  Set<PasswordRule> metRules,  bool busy,  EmailProblem? emailProblem,  PasswordProblem? passwordProblem,  SignInNews? news,  int refusals,  SignInField? focus,  CodeMessage message,  bool resending,  int resends,  bool accepted,  bool withGoogle)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SignInState() when $default != null:
-return $default(_that.screen,_that.flow,_that.fromCreate,_that.asleep,_that.safety,_that.email,_that.letters,_that.metRules,_that.busy,_that.emailProblem,_that.passwordProblem,_that.news,_that.refusals,_that.focus,_that.message,_that.resending,_that.resends,_that.accepted);case _:
+return $default(_that.screen,_that.flow,_that.fromCreate,_that.browserFrom,_that.asleep,_that.safety,_that.email,_that.letters,_that.metRules,_that.busy,_that.emailProblem,_that.passwordProblem,_that.news,_that.refusals,_that.focus,_that.message,_that.resending,_that.resends,_that.accepted,_that.withGoogle);case _:
   return orElse();
 
 }
@@ -206,10 +211,10 @@ return $default(_that.screen,_that.flow,_that.fromCreate,_that.asleep,_that.safe
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SignInScreen screen,  CodeFlow flow,  bool fromCreate,  bool asleep,  bool safety,  String email,  int letters,  Set<PasswordRule> metRules,  bool busy,  EmailProblem? emailProblem,  PasswordProblem? passwordProblem,  SignInNews? news,  int refusals,  SignInField? focus,  CodeMessage message,  bool resending,  int resends,  bool accepted)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SignInScreen screen,  CodeFlow flow,  bool fromCreate,  SignInScreen browserFrom,  bool asleep,  bool safety,  String email,  int letters,  Set<PasswordRule> metRules,  bool busy,  EmailProblem? emailProblem,  PasswordProblem? passwordProblem,  SignInNews? news,  int refusals,  SignInField? focus,  CodeMessage message,  bool resending,  int resends,  bool accepted,  bool withGoogle)  $default,) {final _that = this;
 switch (_that) {
 case _SignInState():
-return $default(_that.screen,_that.flow,_that.fromCreate,_that.asleep,_that.safety,_that.email,_that.letters,_that.metRules,_that.busy,_that.emailProblem,_that.passwordProblem,_that.news,_that.refusals,_that.focus,_that.message,_that.resending,_that.resends,_that.accepted);case _:
+return $default(_that.screen,_that.flow,_that.fromCreate,_that.browserFrom,_that.asleep,_that.safety,_that.email,_that.letters,_that.metRules,_that.busy,_that.emailProblem,_that.passwordProblem,_that.news,_that.refusals,_that.focus,_that.message,_that.resending,_that.resends,_that.accepted,_that.withGoogle);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -226,10 +231,10 @@ return $default(_that.screen,_that.flow,_that.fromCreate,_that.asleep,_that.safe
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SignInScreen screen,  CodeFlow flow,  bool fromCreate,  bool asleep,  bool safety,  String email,  int letters,  Set<PasswordRule> metRules,  bool busy,  EmailProblem? emailProblem,  PasswordProblem? passwordProblem,  SignInNews? news,  int refusals,  SignInField? focus,  CodeMessage message,  bool resending,  int resends,  bool accepted)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SignInScreen screen,  CodeFlow flow,  bool fromCreate,  SignInScreen browserFrom,  bool asleep,  bool safety,  String email,  int letters,  Set<PasswordRule> metRules,  bool busy,  EmailProblem? emailProblem,  PasswordProblem? passwordProblem,  SignInNews? news,  int refusals,  SignInField? focus,  CodeMessage message,  bool resending,  int resends,  bool accepted,  bool withGoogle)?  $default,) {final _that = this;
 switch (_that) {
 case _SignInState() when $default != null:
-return $default(_that.screen,_that.flow,_that.fromCreate,_that.asleep,_that.safety,_that.email,_that.letters,_that.metRules,_that.busy,_that.emailProblem,_that.passwordProblem,_that.news,_that.refusals,_that.focus,_that.message,_that.resending,_that.resends,_that.accepted);case _:
+return $default(_that.screen,_that.flow,_that.fromCreate,_that.browserFrom,_that.asleep,_that.safety,_that.email,_that.letters,_that.metRules,_that.busy,_that.emailProblem,_that.passwordProblem,_that.news,_that.refusals,_that.focus,_that.message,_that.resending,_that.resends,_that.accepted,_that.withGoogle);case _:
   return null;
 
 }
@@ -241,13 +246,15 @@ return $default(_that.screen,_that.flow,_that.fromCreate,_that.asleep,_that.safe
 
 
 class _SignInState extends SignInState {
-  const _SignInState({this.screen = SignInScreen.create, this.flow = CodeFlow.create, this.fromCreate = false, this.asleep = false, this.safety = false, this.email = '', this.letters = 0,  Set<PasswordRule> metRules = const <PasswordRule>{}, this.busy = false, this.emailProblem, this.passwordProblem, this.news, this.refusals = 0, this.focus, this.message = CodeMessage.none, this.resending = false, this.resends = 0, this.accepted = false}): _metRules = metRules,super._();
+  const _SignInState({this.screen = SignInScreen.create, this.flow = CodeFlow.create, this.fromCreate = false, this.browserFrom = SignInScreen.create, this.asleep = false, this.safety = false, this.email = '', this.letters = 0,  Set<PasswordRule> metRules = const <PasswordRule>{}, this.busy = false, this.emailProblem, this.passwordProblem, this.news, this.refusals = 0, this.focus, this.message = CodeMessage.none, this.resending = false, this.resends = 0, this.accepted = false, this.withGoogle = false}): _metRules = metRules,super._();
   
 
 @override@JsonKey() final  SignInScreen screen;
 @override@JsonKey() final  CodeFlow flow;
 /// Signing in was opened from creating an account, so Back returns there.
 @override@JsonKey() final  bool fromCreate;
+/// The screen that the browser was opened from.
+@override@JsonKey() final  SignInScreen browserFrom;
 /// The plant sleeps: somebody signed out here, and has hardly written yet.
 @override@JsonKey() final  bool asleep;
 /// The server signed this device out, and signing in says so.
@@ -281,6 +288,9 @@ class _SignInState extends SignInState {
 @override@JsonKey() final  int resends;
 /// The server took the code, or let the person in.
 @override@JsonKey() final  bool accepted;
+/// Google's window is over the form, or has just let the person in. The
+/// form looks as it did and does nothing.
+@override@JsonKey() final  bool withGoogle;
 
 /// Create a copy of SignInState
 /// with the given fields replaced by the non-null parameter values.
@@ -292,18 +302,18 @@ _$SignInStateCopyWith<_SignInState> get copyWith => __$SignInStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SignInState&&(identical(other.screen, screen) || other.screen == screen)&&(identical(other.flow, flow) || other.flow == flow)&&(identical(other.fromCreate, fromCreate) || other.fromCreate == fromCreate)&&(identical(other.asleep, asleep) || other.asleep == asleep)&&(identical(other.safety, safety) || other.safety == safety)&&(identical(other.email, email) || other.email == email)&&(identical(other.letters, letters) || other.letters == letters)&&const DeepCollectionEquality().equals(other.metRules, _metRules)&&(identical(other.busy, busy) || other.busy == busy)&&(identical(other.emailProblem, emailProblem) || other.emailProblem == emailProblem)&&(identical(other.passwordProblem, passwordProblem) || other.passwordProblem == passwordProblem)&&(identical(other.news, news) || other.news == news)&&(identical(other.refusals, refusals) || other.refusals == refusals)&&(identical(other.focus, focus) || other.focus == focus)&&(identical(other.message, message) || other.message == message)&&(identical(other.resending, resending) || other.resending == resending)&&(identical(other.resends, resends) || other.resends == resends)&&(identical(other.accepted, accepted) || other.accepted == accepted));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SignInState&&(identical(other.screen, screen) || other.screen == screen)&&(identical(other.flow, flow) || other.flow == flow)&&(identical(other.fromCreate, fromCreate) || other.fromCreate == fromCreate)&&(identical(other.browserFrom, browserFrom) || other.browserFrom == browserFrom)&&(identical(other.asleep, asleep) || other.asleep == asleep)&&(identical(other.safety, safety) || other.safety == safety)&&(identical(other.email, email) || other.email == email)&&(identical(other.letters, letters) || other.letters == letters)&&const DeepCollectionEquality().equals(other.metRules, _metRules)&&(identical(other.busy, busy) || other.busy == busy)&&(identical(other.emailProblem, emailProblem) || other.emailProblem == emailProblem)&&(identical(other.passwordProblem, passwordProblem) || other.passwordProblem == passwordProblem)&&(identical(other.news, news) || other.news == news)&&(identical(other.refusals, refusals) || other.refusals == refusals)&&(identical(other.focus, focus) || other.focus == focus)&&(identical(other.message, message) || other.message == message)&&(identical(other.resending, resending) || other.resending == resending)&&(identical(other.resends, resends) || other.resends == resends)&&(identical(other.accepted, accepted) || other.accepted == accepted)&&(identical(other.withGoogle, withGoogle) || other.withGoogle == withGoogle));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,screen,flow,fromCreate,asleep,safety,email,letters,const DeepCollectionEquality().hash(_metRules),busy,emailProblem,passwordProblem,news,refusals,focus,message,resending,resends,accepted);
+    return Object.hashAll([runtimeType,screen,flow,fromCreate,browserFrom,asleep,safety,email,letters,const DeepCollectionEquality().hash(_metRules),busy,emailProblem,passwordProblem,news,refusals,focus,message,resending,resends,accepted,withGoogle]);
 }
 
 @override
 String toString() {
-    return 'SignInState(screen: $screen, flow: $flow, fromCreate: $fromCreate, asleep: $asleep, safety: $safety, email: $email, letters: $letters, metRules: $metRules, busy: $busy, emailProblem: $emailProblem, passwordProblem: $passwordProblem, news: $news, refusals: $refusals, focus: $focus, message: $message, resending: $resending, resends: $resends, accepted: $accepted)';
+    return 'SignInState(screen: $screen, flow: $flow, fromCreate: $fromCreate, browserFrom: $browserFrom, asleep: $asleep, safety: $safety, email: $email, letters: $letters, metRules: $metRules, busy: $busy, emailProblem: $emailProblem, passwordProblem: $passwordProblem, news: $news, refusals: $refusals, focus: $focus, message: $message, resending: $resending, resends: $resends, accepted: $accepted, withGoogle: $withGoogle)';
 }
 
 
@@ -314,7 +324,7 @@ abstract mixin class _$SignInStateCopyWith<$Res> implements $SignInStateCopyWith
   factory _$SignInStateCopyWith(_SignInState value, $Res Function(_SignInState) _then) = __$SignInStateCopyWithImpl;
 @override @useResult
 $Res call({
- SignInScreen screen, CodeFlow flow, bool fromCreate, bool asleep, bool safety, String email, int letters, Set<PasswordRule> metRules, bool busy, EmailProblem? emailProblem, PasswordProblem? passwordProblem, SignInNews? news, int refusals, SignInField? focus, CodeMessage message, bool resending, int resends, bool accepted
+ SignInScreen screen, CodeFlow flow, bool fromCreate, SignInScreen browserFrom, bool asleep, bool safety, String email, int letters, Set<PasswordRule> metRules, bool busy, EmailProblem? emailProblem, PasswordProblem? passwordProblem, SignInNews? news, int refusals, SignInField? focus, CodeMessage message, bool resending, int resends, bool accepted, bool withGoogle
 });
 
 
@@ -331,12 +341,13 @@ class __$SignInStateCopyWithImpl<$Res>
 
 /// Create a copy of SignInState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? screen = null,Object? flow = null,Object? fromCreate = null,Object? asleep = null,Object? safety = null,Object? email = null,Object? letters = null,Object? metRules = null,Object? busy = null,Object? emailProblem = freezed,Object? passwordProblem = freezed,Object? news = freezed,Object? refusals = null,Object? focus = freezed,Object? message = null,Object? resending = null,Object? resends = null,Object? accepted = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? screen = null,Object? flow = null,Object? fromCreate = null,Object? browserFrom = null,Object? asleep = null,Object? safety = null,Object? email = null,Object? letters = null,Object? metRules = null,Object? busy = null,Object? emailProblem = freezed,Object? passwordProblem = freezed,Object? news = freezed,Object? refusals = null,Object? focus = freezed,Object? message = null,Object? resending = null,Object? resends = null,Object? accepted = null,Object? withGoogle = null,}) {
   return _then(_SignInState(
 screen: null == screen ? _self.screen : screen // ignore: cast_nullable_to_non_nullable
 as SignInScreen,flow: null == flow ? _self.flow : flow // ignore: cast_nullable_to_non_nullable
 as CodeFlow,fromCreate: null == fromCreate ? _self.fromCreate : fromCreate // ignore: cast_nullable_to_non_nullable
-as bool,asleep: null == asleep ? _self.asleep : asleep // ignore: cast_nullable_to_non_nullable
+as bool,browserFrom: null == browserFrom ? _self.browserFrom : browserFrom // ignore: cast_nullable_to_non_nullable
+as SignInScreen,asleep: null == asleep ? _self.asleep : asleep // ignore: cast_nullable_to_non_nullable
 as bool,safety: null == safety ? _self.safety : safety // ignore: cast_nullable_to_non_nullable
 as bool,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String,letters: null == letters ? _self.letters : letters // ignore: cast_nullable_to_non_nullable
@@ -351,6 +362,7 @@ as SignInField?,message: null == message ? _self.message : message // ignore: ca
 as CodeMessage,resending: null == resending ? _self.resending : resending // ignore: cast_nullable_to_non_nullable
 as bool,resends: null == resends ? _self.resends : resends // ignore: cast_nullable_to_non_nullable
 as int,accepted: null == accepted ? _self.accepted : accepted // ignore: cast_nullable_to_non_nullable
+as bool,withGoogle: null == withGoogle ? _self.withGoogle : withGoogle // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

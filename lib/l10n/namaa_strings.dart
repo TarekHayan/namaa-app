@@ -1211,6 +1211,42 @@ abstract class NamaaStrings {
   /// **'لو الإيميل ده ليه حساب، هيوصلك كود.'**
   String get codeTextForgot;
 
+  /// الكمبيوتر بس
+  ///
+  /// In ar, this message translates to:
+  /// **'كمّل في المتصفح'**
+  String get googleTitle;
+
+  /// No description provided for @googleText.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتحنا لك صفحة الدخول. لما تخلّص، نماء هيكمّل لوحده.'**
+  String get googleText;
+
+  /// No description provided for @googleAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح المتصفح تاني'**
+  String get googleAgain;
+
+  /// No description provided for @googleCancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get googleCancel;
+
+  /// في المتصفح، بعد ما يخلّص
+  ///
+  /// In ar, this message translates to:
+  /// **'ارجع لنماء'**
+  String get googleDoneTitle;
+
+  /// تحت العنوان في المتصفح
+  ///
+  /// In ar, this message translates to:
+  /// **'تقدر تقفل الصفحة دي.'**
+  String get googleDoneText;
+
   /// No description provided for @forgotTitle.
   ///
   /// In ar, this message translates to:

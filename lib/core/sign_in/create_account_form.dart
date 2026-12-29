@@ -26,6 +26,7 @@ class CreateAccountForm {
     required this.pot,
     required this.onCreate,
     required this.onEmailDone,
+    required this.onGoogle,
     required this.onSignIn,
     required this.apple,
     required this.terms,
@@ -39,6 +40,7 @@ class CreateAccountForm {
   final PottedPlantController pot;
   final VoidCallback onCreate;
   final ValueChanged<String> onEmailDone;
+  final VoidCallback onGoogle;
   final VoidCallback onSignIn;
   final bool apple;
   final bool terms;
@@ -109,7 +111,7 @@ class CreateAccountForm {
         onPressed: onCreate,
       ),
       if (terms) AccountPart(const _Terms(), folds: true),
-      ...otherWays(context, plan, apple: apple),
+      ...otherWays(context, plan, apple: apple, onGoogle: onGoogle),
     ];
   }
 }

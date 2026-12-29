@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_plant.dart';
+import 'package:namaa/core/sign_in/browser_form.dart';
 import 'package:namaa/core/sign_in/code_form.dart';
 import 'package:namaa/core/sign_in/create_account_form.dart';
 import 'package:namaa/core/sign_in/forgot_form.dart';
@@ -23,8 +25,10 @@ import 'package:namaa/core/sign_in/sign_out.dart';
 import 'package:namaa/core/sign_in/stage/account_stage.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/account/account_state.dart';
+import 'package:namaa/foundation/account/browser_return.dart';
 import 'package:namaa/foundation/account/open_account.dart';
 import 'package:namaa/foundation/settings/device_settings_cubit.dart';
+import 'package:namaa/l10n/namaa_strings.dart';
 
 /// The screens of getting in. They are one page, since the plant, the language
 /// and what was written go on between them.
@@ -206,7 +210,10 @@ class _SignInState extends State<_SignIn> {
     SignInScreen.signIn => _signIn,
     SignInScreen.forgot => _forgot,
     SignInScreen.newPassword => _newPassword,
-    SignInScreen.create || SignInScreen.code || SignInScreen.ready => _create,
+    SignInScreen.create ||
+    SignInScreen.code ||
+    SignInScreen.browser ||
+    SignInScreen.ready => _create,
   };
 
   List<_Fields> get _forms => [_create, _signIn, _forgot, _newPassword];
@@ -215,6 +222,7 @@ class _SignInState extends State<_SignIn> {
     final screen = _cubit.state.screen;
     if (!mounted ||
         screen == SignInScreen.code ||
+        screen == SignInScreen.browser ||
         screen == SignInScreen.ready) {
       return;
     }
@@ -256,7 +264,10 @@ class _SignInState extends State<_SignIn> {
     switch (_cubit.state.screen) {
       case SignInScreen.create || SignInScreen.signIn || SignInScreen.ready:
         return false;
-      case SignInScreen.code || SignInScreen.forgot || SignInScreen.newPassword:
+      case SignInScreen.code ||
+          SignInScreen.forgot ||
+          SignInScreen.newPassword ||
+          SignInScreen.browser:
         _cubit.goBack();
         return true;
     }
@@ -264,7 +275,7 @@ class _SignInState extends State<_SignIn> {
 
   /// The main button of the screen that shows.
   void _send() {
-    if (_cubit.state.busy) return;
+    if (_cubit.state.held) return;
     _selecting?.cancel();
     FocusManager.instance.primaryFocus?.unfocus();
     unawaited(switch (_cubit.state.screen) {
@@ -275,8 +286,39 @@ class _SignInState extends State<_SignIn> {
     });
   }
 
+  /// The button of Google. Here is where each device gets its way to Google.
+  void _google() {
+    switch (Theme.of(context).platform) {
+      case TargetPlatform.iOS || TargetPlatform.android:
+        unawaited(_cubit.googleInWindow());
+      case TargetPlatform.fuchsia ||
+          TargetPlatform.linux ||
+          TargetPlatform.macOS ||
+          TargetPlatform.windows:
+        _googleInBrowser();
+    }
+  }
+
+  void _googleInBrowser() {
+    final strings = NamaaStrings.of(context);
+    ReturnColors of(NamaaColors colors) =>
+        (background: colors.bg, title: colors.text, text: colors.text2);
+    unawaited(
+      _cubit.googleInBrowser(
+        ReturnPage(
+          title: strings.googleDoneTitle,
+          text: strings.googleDoneText,
+          language: strings.localeName,
+          rightToLeft: Directionality.of(context) == TextDirection.rtl,
+          light: of(NamaaColors.light),
+          dark: of(NamaaColors.dark),
+        ),
+      ),
+    );
+  }
+
   void _emailDone(String _) {
-    if (_cubit.state.busy) return;
+    if (_cubit.state.held) return;
     final screen = _cubit.state.screen;
     final fields = _of(screen);
     if (screen != SignInScreen.forgot && fields.password.text.isEmpty) {
@@ -368,6 +410,19 @@ class _SignInState extends State<_SignIn> {
     }
     FocusManager.instance.primaryFocus?.unfocus();
     final fields = _of(state.screen);
+    if (state.screen == SignInScreen.browser) {
+      setState(() => _flightFrom = null);
+      return;
+    }
+    // The form is as it was left.
+    if (before == SignInScreen.browser) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _focusFirst());
+      } else {
+        _focusing = Timer(_soon, _focusFirst);
+      }
+      return;
+    }
     if (state.screen == SignInScreen.newPassword) {
       setState(() => _flightFrom = null);
       fields.password.clear();
@@ -457,9 +512,12 @@ class _SignInState extends State<_SignIn> {
       if (still) _cubit.askNewPassword();
       return;
     }
-    if (state.screen == SignInScreen.signIn ||
+    final byGoogle = state.withGoogle || state.screen == SignInScreen.browser;
+    if (byGoogle ||
+        state.screen == SignInScreen.signIn ||
         state.screen == SignInScreen.newPassword) {
-      TextInput.finishAutofillContext();
+      // What was written is not how Google let the person in.
+      TextInput.finishAutofillContext(shouldSave: !byGoogle);
       if (arriving) return _getReady(ReadyWay.signIn);
       _pot.bloom();
       if (!still) _leaving = Timer(_soon, _enter);
@@ -519,6 +577,8 @@ class _SignInState extends State<_SignIn> {
     // A code or a sign-in of this page goes on in its own time.
     final ours =
         state.codeHeld ||
+        state.withGoogle ||
+        state.screen == SignInScreen.browser ||
         state.busy &&
             (state.screen == SignInScreen.signIn ||
                 state.screen == SignInScreen.newPassword);
@@ -543,6 +603,16 @@ class _SignInState extends State<_SignIn> {
     listeners: [
       BlocListener<AccountCubit, AccountState>(
         listener: (context, account) => _accountChanged(account),
+      ),
+      // An account may have opened by another way while Google's window was
+      // open.
+      BlocListener<SignInCubit, SignInState>(
+        listenWhen: (before, now) =>
+            before.withGoogle &&
+            !now.withGoogle &&
+            now.screen != SignInScreen.ready,
+        listener: (context, state) =>
+            _accountChanged(context.read<AccountCubit>().state),
       ),
       BlocListener<SignInCubit, SignInState>(
         listenWhen: (before, now) => before.screen != now.screen,
@@ -590,7 +660,7 @@ class _SignInState extends State<_SignIn> {
         // Back on Android leaves the app from a first screen only, and not
         // while something is on its way.
         canPop:
-            !state.busy &&
+            !state.held &&
             !state.codeHeld &&
             (state.screen == SignInScreen.ready ||
                 state.screen == SignInScreen.create ||
@@ -598,32 +668,36 @@ class _SignInState extends State<_SignIn> {
         onPopInvokedWithResult: (popped, _) {
           if (!popped) _cubit.goBack();
         },
-        child: AutofillGroup(
-          child: Stack(
-            key: _stack,
-            children: [
-              Positioned.fill(
-                child: AccountStage(
-                  content: _content(context, state),
-                  // Trouble makes the plant smaller.
-                  growth: (_wait?.stopped ?? false) ? 0.6 : state.growth,
-                  sleep: state.sleep,
-                  thirst: state.thirst,
-                  rings: state.screen == SignInScreen.create,
-                  loading: _wait?.loading ?? false,
-                  stopped: _wait?.stopped ?? false,
-                  pot: _pot,
-                  plant: widget.page.plant,
+        // Nothing is pressed under Google's window, and nothing looks other.
+        child: IgnorePointer(
+          ignoring: state.withGoogle,
+          child: AutofillGroup(
+            child: Stack(
+              key: _stack,
+              children: [
+                Positioned.fill(
+                  child: AccountStage(
+                    content: _content(context, state),
+                    // Trouble makes the plant smaller.
+                    growth: (_wait?.stopped ?? false) ? 0.6 : state.growth,
+                    sleep: state.sleep,
+                    thirst: state.thirst,
+                    rings: state.screen == SignInScreen.create,
+                    loading: _wait?.loading ?? false,
+                    stopped: _wait?.stopped ?? false,
+                    pot: _pot,
+                    plant: widget.page.plant,
+                  ),
                 ),
-              ),
-              if (_flightFrom case final from?)
-                EmailFlight(
-                  email: state.email.trim(),
-                  from: from,
-                  to: _flightTo,
-                  onArrived: () => setState(() => _flightFrom = null),
-                ),
-            ],
+                if (_flightFrom case final from?)
+                  EmailFlight(
+                    email: state.email.trim(),
+                    from: from,
+                    to: _flightTo,
+                    onArrived: () => setState(() => _flightFrom = null),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -670,6 +744,7 @@ class _SignInState extends State<_SignIn> {
           pot: _pot,
           onCreate: _send,
           onEmailDone: _emailDone,
+          onGoogle: _google,
           onSignIn: () => _cubit.moveTo(SignInScreen.signIn),
           apple: widget.page.apple,
           terms: widget.page.terms,
@@ -683,10 +758,15 @@ class _SignInState extends State<_SignIn> {
           pot: _pot,
           onSignIn: _send,
           onEmailDone: _emailDone,
+          onGoogle: _google,
           onForgot: () => _cubit.moveTo(SignInScreen.forgot),
           onCreate: () => _cubit.moveTo(SignInScreen.create),
           apple: widget.page.apple,
         ).content(context, state),
+        SignInScreen.browser => BrowserForm(
+          onAgain: () => unawaited(_cubit.openBrowserAgain()),
+          onCancel: _cubit.goBack,
+        ).content(context),
         SignInScreen.code => CodeForm(
           code: _code,
           focus: _codeFocus,

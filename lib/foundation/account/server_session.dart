@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:http/http.dart';
 import 'package:injectable/injectable.dart';
+import 'package:namaa/foundation/account/plain_email.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
 import 'package:namaa/foundation/account/steady_line.dart';
@@ -53,7 +54,8 @@ class ServerSession implements SyncSession {
       authOptions: FlutterAuthClientOptions(
         localStorage: keeper,
         pkceAsyncStorage: keeper,
-        // No way of signing in comes back through a link yet.
+        // No way of signing in comes back through a link: Google comes back
+        // to an address that the app itself listens on.
         detectSessionInUri: false,
       ),
       postgrestOptions: const PostgrestClientOptions(
@@ -94,8 +96,41 @@ class ServerSession implements SyncSession {
   }) async {
     await start();
     final answer = await _auth.signInWithPassword(
-      email: email,
+      email: plainEmail(email),
       password: password,
+    );
+    return answer.user!.id;
+  }
+
+  /// The page where Google asks the person, which sends the browser [back]
+  /// with a code. It keeps what [takeCode] needs.
+  Future<Uri> googlePage(Uri back) async {
+    await start();
+    final answer = await _auth.getOAuthSignInUrl(
+      provider: OAuthProvider.google,
+      redirectTo: '$back',
+      // Or a browser with one account would not ask which one.
+      queryParams: {'prompt': 'select_account'},
+    );
+    return Uri.parse(answer.url);
+  }
+
+  /// Signs in with the code that the browser brought, and answers with the id
+  /// of the account.
+  Future<String> takeCode(String code) async {
+    await start();
+    final answer = await _auth.exchangeCodeForSession(code);
+    return answer.session.user.id;
+  }
+
+  /// Signs in with the token that the window of Google gave, which carries the
+  /// hash of [nonce], and answers with the id of the account.
+  Future<String> takeToken(String idToken, String nonce) async {
+    await start();
+    final answer = await _auth.signInWithIdToken(
+      provider: OAuthProvider.google,
+      idToken: idToken,
+      nonce: nonce,
     );
     return answer.user!.id;
   }
@@ -104,7 +139,10 @@ class ServerSession implements SyncSession {
   /// server sends.
   Future<void> signUp({required String email, required String password}) async {
     await start();
-    final answer = await _auth.signUp(email: email, password: password);
+    final answer = await _auth.signUp(
+      email: plainEmail(email),
+      password: password,
+    );
     // Under some settings the server hides in this way that the email is taken.
     if (answer.user?.identities?.isEmpty ?? false) {
       throw SignInProblem.emailTaken;
@@ -114,13 +152,13 @@ class ServerSession implements SyncSession {
   /// Sends another code to confirm an email.
   Future<void> sendCode(String email) async {
     await start();
-    await _auth.resend(type: OtpType.signup, email: email);
+    await _auth.resend(type: OtpType.signup, email: plainEmail(email));
   }
 
   /// Sends the code of a forgotten password.
   Future<void> sendRecovery(String email) async {
     await start();
-    await _auth.resetPasswordForEmail(email);
+    await _auth.resetPasswordForEmail(plainEmail(email));
   }
 
   /// Signs this device in with a code, and answers with the id of the account.
@@ -131,7 +169,7 @@ class ServerSession implements SyncSession {
         CodeKind.confirm => OtpType.signup,
         CodeKind.recover => OtpType.recovery,
       },
-      email: email,
+      email: plainEmail(email),
       token: code,
     );
     return answer.user!.id;

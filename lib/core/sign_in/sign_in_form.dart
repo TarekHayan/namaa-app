@@ -22,6 +22,7 @@ class SignInForm {
     required this.pot,
     required this.onSignIn,
     required this.onEmailDone,
+    required this.onGoogle,
     required this.onForgot,
     required this.onCreate,
     required this.apple,
@@ -37,6 +38,7 @@ class SignInForm {
   /// The main button.
   final VoidCallback onSignIn;
   final ValueChanged<String> onEmailDone;
+  final VoidCallback onGoogle;
   final VoidCallback onForgot;
 
   /// To the screen that makes an account.
@@ -117,7 +119,7 @@ class SignInForm {
         busyLabel: strings.signInBusy,
         onPressed: onSignIn,
       ),
-      ...otherWays(context, plan, apple: apple),
+      ...otherWays(context, plan, apple: apple, onGoogle: onGoogle),
     ];
   }
 }

@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:namaa/foundation/account/google_window.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/environment.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -202,6 +204,25 @@ extension SigningIn on LocalServer {
   /// The emails of the server are so much older.
   Future<void> letPass(Duration time) =>
       _auth({'secondsPassed': time.inSeconds});
+
+  /// Who answers on the page of Google from now on. Null refuses.
+  Future<void> googleAnswers(String? email) => _auth({'google': email ?? ''});
+
+  /// What the window of Google gives for [email]. With [carries] the token
+  /// has the hash of another nonce.
+  static GoogleToken googleToken(String email, {String? carries}) {
+    const nonce = 'the nonce of this run';
+    String part(Object value) =>
+        base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
+    final claims = {
+      'email': email,
+      'nonce': '${sha256.convert(utf8.encode(carries ?? nonce))}',
+    };
+    return (
+      idToken: '${part({'alg': 'none'})}.${part(claims)}.x',
+      nonce: nonce,
+    );
+  }
 
   /// No more emails go out in this hour.
   Future<void> spendEmails(bool spent) => _auth({'spent': spent});

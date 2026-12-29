@@ -4,9 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart' show StringCharacters;
 import 'package:namaa/core/sign_in/logic/sign_in_state.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
+import 'package:namaa/foundation/account/browser_return.dart';
 import 'package:namaa/foundation/account/password_rule.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
+import 'package:namaa/foundation/connection_watch.dart';
 
 /// Fills in the screens of the account and says what is wrong: never while
 /// typing, only on leaving a field or pressing the button.
@@ -32,6 +34,13 @@ class SignInCubit extends Cubit<SignInState> {
 
   /// Kept apart from the state, which gets printed.
   String _password = '';
+
+  /// The connection is being asked about, before Google.
+  bool _asking = false;
+
+  /// Grows with each trip to the browser and back, so that an answer that
+  /// comes late is not taken.
+  int _trip = 0;
 
   void emailChanged(String text) {
     if (text == state.email) return;
@@ -67,7 +76,7 @@ class SignInCubit extends Cubit<SignInState> {
   }
 
   void leaveEmail() {
-    if (state.busy || state.email.isEmpty || state.emailProblem != null) return;
+    if (state.held || state.email.isEmpty || state.emailProblem != null) return;
     if (!SignInState.isEmail(state.email)) {
       emit(state.copyWith(emailProblem: EmailProblem.malformed));
     }
@@ -80,7 +89,7 @@ class SignInCubit extends Cubit<SignInState> {
       return;
     }
     final told = state.passwordProblem != null;
-    if (state.busy || told || _password.isEmpty) return;
+    if (state.held || told || _password.isEmpty) return;
     if (_isIncomplete(_password)) {
       emit(state.copyWith(passwordProblem: PasswordProblem.incomplete));
     }
@@ -88,7 +97,7 @@ class SignInCubit extends Cubit<SignInState> {
 
   /// Makes the account. What was written stays, whatever comes of it.
   Future<void> create() async {
-    if (state.busy) return;
+    if (state.held) return;
     final email = SignInState.isEmail(state.email)
         ? null
         : EmailProblem.malformed;
@@ -129,7 +138,7 @@ class SignInCubit extends Cubit<SignInState> {
 
   /// Lets the person in. What was written stays, whatever comes of it.
   Future<void> signIn() async {
-    if (state.busy) return;
+    if (state.held) return;
     final email = SignInState.isEmail(state.email)
         ? null
         : EmailProblem.malformed;
@@ -164,10 +173,112 @@ class SignInCubit extends Cubit<SignInState> {
     }
   }
 
+  /// Signs in with Google, in the browser, which shows [page] once it is back.
+  Future<void> googleInBrowser(ReturnPage page) async {
+    final from = state.screen;
+    if (!await _mayGoToGoogle()) return;
+    final trip = ++_trip;
+    emit(
+      state.copyWith(
+        screen: SignInScreen.browser,
+        browserFrom: from,
+        asleep: false,
+        safety: false,
+        news: null,
+      ),
+    );
+    final answer = await _account.signInWithGoogleInBrowser(page);
+    if (isClosed || trip != _trip) return;
+    switch (answer) {
+      // It stays busy: there is nothing more to do here.
+      case GoogleWorked():
+        emit(state.copyWith(busy: true, accepted: true));
+      case GoogleCancelled():
+        _leaveBrowser();
+      case GoogleFailed(:final problem):
+        _leaveBrowser(news: _newsOf(problem));
+    }
+  }
+
+  /// Signs in with Google, in its own window over the form.
+  Future<void> googleInWindow() async {
+    if (!await _mayGoToGoogle()) return;
+    emit(state.copyWith(withGoogle: true));
+    final answer = await _account.signInWithGoogleInWindow();
+    if (isClosed) return;
+    switch (answer) {
+      // The form stays held: there is nothing more to do here.
+      case GoogleWorked():
+        emit(state.copyWith(accepted: true, news: null));
+      case GoogleCancelled():
+        emit(state.copyWith(withGoogle: false, news: null));
+      case GoogleFailed(:final problem):
+        emit(
+          state.copyWith(
+            withGoogle: false,
+            news: _newsOf(problem),
+            refusals: state.refusals + 1,
+            focus: null,
+          ),
+        );
+    }
+  }
+
+  /// Whether Google may be asked now. Without internet the form stays and says
+  /// so.
+  Future<bool> _mayGoToGoogle() async {
+    final from = state.screen;
+    if (state.held || _asking) return false;
+    if (from != SignInScreen.create && from != SignInScreen.signIn) {
+      return false;
+    }
+    _asking = true;
+    final online = await ConnectionWatch.isOnline();
+    _asking = false;
+    if (isClosed || state.held || state.screen != from) return false;
+    if (!online) {
+      emit(
+        state.copyWith(
+          news: SignInNews.offline,
+          refusals: state.refusals + 1,
+          focus: null,
+        ),
+      );
+    }
+    return online;
+  }
+
+  Future<void> openBrowserAgain() async {
+    if (state.screen != SignInScreen.browser || state.accepted) return;
+    final trip = _trip;
+    if (await _account.openGoogleAgain()) return;
+    if (isClosed || trip != _trip || !_account.cancelGoogle()) return;
+    _leaveBrowser(news: SignInNews.unexpected);
+  }
+
+  /// Back to the form, with everything as written.
+  void _leaveBrowser({SignInNews? news}) {
+    _trip++;
+    emit(
+      state.copyWith(
+        screen: state.browserFrom,
+        news: news,
+        refusals: state.refusals + (news == null ? 0 : 1),
+        focus: null,
+      ),
+    );
+  }
+
+  @override
+  Future<void> close() {
+    if (state.screen == SignInScreen.browser) _account.cancelGoogle();
+    return super.close();
+  }
+
   /// Sends the code of a forgotten password. Whether the email has an account
   /// is never told.
   Future<void> sendRecovery() async {
-    if (state.busy) return;
+    if (state.held) return;
     if (!SignInState.isEmail(state.email)) {
       return _refuse(email: EmailProblem.malformed);
     }
@@ -201,7 +312,7 @@ class SignInCubit extends Cubit<SignInState> {
 
   /// Saves the new password and lets the person in.
   Future<void> choosePassword() async {
-    if (state.busy) return;
+    if (state.held) return;
     if (_isIncomplete(_password)) {
       return _refuse(password: PasswordProblem.incomplete);
     }
@@ -245,7 +356,7 @@ class SignInCubit extends Cubit<SignInState> {
   /// Between creating an account, signing in and a forgotten password. The
   /// email goes along, and the password does not.
   void moveTo(SignInScreen screen) {
-    if (state.busy || state.screen == screen) return;
+    if (state.held || state.screen == screen) return;
     if (state.screen == SignInScreen.code) return;
     if (state.screen == SignInScreen.newPassword) {
       unawaited(_account.leaveRecovery());
@@ -291,6 +402,8 @@ class SignInCubit extends Cubit<SignInState> {
         back();
       case SignInScreen.forgot || SignInScreen.newPassword:
         moveTo(SignInScreen.signIn);
+      case SignInScreen.browser:
+        if (!state.accepted && _account.cancelGoogle()) _leaveBrowser();
       case SignInScreen.signIn when state.fromCreate:
         moveTo(SignInScreen.create);
       case SignInScreen.create || SignInScreen.signIn || SignInScreen.ready:
@@ -322,6 +435,7 @@ class SignInCubit extends Cubit<SignInState> {
       state.copyWith(
         screen: SignInScreen.ready,
         busy: false,
+        withGoogle: false,
         message: CodeMessage.none,
         accepted: false,
         resending: false,
