@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -19,6 +20,31 @@ import '../support/heard_errors.dart';
 /// Who used the app last on this device.
 const _someone = '6f1f2f0a-3c57-4b0e-9c0a-2f8a5f0f4a11';
 
+/// The session of that person, as the device keeps it. Without one the account
+/// would close, as it does when the server has ended the session.
+String _session() {
+  String part(Object it) => base64Url.encode(utf8.encode(jsonEncode(it)));
+  final ends = DateTime.now().add(const Duration(hours: 1));
+  final pass = [
+    part({'alg': 'HS256', 'typ': 'JWT'}),
+    part({'sub': _someone, 'exp': ends.millisecondsSinceEpoch ~/ 1000}),
+    part('unsigned'),
+  ];
+  return jsonEncode({
+    'access_token': pass.join('.'),
+    'refresh_token': 'refresh',
+    'token_type': 'bearer',
+    'expires_in': 3600,
+    'user': {
+      'id': _someone,
+      'aud': 'authenticated',
+      'app_metadata': <String, Object>{},
+      'user_metadata': <String, Object>{},
+      'created_at': '2026-12-29T00:00:00Z',
+    },
+  });
+}
+
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -28,7 +54,7 @@ void main() {
       const MethodChannel('plugins.flutter.io/path_provider'),
       (_) async => device.path,
     );
-    FlutterSecureStorage.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({'session': _session()});
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.withData({'device.account': _someone});
     final heard = HeardErrors();
