@@ -188,7 +188,12 @@ jobs:
           openbox > /dev/null 2>&1 &
           node check/hand.mjs linux reports &
           sleep 3
-          eval "dbus-run-session -- bash check/run.sh linux $RUNS"
+          # Signing in to a computer opens the place of its secrets; nobody does here.
+          cat > open.sh <<'O'
+          printf 'check' | gnome-keyring-daemon --unlock --components=secrets > /dev/null
+          eval "bash check/run.sh linux $RUNS"
+          O
+          dbus-run-session -- bash open.sh
       - *lock
       - uses: actions/upload-artifact@v4
         if: always()
