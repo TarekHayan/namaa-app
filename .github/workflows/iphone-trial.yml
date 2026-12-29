@@ -212,30 +212,10 @@ jobs:
     defaults: *bash
     steps:
       - *code
-      - *flutter
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - *fonts
-      - *server
-      # Drawn by the processor, as here, the emulator itself ends when Impeller
-      # draws a gradient: https://github.com/flutter/flutter/issues/197912
-      - name: Draw with Skia on this emulator
-        run: |
-          python3 - <<'E'
-          import re
-          path = 'android/app/src/main/AndroidManifest.xml'
-          text = open(path).read()
-          assert 'EnableImpeller' not in text
-          text, n = re.subn(r'(<application\b[^>]*>)', r'\1<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>', text)
-          assert n == 1
-          open(path, 'w').write(text)
-          E
-      - name: Build the check
-        run: |
-          flutter build apk --release --target-platform android-x64 -t check/google_check.dart --dart-define-from-file=server.json
-          pkill -f gradle || true
+      # Google knows the app by its key, which stays with the owner, so this one is
+      # built and signed at home.
+      - name: Open the signed app
+        run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in check.apk.enc -out check.apk
       - name: Start an Android phone
         timeout-minutes: 12
         run: |
@@ -257,7 +237,7 @@ jobs:
             [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
             sleep 5
           done
-          "$adb" install -r build/app/outputs/flutter-apk/app-release.apk
+          "$adb" install -r check.apk
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Press Google
         run: |
@@ -272,6 +252,8 @@ jobs:
           adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -2
           adb logcat -d > reports/log.txt
           grep -E "CHECK" reports/log.txt | cut -c1-200
+          for i in $(seq 1 40); do adb logcat -d | grep -q 'CHECK google' && break; sleep 1; done
+          adb exec-out screencap -p > reports/second.png
           adb shell input keyevent 4; sleep 6
           adb exec-out screencap -p > reports/back.png
           adb logcat -d | grep CHECK | tail -2 | cut -c1-200

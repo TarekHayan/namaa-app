@@ -41,8 +41,6 @@ dependencies:
   get_it: ^9.3.0
   go_router: ^18.2.1
   google_sign_in: ^7.2.0
-  # From 6.4.0 on it needs iOS 15 and macOS 12, and Namaa runs on older ones.
-  google_sign_in_ios: '>=6.3.8 <6.4.0'
   http: ^1.7.0
   injectable: ^3.0.0
   intl: any

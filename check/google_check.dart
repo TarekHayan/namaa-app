@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/core/sign_in/logic/sign_in_cubit.dart';
 import 'package:namaa/core/sign_in/pieces/other_ways.dart';
@@ -31,4 +33,12 @@ Future<void> main() async {
   debugPrint('CHECK pressing');
   await hand.tap(mark.first);
   debugPrint('CHECK pressed');
+  if (defaultTargetPlatform != TargetPlatform.android) return;
+  // What Google says, in its own words, once the app has had its answer.
+  await Future<void>.delayed(const Duration(seconds: 30));
+  try {
+    await GoogleSignIn.instance.authenticate();
+  } on Object catch (e) {
+    debugPrint('CHECK google: $e');
+  }
 }
