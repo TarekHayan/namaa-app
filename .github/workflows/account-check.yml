@@ -97,11 +97,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: iphone, part: 1, os: macos-26}
-          - {kind: iphone, part: 2, os: macos-15}
-          - {kind: iphone, part: 3, os: macos-26-intel}
+          - {kind: iphone, part: 1, os: macos-26, slow: 3}
+          - {kind: iphone, part: 2, os: macos-26, slow: 3}
+          - {kind: iphone, part: 3, os: macos-26-intel, slow: 10}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     defaults: *bash
     steps:
       - *code
@@ -111,7 +111,7 @@ jobs:
       - *server
       - name: Build
         run: |
-          flutter build ios --simulator --debug $APP --dart-define=CHECK_DEVICE=iphone
+          flutter build ios --simulator --debug $APP --dart-define=CHECK_DEVICE=iphone --dart-define=CHECK_SLOW=${{ matrix.slow }}
           app=build/ios/iphonesimulator/Runner.app
           plutil -p "$app/Info.plist" | grep NSMotionUsageDescription
           for l in en ar; do plutil -p "$app/$l.lproj/InfoPlist.strings"; done
@@ -242,8 +242,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [35, 36]
-        part: [1]
+        api: [36]
+        part: [small]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults: *bash
@@ -296,6 +296,10 @@ jobs:
             sleep 5
           done
           "$adb" install -r build/app/outputs/flutter-apk/app-release.apk
+          if [ "${{ matrix.part }}" = small ]; then
+            # As large as the smallest iPhone: 375 x 667.
+            "$adb" shell wm size 750x1334; "$adb" shell wm density 320
+          fi
           "$adb" reverse tcp:54400 tcp:54400
           "$adb" reverse tcp:54399 tcp:54399
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"

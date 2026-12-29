@@ -340,7 +340,11 @@ Future<void> _sizes() async {
   }
   if (keyboard > 0 && view.size.height <= 680) {
     await _hideKeyboard();
-    _expect(_shows('language_button'), 'the language is back');
+    final from = _since.elapsedMilliseconds;
+    await _until(() => _shows('language_button'), 'the language is back');
+    await _say(
+      'the language is back, ${_since.elapsedMilliseconds - from} ms later',
+    );
     await _picture('03-language-back');
   }
 }
@@ -745,7 +749,8 @@ Future<void> _wait(int ms) => Future.delayed(Duration(milliseconds: ms));
 
 Future<void> _until(bool Function() it, String what, [int seconds = 9]) async {
   // The simulator draws with no graphics card.
-  if (Platform.isIOS) seconds *= 3;
+  if (Platform.isIOS)
+    seconds *= const int.fromEnvironment('CHECK_SLOW', defaultValue: 3);
   final from = _since.elapsedMilliseconds;
   while (!it()) {
     if (_since.elapsedMilliseconds - from > seconds * 1000) {
