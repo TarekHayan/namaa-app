@@ -11,8 +11,10 @@ import 'package:namaa/app/widgets/namaa_action_icon.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
 import 'package:namaa/app/widgets/namaa_loader.dart';
+import 'package:namaa/app/widgets/namaa_password_rules.dart';
 import 'package:namaa/app/widgets/namaa_pressable.dart';
 import 'package:namaa/app/widgets/namaa_surface.dart';
+import 'package:namaa/foundation/account/password_rule.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -37,6 +39,24 @@ class NamaaDigitsFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) => newValue.copyWith(text: namaaWesternDigits(newValue.text));
+}
+
+/// What a field that makes a new password shows of its rules.
+class NamaaNewPassword {
+  const NamaaNewPassword({
+    required this.met,
+    required this.letters,
+    this.missing = false,
+  });
+
+  /// The rules that the password has.
+  final Set<PasswordRule> met;
+
+  /// How many characters it has. Never the password itself.
+  final int letters;
+
+  /// What is not met was asked for, and shows as missing.
+  final bool missing;
 }
 
 /// A text field. Inside a [Form] it validates with the other fields.
@@ -72,6 +92,7 @@ class NamaaField extends StatefulWidget {
     this.noteStyle,
     this.noteIndent,
     this.noteEnd,
+    this.newPassword,
   });
 
   final String label;
@@ -144,6 +165,10 @@ class NamaaField extends StatefulWidget {
 
   /// At the end of the note line, beside the help or the error.
   final Widget? noteEnd;
+
+  /// Only for a field that makes a new password: what it needs, in place of the
+  /// help.
+  final NamaaNewPassword? newPassword;
 
   @override
   State<NamaaField> createState() => _NamaaFieldState();
@@ -270,7 +295,7 @@ class _NamaaFieldState extends State<NamaaField> {
     final box = NamaaFieldBox(
       focusNode: _focus,
       enabled: enabled,
-      error: error != null,
+      error: error != null || (widget.newPassword?.missing ?? false),
       top: isNote,
       style: widget.style,
       labelGap: mobile ? null : widget.labelGap,
@@ -301,6 +326,15 @@ class _NamaaFieldState extends State<NamaaField> {
           ],
           box,
           NamaaFieldNote(
+            rules: switch (widget.newPassword) {
+              final password? => NamaaPasswordRules(
+                met: password.met,
+                letters: password.letters,
+                missing: password.missing,
+                style: widget.noteStyle,
+              ),
+              null => null,
+            },
             text: widget.status == NamaaFieldStatus.none
                 ? widget.help
                 : widget.statusText ?? widget.help,
@@ -836,6 +870,7 @@ class NamaaFieldNote extends StatelessWidget {
   const NamaaFieldNote({
     super.key,
     this.text,
+    this.rules,
     this.error,
     this.counter,
     this.style,
@@ -844,6 +879,9 @@ class NamaaFieldNote extends StatelessWidget {
   });
 
   final String? text;
+
+  /// The rules of a new password, in place of [text].
+  final Widget? rules;
   final String? error;
   final String? counter;
 
@@ -867,7 +905,8 @@ class NamaaFieldNote extends StatelessWidget {
     final shown = error ?? text;
     final line = MediaQuery.textScalerOf(context)
         .scale(style.fontSize! * style.height!);
-    final empty = shown == null && counter == null && end == null;
+    final ruled = error == null && rules != null;
+    final empty = shown == null && !ruled && counter == null && end == null;
     final grows = NamaaMotion.of(context, NamaaMotion.baseEnter);
     return _sized(
       grows,
@@ -905,7 +944,13 @@ class NamaaFieldNote extends StatelessWidget {
                       child: child,
                     ),
                   ),
-                  child: shown == null
+                  child: ruled
+                      // One key, so the rules change where they are.
+                      ? KeyedSubtree(
+                          key: const ValueKey(NamaaPasswordRules),
+                          child: rules!,
+                        )
+                      : shown == null
                       ? const SizedBox.shrink()
                       : error == null
                       ? Text(shown, key: ValueKey(shown), style: style)

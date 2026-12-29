@@ -444,7 +444,28 @@ class NamaaStringsEn extends NamaaStrings {
   String get accountEmailHint => 'name@mail.com';
 
   @override
-  String get accountPasswordRule => '8 characters or more';
+  String get passwordRuleLength => '8+ characters';
+
+  @override
+  String get passwordRuleNumber => 'Number';
+
+  @override
+  String get passwordRuleSymbol => 'Symbol';
+
+  @override
+  String passwordRuleMet(String rule) {
+    return '$rule, met';
+  }
+
+  @override
+  String passwordRuleNotMet(String rule) {
+    return '$rule, not met yet';
+  }
+
+  @override
+  String passwordRuleMissing(String rule) {
+    return '$rule, missing';
+  }
 
   @override
   String get accountCreateButton => 'Create account';
@@ -493,12 +514,12 @@ class NamaaStringsEn extends NamaaStrings {
   String get accountEmailTakenGo => 'Sign in with it';
 
   @override
-  String get accountPasswordShort =>
-      'The password needs at least 8 characters.';
-
-  @override
   String get accountPasswordLeaked =>
       'This password has leaked before. Choose another.';
+
+  @override
+  String get accountPasswordLong =>
+      'The password is too long. Make it a little shorter.';
 
   @override
   String get commonOffline =>

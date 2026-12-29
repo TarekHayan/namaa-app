@@ -27,6 +27,31 @@ createServer((from, to) => {
   }
   const lost = on === 'rpc' ? from.url.startsWith('/rest/') : !on;
   if (lost && !from.url.startsWith('/admin')) { from.socket.destroy(); return; }
+  // The real server takes at most 72 bytes; the small one takes any length.
+  if (/^\/auth\/v1\/(signup|user)/.test(from.url) && from.method !== 'GET') {
+    const parts = [];
+    from.on('data', (part) => parts.push(part));
+    from.on('end', () => {
+      const body = Buffer.concat(parts);
+      if (Buffer.byteLength(JSON.parse(body).password ?? '') > 72) {
+        to.writeHead(400, { 'content-type': 'application/json',
+          'x-supabase-api-version': '2024-01-01' });
+        to.end(JSON.stringify({ code: 'validation_failed',
+          message: 'Password cannot be longer than 72 characters' }));
+        return;
+      }
+      setTimeout(() => {
+        const next = ask({ port, host: '127.0.0.1', path: from.url,
+          method: from.method, headers: from.headers }, (answer) => {
+          to.writeHead(answer.statusCode, answer.headers);
+          answer.pipe(to);
+        });
+        next.on('error', () => to.destroy());
+        next.end(body);
+      }, slow);
+    });
+    return;
+  }
   setTimeout(() => {
     const next = ask({ port, host: '127.0.0.1', path: from.url,
       method: from.method, headers: from.headers }, (answer) => {

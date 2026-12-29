@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show Response;
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:namaa/foundation/account/account_settings.dart';
 import 'package:namaa/foundation/account/account_state.dart';
@@ -109,13 +110,15 @@ void main() {
     await device.start();
     await device.signIn(me);
     await device.opened.settings.setLanguage('en');
+    await device.settings.stream.firstWhere((s) => s.language == 'en');
     final mine = device.db;
 
     // Without signing out first, as after a session that has ended.
     expect(await device.signIn(other), isNull);
     expect(device.opened.id, other);
-    expect(await device.opened.settings.language.first, isNull);
-    expect(device.settings.state.language, isNull);
+    // An account without a language takes the one that was used here.
+    expect(await device.opened.settings.language.first, 'en');
+    expect(device.settings.state.language, 'en');
     await expectLater(
       mine.customSelect('select 1').get(),
       throwsA(isA<StateError>()),
@@ -162,7 +165,9 @@ void main() {
     await device.settings.stream.firstWhere((s) => s.language == 'en');
 
     await device.account.signOut();
-    expect(device.settings.state.language, isNull);
+    expect(device.settings.state.language, 'en');
+    await device.start();
+    expect(device.settings.state.language, 'en');
   });
 
   test('the language of the other device comes, its theme does not', () async {
@@ -402,6 +407,38 @@ void main() {
   test('a password that the server finds weak is told', () async {
     await device.start();
     expect(await create(newEmail(), 'short'), SignInProblem.weakPassword);
+    expect(device.heard.errors, isEmpty);
+  });
+
+  /// What the real server says to more than 72 bytes. The local one takes any
+  /// length.
+  void refuseAsTooLong(String call) =>
+      device.line.strange = (request) => request.url.pathSegments.last == call
+      ? Response(
+          '{"code":"validation_failed",'
+          '"message":"Password cannot be longer than 72 characters"}',
+          400,
+          headers: {'x-supabase-api-version': '2024-01-01'},
+          request: request,
+        )
+      : null;
+
+  test('a password that is too long is told', () async {
+    await device.start();
+    refuseAsTooLong('signup');
+    expect(
+      await create(newEmail(), '${'a' * 71}1#'),
+      SignInProblem.longPassword,
+    );
+
+    device.line.strange = null;
+    await recover(myEmail(me));
+    refuseAsTooLong('user');
+    expect(
+      await device.account.chooseNewPassword('${'a' * 71}1#'),
+      SignInProblem.longPassword,
+    );
+    expect(device.account.state, isA<SignedOut>());
     expect(device.heard.errors, isEmpty);
   });
 

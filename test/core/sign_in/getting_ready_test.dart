@@ -483,7 +483,7 @@ void main() {
       final page = await pumpSignIn(tester, still: false, signedInBefore: true);
       await pumpFor(tester, 2000);
       await tester.enterText(inputOf('field_email'), 'nour@mail.com');
-      await tester.enterText(inputOf('field_password'), 'namaa2026');
+      await tester.enterText(inputOf('field_password'), 'namaa#2026');
       await tester.pump();
       final answer = Completer<void>();
       page.account.signInHold = answer;

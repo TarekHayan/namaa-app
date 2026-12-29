@@ -216,6 +216,31 @@ void main() {
     await expectOut();
   });
 
+  Future<void> speakEnglish() async {
+    await device.opened.settings.setLanguage('en');
+    await device.settings.stream.firstWhere((s) => s.language == 'en');
+    await device.opened.sync.tryNow();
+  }
+
+  test('signed out by the server, the language stays', () async {
+    await speakEnglish();
+    await server.forget(me);
+    device.tellSessionEnded();
+    await expectOut();
+    expect(device.settings.state.language, 'en');
+  });
+
+  test('also when it was signed out while the app was closed', () async {
+    await speakEnglish();
+    await pumpEventQueue();
+    await device.close();
+    // The app was closed in the middle of being signed out.
+    device.secrets.kept.remove('session');
+    await device.start(offline: true);
+    await expectOut();
+    expect(device.settings.state.language, 'en');
+  });
+
   test('the word stays over restarts until somebody enters', () async {
     await server.forget(me);
     await device.opened.sync.tryNow();

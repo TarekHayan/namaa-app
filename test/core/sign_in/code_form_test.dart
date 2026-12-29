@@ -513,7 +513,7 @@ void main() {
       expect(page.account.confirmed, isEmpty);
       await _type(tester, '١٢٣٤٥٦');
       expect(page.account.confirmed, [
-        ('nour@mail.com', '123456', 'namaa2026'),
+        ('nour@mail.com', '123456', 'namaa#2026'),
       ]);
       expect(byName('main_button'), findsNothing);
     });
@@ -727,7 +727,7 @@ void main() {
       );
       expect(
         tester.widget<TextField>(inputOf('field_password')).controller!.text,
-        'namaa2026',
+        'namaa#2026',
       );
     }
 
@@ -873,7 +873,7 @@ void main() {
       await pumpSignIn(tester, size: const Size(360, 640), still: false);
       await pumpFor(tester, 2500);
       await tester.enterText(inputOf('field_email'), 'nour@mail.com');
-      await tester.enterText(inputOf('field_password'), 'namaa2026');
+      await tester.enterText(inputOf('field_password'), 'namaa#2026');
       tester.view.viewInsets = const FakeViewPadding(bottom: 500);
       await pumpFor(tester, 600);
       await tester.testTextInput.receiveAction(TextInputAction.done);

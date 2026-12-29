@@ -270,10 +270,12 @@ void main() {
       final router = await pumpApp(tester, account: account);
       await finishLaunch(tester);
       final page = tester.element(find.byType(SignInPage));
+      await tester.ensureVisible(find.text('Sign in'));
+      await tester.pump();
       await tester.tap(find.text('Sign in'));
       await settle(tester);
       await tester.enterText(find.byType(TextField).at(0), 'nour@mail.com');
-      await tester.enterText(find.byType(TextField).at(1), 'namaa2026');
+      await tester.enterText(find.byType(TextField).at(1), 'namaa#2026');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump(const Duration(milliseconds: 100));
       expect(account.state, isA<SignedIn>());
@@ -319,7 +321,7 @@ void main() {
       await settle(tester);
       final page = tester.element(find.byType(SignInPage));
       await tester.enterText(find.byType(TextField).at(0), 'nour@mail.com');
-      await tester.enterText(find.byType(TextField).at(1), 'namaa2026');
+      await tester.enterText(find.byType(TextField).at(1), 'namaa#2026');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await settle(tester);
       await tester.enterText(find.byKey(const Key('field_code')), '123456');

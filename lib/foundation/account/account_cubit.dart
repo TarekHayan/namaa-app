@@ -74,8 +74,7 @@ class AccountCubit extends Cubit<AccountState> {
       // The app may have been closed while the server was signing it out.
       if (_session.isGone) {
         final saved = _settings.change(
-          (s) =>
-              s.copyWith(accountId: null, language: null, endedByServer: true),
+          (s) => s.copyWith(accountId: null, endedByServer: true),
         );
         emit(const SignedOut());
         return await saved;
@@ -325,7 +324,7 @@ class AccountCubit extends Cubit<AccountState> {
   });
 
   /// The language of the account is the one of the app. An account without one
-  /// takes what was chosen on this device.
+  /// takes the one of this device: chosen here, or the last one used here.
   Future<void> _signedIn(OpenAccount account) async {
     final saved = await account.settings.language.first;
     final chosen = _settings.state.language;
@@ -346,11 +345,7 @@ class AccountCubit extends Cubit<AccountState> {
     emit(const SignedOut());
     try {
       await _settings.change(
-        (s) => s.copyWith(
-          accountId: null,
-          language: null,
-          endedByServer: byServer,
-        ),
+        (s) => s.copyWith(accountId: null, endedByServer: byServer),
       );
     } finally {
       await account.close();

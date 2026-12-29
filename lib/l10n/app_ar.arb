@@ -161,7 +161,45 @@
   "@accountEmailHint": {
     "description": "مثال جوه الخانة الفاضية"
   },
-  "accountPasswordRule": "8 حروف أو أكتر",
+  "passwordRuleLength": "8 حروف أو أكتر",
+  "@passwordRuleLength": {
+    "description": "شرط تحت كلمة السر الجديدة"
+  },
+  "passwordRuleNumber": "رقم",
+  "@passwordRuleNumber": {
+    "description": "شرط تحت كلمة السر الجديدة"
+  },
+  "passwordRuleSymbol": "رمز زي #",
+  "@passwordRuleSymbol": {
+    "description": "شرط تحت كلمة السر الجديدة"
+  },
+  "passwordRuleMet": "{rule}، تمام",
+  "@passwordRuleMet": {
+    "description": "لقارئ الشاشة",
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "passwordRuleNotMet": "{rule}، لسه",
+  "@passwordRuleNotMet": {
+    "description": "لقارئ الشاشة",
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "passwordRuleMissing": "{rule}، ناقص",
+  "@passwordRuleMissing": {
+    "description": "لقارئ الشاشة",
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
   "accountCreateButton": "اعمل حساب",
   "accountCreateBusy": "بيعمل الحساب",
   "@accountCreateBusy": {
@@ -210,8 +248,8 @@
   "@accountEmailTakenGo": {
     "description": "لينك جنب الرسالة"
   },
-  "accountPasswordShort": "كلمة السر لازم تكون 8 حروف على الأقل.",
   "accountPasswordLeaked": "كلمة السر دي اتسربت قبل كده. اختار غيرها.",
+  "accountPasswordLong": "كلمة السر طويلة. قصّرها شوية.",
   "commonOffline": "مفيش نت. اللي كتبته لسه موجود، جرّب تاني لما يرجع.",
   "commonTooMany": "جرّبت كتير. استنى شوية وجرّب تاني.",
   "commonUnexpected": "حصلت مشكلة. جرّب تاني.",

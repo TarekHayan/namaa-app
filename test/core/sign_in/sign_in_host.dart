@@ -262,7 +262,7 @@ Future<void> makeAccount(
   String email = 'nour@mail.com',
 }) async {
   await tester.enterText(inputOf('field_email'), email);
-  await tester.enterText(inputOf('field_password'), 'namaa2026');
+  await tester.enterText(inputOf('field_password'), 'namaa#2026');
   await tester.pump();
   await tester.ensureVisible(byName('main_button'));
   await tester.pump();

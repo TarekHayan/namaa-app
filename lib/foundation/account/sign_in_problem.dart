@@ -24,6 +24,9 @@ enum SignInProblem implements Exception {
   /// The password is in a list of passwords that others have found.
   leakedPassword,
 
+  /// The password has more bytes than the server takes.
+  longPassword,
+
   /// Too many tries, or too many codes, in a short time.
   tooMany,
 
@@ -45,6 +48,10 @@ enum SignInProblem implements Exception {
     AuthApiException(code: 'validation_failed', :final message)
         when message.contains('email address') =>
       emailInvalid,
+    // How the server says that a password has more than 72 bytes.
+    AuthApiException(code: 'validation_failed', :final message)
+        when message.contains('Password cannot be longer than') =>
+      longPassword,
     // The server answers the same for a wrong code and an old one.
     AuthApiException(code: 'otp_expired') => wrongCode,
     AuthApiException(statusCode: '429') => tooMany,

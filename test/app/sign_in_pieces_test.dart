@@ -7,7 +7,6 @@ import 'package:namaa/app/widgets/namaa_field.dart';
 import 'package:namaa/app/widgets/namaa_link.dart';
 import 'package:namaa/core/sign_in/logic/sign_in_state.dart';
 import 'package:namaa/core/sign_in/pieces/form_news.dart';
-import 'package:namaa/core/sign_in/pieces/password_dots.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../support/namaa_host.dart';
@@ -124,26 +123,6 @@ void main() {
       expect(presses, 4);
     });
   }
-
-  testWidgets('eight letters fill the dots and give a check', (tester) async {
-    Future<double> check(int letters) async {
-      await pumpNamaa(tester, PasswordDots(letters), platform: mobile);
-      await tester.pumpAndSettle();
-      return tester
-          .widget<AnimatedScale>(
-            find.ancestor(
-              of: find.byIcon(PhosphorIconsLight.check),
-              matching: find.byType(AnimatedScale),
-            ),
-          )
-          .scale;
-    }
-
-    expect(await check(7), 0);
-    expect(await check(8), 1);
-    expect(tester.getSize(find.byType(PasswordDots)), const Size(90, 22));
-    expect(await check(3), 0);
-  });
 
   testWidgets('news takes room only when there is some', (tester) async {
     Future<double> height(SignInNews? news) async {

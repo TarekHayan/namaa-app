@@ -444,7 +444,28 @@ class NamaaStringsAr extends NamaaStrings {
   String get accountEmailHint => 'name@mail.com';
 
   @override
-  String get accountPasswordRule => '8 حروف أو أكتر';
+  String get passwordRuleLength => '8 حروف أو أكتر';
+
+  @override
+  String get passwordRuleNumber => 'رقم';
+
+  @override
+  String get passwordRuleSymbol => 'رمز زي #';
+
+  @override
+  String passwordRuleMet(String rule) {
+    return '$rule، تمام';
+  }
+
+  @override
+  String passwordRuleNotMet(String rule) {
+    return '$rule، لسه';
+  }
+
+  @override
+  String passwordRuleMissing(String rule) {
+    return '$rule، ناقص';
+  }
 
   @override
   String get accountCreateButton => 'اعمل حساب';
@@ -492,11 +513,11 @@ class NamaaStringsAr extends NamaaStrings {
   String get accountEmailTakenGo => 'ادخل بيه';
 
   @override
-  String get accountPasswordShort => 'كلمة السر لازم تكون 8 حروف على الأقل.';
-
-  @override
   String get accountPasswordLeaked =>
       'كلمة السر دي اتسربت قبل كده. اختار غيرها.';
+
+  @override
+  String get accountPasswordLong => 'كلمة السر طويلة. قصّرها شوية.';
 
   @override
   String get commonOffline =>

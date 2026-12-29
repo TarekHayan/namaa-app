@@ -459,6 +459,9 @@ class _AccountStageState extends State<AccountStage>
     final beside = !mobile && NamaaWindowButtons.shows(context);
     final still = MediaQuery.disableAnimationsOf(context);
     final target = _target(plan, size);
+    // How far the language is on its way out, as the keyboard opens.
+    final away = plan.languageLeaves ? _typing : 0.0;
+    final language = _opened && away == 0;
     final voyage = _voyage;
     if (voyage != null) {
       _plantAt = target.shift(_scrolled);
@@ -550,15 +553,21 @@ class _AccountStageState extends State<AccountStage>
           child: FocusTraversalOrder(
             order: const NumericFocusOrder(2),
             child: ExcludeFocus(
-              excluding: !_opened,
-              child: IgnorePointer(
-                ignoring: !_opened,
-                child: AnimatedOpacity(
-                  opacity: _opened ? 1 : 0,
-                  duration: NamaaMotion.of(context, NamaaMotion.baseEnter),
-                  child: WelcomeLanguage(
-                    key: const Key('language_button'),
-                    onSwitch: _language,
+              excluding: !language,
+              child: ExcludeSemantics(
+                excluding: away > 0,
+                child: IgnorePointer(
+                  ignoring: !language,
+                  child: Opacity(
+                    opacity: 1 - away,
+                    child: AnimatedOpacity(
+                      opacity: _opened ? 1 : 0,
+                      duration: NamaaMotion.of(context, NamaaMotion.baseEnter),
+                      child: WelcomeLanguage(
+                        key: const Key('language_button'),
+                        onSwitch: _language,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -699,7 +708,10 @@ class _AccountStageState extends State<AccountStage>
             clipBehavior: Clip.none,
             children: [
               Positioned.fromRect(
-                rect: plan.plant.shift(Offset(-NamaaSpace.s4, -plan.top)),
+                // The form is in the middle of the page.
+                rect: plan.plant.shift(
+                  Offset(-(plan.column - plan.width) / 2, -plan.top),
+                ),
                 child: _touch(plan.plant),
               ),
             ],

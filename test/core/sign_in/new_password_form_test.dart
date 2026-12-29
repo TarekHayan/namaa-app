@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:namaa/app/widgets/namaa_field.dart';
 import 'package:namaa/app/widgets/namaa_link.dart';
+import 'package:namaa/app/widgets/namaa_password_rules.dart';
 import 'package:namaa/core/sign_in/logic/sign_in_cubit.dart';
 import 'package:namaa/core/sign_in/logic/sign_in_state.dart';
-import 'package:namaa/core/sign_in/pieces/password_dots.dart';
+import 'package:namaa/foundation/account/password_rule.dart';
 import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
@@ -54,24 +54,13 @@ TextField _field(WidgetTester tester) =>
     tester.widget(inputOf('field_password'));
 bool _focused(WidgetTester tester) => _field(tester).focusNode!.hasFocus;
 
-Future<void> _write(WidgetTester tester, [String text = 'namaa2026']) async {
+Future<void> _write(WidgetTester tester, [String text = 'namaa#2026']) async {
   await tester.enterText(inputOf('field_password'), text);
   await tester.pump();
 }
 
-/// The line under the password, without the room above it.
-Rect _hint(WidgetTester tester) {
-  final note = tester.getRect(
-    find.descendant(
-      of: byName('field_password'),
-      matching: find.byType(NamaaFieldNote),
-    ),
-  );
-  return Rect.fromLTWH(note.left, note.top + 4, note.width, note.height - 4);
-}
-
-/// From `layout.json`: the plant, the title, the sentence, the field, its line,
-/// the dots, the button, the last line and the language.
+/// From `layout.json`: the plant, the title, the sentence, the field, its
+/// three rules, the button, the last line and the language.
 const _layout = [
   (
     mobile,
@@ -81,8 +70,9 @@ const _layout = [
       [24.0, 228.0, 342.0, 40.0],
       [24.0, 272.0, 342.0, 28.0],
       [24.0, 324.0, 342.0, 88.0],
-      [24.0, 416.0, 342.0, 22.0],
-      [48.0, 416.0, 90.0, 22.0],
+      [239.1, 416.0, 102.9, 22.0],
+      [183.6, 416.0, 39.5, 22.0],
+      [100.8, 416.0, 66.8, 22.0],
       [24.0, 462.0, 342.0, 56.0],
       [24.0, 780.0, 342.0, 48.0],
       [24.0, 12.0, 112.0, 48.0],
@@ -96,8 +86,9 @@ const _layout = [
       [24.0, 196.0, 312.0, 40.0],
       [24.0, 240.0, 312.0, 28.0],
       [24.0, 292.0, 312.0, 88.0],
-      [24.0, 384.0, 312.0, 22.0],
-      [48.0, 384.0, 90.0, 22.0],
+      [209.1, 384.0, 102.9, 22.0],
+      [153.6, 384.0, 39.5, 22.0],
+      [70.8, 384.0, 66.8, 22.0],
       [24.0, 430.0, 312.0, 56.0],
       [24.0, 576.0, 312.0, 48.0],
       [24.0, 12.0, 112.0, 48.0],
@@ -111,8 +102,9 @@ const _layout = [
       [24.0, 228.0, 382.0, 40.0],
       [24.0, 272.0, 382.0, 28.0],
       [24.0, 324.0, 382.0, 88.0],
-      [24.0, 416.0, 382.0, 22.0],
-      [48.0, 416.0, 90.0, 22.0],
+      [279.1, 416.0, 102.9, 22.0],
+      [223.6, 416.0, 39.5, 22.0],
+      [140.8, 416.0, 66.8, 22.0],
       [24.0, 462.0, 382.0, 56.0],
       [24.0, 868.0, 382.0, 48.0],
       [24.0, 12.0, 112.0, 48.0],
@@ -126,8 +118,9 @@ const _layout = [
       [646.7, 247.0, 520.0, 58.0],
       [646.7, 309.0, 520.0, 30.0],
       [646.7, 371.0, 520.0, 60.0],
-      [646.7, 435.0, 520.0, 22.0],
-      [670.7, 435.0, 90.0, 22.0],
+      [1039.8, 435.0, 102.9, 22.0],
+      [976.3, 435.0, 39.5, 22.0],
+      [885.5, 435.0, 66.8, 22.0],
       [646.7, 481.0, 520.0, 56.0],
       [646.7, 553.0, 520.0, 40.0],
       [24.0, 16.0, 102.0, 36.0],
@@ -141,8 +134,9 @@ const _layout = [
       [1060.0, 296.0, 600.0, 68.0],
       [1060.0, 368.0, 600.0, 34.0],
       [1060.0, 442.0, 600.0, 68.0],
-      [1060.0, 514.0, 600.0, 22.0],
-      [1088.0, 514.0, 90.0, 22.0],
+      [1529.1, 514.0, 102.9, 22.0],
+      [1465.6, 514.0, 39.5, 22.0],
+      [1374.8, 514.0, 66.8, 22.0],
       [1060.0, 560.0, 600.0, 64.0],
       [1060.0, 640.0, 600.0, 40.0],
       [24.0, 16.0, 102.0, 36.0],
@@ -156,8 +150,9 @@ const _layout = [
       [406.7, 172.0, 433.3, 50.0],
       [406.7, 226.0, 433.3, 28.0],
       [406.7, 270.0, 433.3, 52.0],
-      [406.7, 326.0, 433.3, 22.0],
-      [430.7, 326.0, 90.0, 22.0],
+      [713.1, 326.0, 102.9, 22.0],
+      [649.6, 326.0, 39.5, 22.0],
+      [558.8, 326.0, 66.8, 22.0],
       [406.7, 360.0, 433.3, 48.0],
       [406.7, 412.0, 433.3, 40.0],
       [24.0, 16.0, 102.0, 36.0],
@@ -170,8 +165,8 @@ Map<String, Rect> _places(WidgetTester tester) => {
   'title': rectOf(tester, 'title'),
   'sentence': rectOf(tester, 'sentence'),
   'field_password': boxOfField(tester, 'field_password'),
-  'hint_line': _hint(tester),
-  'dots': tester.getRect(find.byType(PasswordDots)),
+  for (final rule in PasswordRule.values)
+    rule.name: tester.getRect(find.byKey(ValueKey(rule))),
   'main_button': rectOf(tester, 'main_button'),
   'bottom_line': rectOf(tester, 'bottom_line'),
   'language_button': rectOf(tester, 'language_button'),
@@ -190,13 +185,20 @@ void main() {
         await _open(tester, platform: platform, size: size);
         await _write(tester, 'nama');
         FocusManager.instance.primaryFocus?.unfocus();
-        // The short password says so on leaving, so it is written anew.
+        // The incomplete password says so on leaving, so it is written anew.
         await tester.pump();
-        await _write(tester, 'namaa2026');
+        await _write(tester, 'namaa#2026');
         await tester.pump(const Duration(seconds: 1));
         var i = 0;
+        // The design's picture of a word has wider spaces than the font, so
+        // each rule is measured from the end of the one before it.
+        var narrower = 0.0;
         for (final MapEntry(:key, :value) in _places(tester).entries) {
           final box = [...boxes[i++]];
+          if (PasswordRule.values.any((rule) => rule.name == key)) {
+            narrower += box[2] - value.width;
+            box[0] += narrower;
+          }
           // As wide as its word, which is Welcome's button.
           if (key == 'language_button') box[2] += 6.9;
           near(value, box, key);
@@ -218,6 +220,16 @@ void main() {
           if (key == 'language_button') continue;
           final sentence = key == 'sentence';
           final under = i > 3 && key != 'bottom_line';
+          // The words are not as wide as the Arabic ones: the line begins
+          // where the Arabic one ends.
+          if (PasswordRule.values.any((rule) => rule.name == key)) {
+            expect(value.top, closeTo(y + lines, 1.5), reason: key);
+            expect(value.height, closeTo(h, 1.5), reason: key);
+            if (key == PasswordRule.length.name) {
+              expect(value.left, closeTo(size.width - x - w, 1.5));
+            }
+            continue;
+          }
           near(value, [
             size.width - x - w,
             under ? y + lines : y,
@@ -299,28 +311,38 @@ void main() {
       expect((username['editingValue'] as Map)['text'], 'nour@mail.com');
     });
 
-    testWidgets('says a short and a leaked password as creating does', (
+    testWidgets('says an incomplete and a leaked password as creating does', (
       tester,
     ) async {
       final page = await _open(tester);
-      expect(find.text(ar.accountPasswordRule), findsOneWidget);
+      NamaaPasswordRules rules() =>
+          tester.widget(find.byType(NamaaPasswordRules));
+      expect(rules().missing, isFalse);
       await _write(tester, '1234567');
+      final under = rectOf(tester, 'main_button');
       await pressMain(tester);
-      expect(find.text(ar.accountPasswordShort), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(rules().missing, isTrue);
+      expect(rules().met, {PasswordRule.number});
+      expect(rectOf(tester, 'main_button'), under);
       expect(page.account.chosen, isEmpty);
       page.account.chooseAnswer = SignInProblem.leakedPassword;
       await _write(tester);
       await pressMain(tester);
       expect(find.text(ar.accountPasswordLeaked), findsOneWidget);
+      expect(find.byType(NamaaPasswordRules), findsNothing);
+      await _write(tester, 'namaa#20266');
+      await tester.pumpAndSettle();
+      expect(find.byType(NamaaPasswordRules), findsOneWidget);
     });
 
-    testWidgets('a tick is felt at the eighth letter', (tester) async {
+    testWidgets('a tick is felt when it is complete', (tester) async {
       await _open(tester, platform: mobile);
       await tester.pump(const Duration(seconds: 1));
       final haptics = recordHaptics(tester);
-      await _write(tester, '1234567');
-      expect(haptics, isEmpty);
       await _write(tester, '12345678');
+      expect(haptics, isEmpty);
+      await _write(tester, '12345678#');
       await tester.pump();
       expect(haptics, ['selectionClick']);
     });
@@ -358,7 +380,7 @@ void main() {
       page.account.chooseHold!.complete();
       await tester.pump(const Duration(milliseconds: 10));
       await tester.pump();
-      expect(page.account.chosen, ['namaa2026']);
+      expect(page.account.chosen, ['namaa#2026']);
       expect(page.ins, 1);
       expect(saved, 1);
     });
@@ -430,7 +452,7 @@ void main() {
     setUpAll(() async => server = await LocalServer.start());
     tearDownAll(() => server.stop());
 
-    const password = 'namaa2026';
+    const password = 'namaa#2026';
 
     /// An account with a password, and another device that is signed in to it.
     Future<(String, String)> someone() async {

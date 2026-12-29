@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/widgets/namaa_field.dart';
 import 'package:namaa/app/widgets/namaa_link.dart';
 import 'package:namaa/app/widgets/namaa_plant.dart';
+import 'package:namaa/app/widgets/namaa_password_rules.dart';
 import 'package:namaa/core/sign_in/pieces/code_boxes.dart';
 import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/foundation/account/account_state.dart';
@@ -354,7 +355,7 @@ void main() {
         AutofillHints.password,
       ]);
       expect(find.byType(AutofillGroup), findsOneWidget);
-      expect(find.text(ar.accountPasswordRule), findsNothing);
+      expect(find.byType(NamaaPasswordRules), findsNothing);
     });
 
     testWidgets('says a malformed email on leaving, never an empty password', (

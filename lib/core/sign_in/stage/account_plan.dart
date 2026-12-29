@@ -26,6 +26,7 @@ class AccountPlan {
     required this.beforeFoot,
     required this.codeHeight,
     required this.codeDigit,
+    this.languageLeaves = false,
     this.top = 0,
     this.header = 0,
     this.field = const NamaaStyle(),
@@ -64,8 +65,9 @@ class AccountPlan {
         side,
       ),
       header: low ? 60 : 44 + side,
-      width: size.width - NamaaSpace.s4 * 2,
+      width: math.min(_formWidth, size.width - NamaaSpace.s4 * 2),
       column: size.width,
+      languageLeaves: size.height <= _short,
       title: keyboard ? NamaaText.title2 : WelcomeText.title,
       sentence: NamaaText.body,
       beforeFields: gap,
@@ -110,7 +112,7 @@ class AccountPlan {
         width: plant,
         height: plant,
       ),
-      width: math.min(large ? 600.0 : 520.0, column - 80),
+      width: math.min(large ? 600.0 : _formWidth, column - 80),
       column: column,
       title: of(NamaaText.display, _titleLarge, WelcomeText.displayNarrow),
       sentence: of(WelcomeText.lead, _sentenceLarge, NamaaText.body),
@@ -147,8 +149,11 @@ class AccountPlan {
     );
   }
 
-  /// A window this low has less room between its parts.
+  /// A window or a phone this low has less room between its parts.
   static const double _short = 680;
+
+  /// The widest the form gets, on an iPad and in a window that is not large.
+  static const double _formWidth = 520;
 
   static TextStyle _words(double size, double line) =>
       TextStyle(fontSize: size, height: line / size);
@@ -181,10 +186,15 @@ class AccountPlan {
       beforeFoot: a.beforeFoot,
       codeHeight: a.codeHeight,
       codeDigit: a.codeDigit,
+      languageLeaves: a.languageLeaves,
     );
   }
 
   final bool mobile;
+
+  /// Phone only: the screen is so low that the language goes while the keyboard
+  /// is open.
+  final bool languageLeaves;
 
   /// The square of the pot and the plant, in the page, before any scrolling.
   final Rect plant;

@@ -221,7 +221,7 @@ void main() {
       expect(shown.toSet().difference({chosen, expected}), isEmpty);
 
       await device.account.signOut();
-      expect(device.settings.state.language, isNull);
+      expect(device.settings.state.language, expected);
       expect(device.heard.errors, isEmpty);
     });
   }
@@ -240,12 +240,12 @@ void main() {
     await device.ready();
   });
 
-  Future<void> closedAndSilent() async {
+  Future<void> closedAndSilent({required String? language}) async {
     await device.account.signOut();
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(device.account.state, isA<SignedOut>());
     expect(device.settings.state.accountId, isNull);
-    expect(device.settings.state.language, isNull);
+    expect(device.settings.state.language, language);
     expect(device.heard.errors, isEmpty);
   }
 
@@ -265,7 +265,8 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     await out;
-    await closedAndSilent();
+    // The account never opened, so its language was never shown.
+    await closedAndSilent(language: null);
   });
 
   test('signing out as the account opens', () async {
@@ -279,6 +280,7 @@ void main() {
         .then((_) => out.complete(device.account.signOut()));
     unawaited(device.waiting.sync.tryNow());
     await out.future;
-    await closedAndSilent();
+    // It opened first, with its language.
+    await closedAndSilent(language: 'ar');
   });
 }

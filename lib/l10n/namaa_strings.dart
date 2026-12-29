@@ -923,11 +923,41 @@ abstract class NamaaStrings {
   /// **'name@mail.com'**
   String get accountEmailHint;
 
-  /// No description provided for @accountPasswordRule.
+  /// شرط تحت كلمة السر الجديدة
   ///
   /// In ar, this message translates to:
   /// **'8 حروف أو أكتر'**
-  String get accountPasswordRule;
+  String get passwordRuleLength;
+
+  /// شرط تحت كلمة السر الجديدة
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم'**
+  String get passwordRuleNumber;
+
+  /// شرط تحت كلمة السر الجديدة
+  ///
+  /// In ar, this message translates to:
+  /// **'رمز زي #'**
+  String get passwordRuleSymbol;
+
+  /// لقارئ الشاشة
+  ///
+  /// In ar, this message translates to:
+  /// **'{rule}، تمام'**
+  String passwordRuleMet(String rule);
+
+  /// لقارئ الشاشة
+  ///
+  /// In ar, this message translates to:
+  /// **'{rule}، لسه'**
+  String passwordRuleNotMet(String rule);
+
+  /// لقارئ الشاشة
+  ///
+  /// In ar, this message translates to:
+  /// **'{rule}، ناقص'**
+  String passwordRuleMissing(String rule);
 
   /// No description provided for @accountCreateButton.
   ///
@@ -1019,17 +1049,17 @@ abstract class NamaaStrings {
   /// **'ادخل بيه'**
   String get accountEmailTakenGo;
 
-  /// No description provided for @accountPasswordShort.
-  ///
-  /// In ar, this message translates to:
-  /// **'كلمة السر لازم تكون 8 حروف على الأقل.'**
-  String get accountPasswordShort;
-
   /// No description provided for @accountPasswordLeaked.
   ///
   /// In ar, this message translates to:
   /// **'كلمة السر دي اتسربت قبل كده. اختار غيرها.'**
   String get accountPasswordLeaked;
+
+  /// No description provided for @accountPasswordLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمة السر طويلة. قصّرها شوية.'**
+  String get accountPasswordLong;
 
   /// No description provided for @commonOffline.
   ///

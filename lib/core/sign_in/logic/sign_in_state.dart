@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:material_ui/material_ui.dart' show StringCharacters;
+import 'package:namaa/foundation/account/password_rule.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 
 part 'sign_in_state.freezed.dart';
@@ -30,7 +31,7 @@ enum SignInField { email, password }
 
 enum EmailProblem { malformed, taken }
 
-enum PasswordProblem { short, leaked, empty }
+enum PasswordProblem { incomplete, leaked, long, empty }
 
 /// The line about the whole screen.
 enum SignInNews { offline, tooMany, unexpected, wrong }
@@ -59,6 +60,9 @@ abstract class SignInState with _$SignInState {
 
     /// How many characters the password has.
     @Default(0) int letters,
+
+    /// What a new password has of what it needs.
+    @Default(<PasswordRule>{}) Set<PasswordRule> metRules,
     @Default(false) bool busy,
     EmailProblem? emailProblem,
     PasswordProblem? passwordProblem,
@@ -83,9 +87,6 @@ abstract class SignInState with _$SignInState {
     @Default(false) bool accepted,
   }) = _SignInState;
 
-  /// The least that a password may have.
-  static const passwordLength = 8;
-
   /// So many letters wake the plant.
   static const wakes = 5;
 
@@ -96,6 +97,17 @@ abstract class SignInState with _$SignInState {
   /// A code is on its way to the server, or was taken: nothing changes.
   bool get codeHeld => message == CodeMessage.checking || accepted;
 
+  /// A new password has all that it needs.
+  bool get passwordComplete => metRules.length == PasswordRule.values.length;
+
+  /// How much of a new password is there, from 0 to 1: half of it is its
+  /// length, and a quarter each the number and the symbol.
+  double get _share =>
+      math.min(PasswordRule.leastLength, letters) /
+          (PasswordRule.leastLength * 2) +
+      (metRules.contains(PasswordRule.number) ? 0.25 : 0) +
+      (metRules.contains(PasswordRule.symbol) ? 0.25 : 0);
+
   /// Which codes the code screen asks for.
   CodeKind get codeKind =>
       flow == CodeFlow.forgot ? CodeKind.recover : CodeKind.confirm;
@@ -104,20 +116,17 @@ abstract class SignInState with _$SignInState {
   double get thirst => switch (screen) {
     SignInScreen.forgot => 1,
     SignInScreen.code => flow == CodeFlow.forgot ? 0.72 : 0,
-    SignInScreen.newPassword =>
-      0.42 * (1 - math.min(1, letters / passwordLength)),
+    SignInScreen.newPassword => 0.42 * (1 - _share),
     _ => 0,
   };
 
   /// How much of the plant is out, from 0 to 1.
   double get growth {
     if (screen != SignInScreen.create) return 1;
-    if (passwordProblem == PasswordProblem.leaked) return 0.6;
     final e = isEmail(email)
         ? 1.0
         : math.min(0.8, email.trim().characters.length / 16);
-    final p = math.min(1.0, letters / passwordLength);
-    return 0.26 + 0.74 * (e + p) / 2;
+    return 0.26 + 0.74 * (e + _share) / 2;
   }
 
   /// How deep the plant sleeps, from 0 to 1.

@@ -61,8 +61,8 @@ NamaaField passwordField(
   required String autofillHint,
   required ValueChanged<String> onChanged,
   required VoidCallback onSubmitted,
-  String? help,
   String? error,
+  NamaaNewPassword? newPassword,
   Widget? noteEnd,
 }) => NamaaField(
   key: const Key('field_password'),
@@ -72,8 +72,8 @@ NamaaField passwordField(
   focusNode: focusNode,
   autofillHints: [autofillHint],
   readOnly: state.busy,
-  help: help,
   error: error,
+  newPassword: newPassword,
   noteEnd: noteEnd,
   style: plan.field,
   labelStyle: plan.label,
@@ -83,6 +83,37 @@ NamaaField passwordField(
   noteIndent: plan.noteIndent,
   onChanged: onChanged,
   onSubmitted: (_) => onSubmitted(),
+);
+
+/// The field of a new password, with what it needs under it.
+NamaaField newPasswordField(
+  BuildContext context,
+  AccountPlan plan,
+  SignInState state, {
+  required TextEditingController controller,
+  required FocusNode focusNode,
+  required ValueChanged<String> onChanged,
+  required VoidCallback onSubmitted,
+}) => passwordField(
+  context,
+  plan,
+  state,
+  controller: controller,
+  focusNode: focusNode,
+  autofillHint: AutofillHints.newPassword,
+  // An incomplete one is said by the rules themselves.
+  error: switch (state.passwordProblem) {
+    PasswordProblem.leaked => NamaaStrings.of(context).accountPasswordLeaked,
+    PasswordProblem.long => NamaaStrings.of(context).accountPasswordLong,
+    _ => null,
+  },
+  newPassword: NamaaNewPassword(
+    met: state.metRules,
+    letters: state.letters,
+    missing: state.passwordProblem == PasswordProblem.incomplete,
+  ),
+  onChanged: onChanged,
+  onSubmitted: onSubmitted,
 );
 
 /// The news of the screen, and the button under it.

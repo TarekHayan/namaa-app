@@ -29,8 +29,8 @@ abstract class DeviceSettings with _$DeviceSettings {
     /// enters, or signs out by themself.
     @Default(false) bool endedByServer,
 
-    /// The language of the account that is open, or the one that was chosen
-    /// before there was one. Null follows the device.
+    /// The language of the account that is open, or the last one that was used
+    /// here. Null follows the device.
     String? language,
 
     /// The account that opens with the app.

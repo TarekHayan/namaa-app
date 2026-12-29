@@ -20,6 +20,7 @@ import 'package:namaa/core/welcome/stage/welcome_scope.dart';
 import 'package:namaa/core/welcome/welcome_page.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/account/account_state.dart';
+import 'package:namaa/foundation/account/password_rule.dart';
 import 'package:namaa/foundation/sync/sync_cubit.dart';
 import 'package:namaa/foundation/settings/device_settings_cubit.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
@@ -47,7 +48,11 @@ var _errors = 0;
 /// Each run has its own accounts.
 late final String _name;
 String get _email => '$_name@example.com';
-const _first = 'first1secret', _second = 'second2secret';
+const _first = 'first1-secret', _second = 'second2@secret';
+
+/// In the public list of leaked passwords, and longer than the server takes.
+const _leaked = 'Password1!';
+final _long = 'a1-${'x' * 70}';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -61,7 +66,9 @@ Future<void> main() async {
   await WidgetsBinding.instance.endOfFrame;
   _listen();
   try {
-    await _settle(language, theme);
+    // The account got the other language at the end of the run before.
+    final before = language == 'ar' ? 'en' : 'ar';
+    await _settle(run == 'after' ? before : language, theme);
     switch (run) {
       case 'all':
         await _all();
@@ -155,6 +162,9 @@ Future<void> _settle(String language, String theme) async {
     'motion ${MediaQuery.disableAnimationsOf(context) ? 'reduced' : 'full'}',
   );
   if (speaks == language && looks == theme) return;
+  if (find.byType(PlaceholderPage).evaluate().isNotEmpty) {
+    _expect(speaks == language, 'the app opens in the language of the account');
+  }
   await dependencies<DeviceSettingsCubit>().change(
     (now) => now.copyWith(
       language: language,
@@ -217,9 +227,20 @@ Future<void> _create() async {
     await _say('the keyboard is $keyboard');
   }
   await _picture('03-email');
-  await _write('field_password', _first);
+  await _sizes();
+  await _refused(
+    'short-one',
+    {PasswordRule.length, PasswordRule.symbol},
+    PasswordProblem.incomplete,
+    '03a-incomplete',
+  );
+  await _refused(_leaked, _all3, PasswordProblem.leaked, '03b-leaked');
+  await _refused(_long, _all3, PasswordProblem.long, '03c-long');
+  await _write('field_password', _first, clear: true);
   await _wait(900);
   await _picture('04-password');
+  _expect(_state.metRules.length == 3, 'all three rules are met');
+  _expect(_state.passwordProblem == null, 'writing takes the problem away');
   _expect(_state.email == _email, 'the email arrives as it was typed');
   _expect(_state.letters == _first.length, 'the password, too');
 
@@ -267,6 +288,61 @@ Future<void> _create() async {
   await _ok('an account is made');
 }
 
+final _all3 = {...PasswordRule.values};
+
+/// A new password that is not taken, and what is said about it.
+Future<void> _refused(
+  String password,
+  Set<PasswordRule> met,
+  PasswordProblem problem,
+  String picture,
+) async {
+  await _write('field_password', password, clear: true);
+  await _wait(700);
+  await _picture('$picture-written');
+  _expect(
+    _state.metRules.length == met.length && _state.metRules.containsAll(met),
+    'the rules of $picture: ${_state.metRules}',
+  );
+  if (_mobile) await _hideKeyboard();
+  await _press('main_button');
+  await _until(() => _state.passwordProblem == problem, picture, 15);
+  await _wait(900);
+  await _picture(picture);
+  _expect(_state.screen == SignInScreen.create, '$picture stays here');
+  await _ok(picture);
+}
+
+/// The form of an iPad, and the language on a low phone, with the keyboard.
+Future<void> _sizes() async {
+  final view = MediaQuery.of(_c.element(find.byType(AccountStage)));
+  final field = _c.getRect(find.byKey(const Key('field_email')).first);
+  final keyboard = view.viewInsets.bottom;
+  final language = find
+      .byKey(const Key('language_button'))
+      .hitTestable()
+      .evaluate()
+      .isNotEmpty;
+  await _say(
+    'sizes: page ${view.size.width} x ${view.size.height}, keyboard '
+    '$keyboard, form ${field.left} to ${field.right}, language '
+    '${language ? 'shows' : 'is away'}',
+  );
+  if (!_mobile) return;
+  if (view.size.width > 552) {
+    _expect((field.width - 520).abs() < 1, 'the form is 520 wide');
+    _expect((field.center.dx - view.size.width / 2).abs() < 1, 'in the middle');
+  }
+  if (keyboard > 0) {
+    _expect(language == view.size.height > 680, 'the language on a low phone');
+  }
+  if (keyboard > 0 && view.size.height <= 680) {
+    await _hideKeyboard();
+    _expect(_shows('language_button'), 'the language is back');
+    await _picture('03-language-back');
+  }
+}
+
 /// The code was taken: getting ready, and then the app.
 Future<void> _in(String number) async {
   await _until(
@@ -300,6 +376,7 @@ Future<void> _opened() async {
 
 /// With all saved.
 Future<void> _signOut(String number) async {
+  final spoken = _language;
   await _press('placeholder_out');
   await _until(() => _shows('sign_out_message'), 'the question');
   await _wait(1200);
@@ -328,6 +405,7 @@ Future<void> _signOut(String number) async {
   await _picture('$number-out');
   _expect(_text('field_email').isEmpty, 'nothing of the account stays');
   _expect(dependencies<AccountCubit>().state is SignedOut, 'signed out');
+  _expect(_language == spoken, 'the language stays');
   await _ok('signing out');
 }
 
@@ -411,6 +489,7 @@ Future<void> _after() async {
 
   // The server ends the session, as it does when the password changes on
   // another device.
+  final spoken = _language;
   final account = (dependencies<AccountCubit>().state as SignedIn).account;
   await http.post(
     Uri.parse('$_server/admin/auth'),
@@ -421,6 +500,7 @@ Future<void> _after() async {
   await _wait(1800);
   _expect(_state.safety, 'it says that the account was closed for safety');
   await _picture('70-ended-by-server');
+  _expect(_language == spoken, 'the language stays, also then');
   await _write('field_email', _email.replaceFirst('after', 'all'));
   await _write('field_password', _second);
   if (_mobile) await _hideKeyboard();

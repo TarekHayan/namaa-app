@@ -40,7 +40,7 @@ void main() {
 
   SignInState state() => cubit.state;
 
-  void write([String email = 'sara@mail.com', String password = '12345678']) {
+  void write([String email = 'sara@mail.com', String password = '123456#8']) {
     cubit
       ..emailChanged(email)
       ..passwordChanged(password);
@@ -73,12 +73,15 @@ void main() {
       ..leaveEmail()
       ..leavePassword();
     expect(state().emailProblem, EmailProblem.malformed);
-    expect(state().passwordProblem, PasswordProblem.short);
+    expect(state().passwordProblem, PasswordProblem.incomplete);
     expect(state().refusals, 0);
 
-    write('sara@', '1234567');
-    expect(state().emailProblem, EmailProblem.malformed);
-    expect(state().passwordProblem, PasswordProblem.short);
+    // Each time something else is missing.
+    for (final password in ['12345#7', '12345678', 'password#']) {
+      write('sara@', password);
+      expect(state().emailProblem, EmailProblem.malformed);
+      expect(state().passwordProblem, PasswordProblem.incomplete);
+    }
 
     write();
     expect(state().emailProblem, isNull);
@@ -88,7 +91,7 @@ void main() {
   test('the button checks both and sends the focus to the first', () async {
     await cubit.create();
     expect(state().emailProblem, EmailProblem.malformed);
-    expect(state().passwordProblem, PasswordProblem.short);
+    expect(state().passwordProblem, PasswordProblem.incomplete);
     expect(state().focus, SignInField.email);
     expect(state().refusals, 1);
 
@@ -101,13 +104,13 @@ void main() {
 
   test('it is busy once, trims the email and goes on to the code', () async {
     account.hold = Completer();
-    write(' sara@mail.com ', ' 1234567');
+    write(' sara@mail.com ', ' 12345#7');
     final first = cubit.create();
     await cubit.create();
     expect(state().busy, isTrue);
     account.hold!.complete();
     await first;
-    expect(account.made, [('sara@mail.com', ' 1234567')]);
+    expect(account.made, [('sara@mail.com', ' 12345#7')]);
     expect(state().busy, isFalse);
     expect(state().screen, SignInScreen.code);
     expect(state().email, ' sara@mail.com ');
@@ -129,8 +132,13 @@ void main() {
         (null, PasswordProblem.leaked, null, SignInField.password),
       ),
       (
+        SignInProblem.longPassword,
+        (null, PasswordProblem.long, null, SignInField.password),
+      ),
+      (
         SignInProblem.weakPassword,
-        (null, PasswordProblem.short, null, SignInField.password),
+        // What the rules here ask for is there, so nothing can be shown.
+        (null, null, SignInNews.unexpected, null),
       ),
       (SignInProblem.offline, (null, null, SignInNews.offline, null)),
       (SignInProblem.tooMany, (null, null, SignInNews.tooMany, null)),
@@ -161,7 +169,7 @@ void main() {
     write();
     account.answer = SignInProblem.emailTaken;
     await cubit.create();
-    cubit.passwordChanged('123456789');
+    cubit.passwordChanged('1234567#9');
     expect(state().emailProblem, EmailProblem.taken);
     cubit.leaveEmail();
     expect(state().emailProblem, EmailProblem.taken);
@@ -191,15 +199,25 @@ void main() {
     expect(state().growth, closeTo(0.26 + 0.74 * (4 / 16) / 2, 1e-9));
     cubit.emailChanged('a-very-long-name-without-a-domain');
     expect(state().growth, closeTo(0.26 + 0.74 * 0.8 / 2, 1e-9));
-    write('sara@mail.com', '1234');
-    expect(state().growth, closeTo(0.26 + 0.74 * 1.5 / 2, 1e-9));
-    write('sara@mail.com', '123456789');
+    // Half of the password is its length, and a quarter each the number and
+    // the symbol.
+    for (final (password, share) in [
+      ('nama', 0.25),
+      ('nam4', 0.5),
+      ('na#4', 0.75),
+      ('123456789', 0.75),
+    ]) {
+      write('sara@mail.com', password);
+      expect(state().growth, closeTo(0.26 + 0.74 * (1 + share) / 2, 1e-9));
+    }
+    write('sara@mail.com', '12345678#');
     expect(state().growth, closeTo(1, 1e-9));
 
     account.answer = SignInProblem.leakedPassword;
     await cubit.create();
-    expect(state().growth, 0.6);
-    cubit.passwordChanged('1234567890');
+    // The plant keeps what it grew.
+    expect(state().growth, closeTo(1, 1e-9));
+    cubit.passwordChanged('12345678#0');
     expect(state().growth, closeTo(1, 1e-9));
   });
 
@@ -211,7 +229,7 @@ void main() {
 
   group('the code', () {
     Future<void> toCode() async {
-      write(' sara@mail.com ', 'a secret password');
+      write(' sara@mail.com ', 'a secret password 1!');
       await cubit.create();
     }
 
@@ -230,7 +248,7 @@ void main() {
       cubit.back();
       expect(state().screen, SignInScreen.create);
       expect(state().email, ' sara@mail.com ');
-      expect(state().letters, 17);
+      expect(state().letters, 20);
     });
 
     test('is checked once it has six digits, with what was written', () async {
@@ -250,7 +268,7 @@ void main() {
       account.codeHold!.complete();
       await first;
       expect(account.confirmed, [
-        ('sara@mail.com', '123456', 'a secret password'),
+        ('sara@mail.com', '123456', 'a secret password 1!'),
       ]);
       expect(state().accepted, isTrue);
       expect(state().message, CodeMessage.none);
@@ -386,16 +404,27 @@ void main() {
       }
     });
 
+    test('a password from before the rules still signs in', () async {
+      for (final password in ['abc', '12345678', 'namaa2026']) {
+        write('sara@mail.com', password);
+        cubit.leavePassword();
+        expect(state().passwordProblem, isNull);
+        await cubit.signIn();
+        expect(state().passwordProblem, isNull, reason: password);
+        expect(state().focus, isNot(SignInField.password));
+      }
+    });
+
     test('an email never confirmed gets a code, and comes back', () async {
       account.signInAnswer = SignInProblem.notConfirmed;
-      write(' sara@mail.com ', 'a secret password');
+      write(' sara@mail.com ', 'a secret password 1!');
       await cubit.signIn();
       expect(account.sent, [(CodeKind.confirm, 'sara@mail.com')]);
       expect(state().screen, SignInScreen.code);
       expect(state().flow, CodeFlow.confirm);
       expect(state().busy, isFalse);
       await cubit.check('123456');
-      expect(account.confirmed.single.$3, 'a secret password');
+      expect(account.confirmed.single.$3, 'a secret password 1!');
 
       final other = SignInCubit(account, signIn: true)
         ..emailChanged('sara@mail.com')
@@ -414,11 +443,12 @@ void main() {
     });
 
     test('the email goes to the other screen, the password does not', () async {
-      write('sara', 'a secret password');
+      write('sara', 'a secret password 1!');
       await cubit.signIn();
       cubit.moveTo(SignInScreen.create);
       expect(state().email, 'sara');
       expect(state().letters, 0);
+      expect(state().metRules, isEmpty);
       expect(state().emailProblem, EmailProblem.malformed);
       expect(state().passwordProblem, isNull);
       expect(state().fromCreate, isFalse);
@@ -549,47 +579,49 @@ void main() {
       expect(state().accepted, isFalse);
     });
 
-    test('the plant is thirsty until the new password is long', () async {
+    test('the plant is thirsty until the new password is complete', () async {
       expect(state().thirst, 1);
       await cubit.sendRecovery();
       expect(state().thirst, 0.72);
       await cubit.check('123456');
       cubit.askNewPassword();
       expect(state().thirst, 0.42);
-      cubit.passwordChanged('1234');
+      expect(state().metRules, isEmpty);
+      cubit.passwordChanged('nam4');
       expect(state().thirst, closeTo(0.21, 1e-9));
-      cubit.passwordChanged('123456789');
+      cubit.passwordChanged('12345678#');
       expect(state().thirst, 0);
       cubit.moveTo(SignInScreen.signIn);
       expect(state().thirst, 0);
     });
 
-    test('a short new password is told, and nothing is asked', () async {
+    test('an incomplete new password is told, and nothing is asked', () async {
       await toNewPassword();
       cubit
-        ..passwordChanged('1234567')
+        ..passwordChanged('namaa2026')
         ..leavePassword();
-      expect(state().passwordProblem, PasswordProblem.short);
+      expect(state().passwordProblem, PasswordProblem.incomplete);
       cubit.passwordChanged('');
       await cubit.choosePassword();
-      expect(state().passwordProblem, PasswordProblem.short);
+      expect(state().passwordProblem, PasswordProblem.incomplete);
       expect(state().focus, SignInField.password);
       expect(account.chosen, isEmpty);
     });
 
     test('the new password lets the person in', () async {
       await toNewPassword();
-      cubit.passwordChanged('namaa2026');
+      cubit.passwordChanged('namaa#2026');
       await cubit.choosePassword();
-      expect(account.chosen, ['namaa2026']);
+      expect(account.chosen, ['namaa#2026']);
       expect(state().accepted, isTrue);
       expect(state().busy, isTrue);
-      expect(state().toString(), isNot(contains('namaa2026')));
+      expect(state().toString(), isNot(contains('namaa#2026')));
     });
 
     for (final (problem, told, news) in const [
       (SignInProblem.leakedPassword, PasswordProblem.leaked, null),
-      (SignInProblem.weakPassword, PasswordProblem.short, null),
+      (SignInProblem.longPassword, PasswordProblem.long, null),
+      (SignInProblem.weakPassword, null, SignInNews.unexpected),
       (SignInProblem.offline, null, SignInNews.offline),
       (SignInProblem.tooMany, null, SignInNews.tooMany),
       (SignInProblem.unexpected, null, SignInNews.unexpected),
@@ -597,25 +629,26 @@ void main() {
       test('a new password that is ${problem.name} stays there', () async {
         account.chooseAnswer = problem;
         await toNewPassword();
-        cubit.passwordChanged('namaa2026');
+        cubit.passwordChanged('namaa#2026');
         await cubit.choosePassword();
         expect(state().screen, SignInScreen.newPassword);
         expect(state().passwordProblem, told);
         expect(state().news, news);
         expect(state().busy, isFalse);
-        expect(state().letters, 9);
+        expect(state().letters, 10);
       });
     }
 
     test('a recovery that is gone starts over, with news', () async {
       account.chooseAnswer = SignInProblem.wrongCode;
       await toNewPassword();
-      cubit.passwordChanged('namaa2026');
+      cubit.passwordChanged('namaa#2026');
       await cubit.choosePassword();
       expect(state().screen, SignInScreen.forgot);
       expect(state().news, SignInNews.unexpected);
       expect(state().email, 'nour@mail.com');
       expect(state().letters, 0);
+      expect(state().metRules, isEmpty);
       expect(state().busy, isFalse);
     });
 
@@ -643,7 +676,7 @@ void main() {
       addTearDown(real.close);
       real
         ..emailChanged(email)
-        ..passwordChanged('namaa2026');
+        ..passwordChanged('namaa#2026');
       await real.create();
       expect(real.state.screen, SignInScreen.code);
       await real.check('000000');

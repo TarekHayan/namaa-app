@@ -128,7 +128,6 @@ class _SignInState extends State<_SignIn> {
   /// The screen that shows, to tell where a new one was come from.
   late SignInScreen _shown = _cubit.state.screen;
   bool _began = false;
-  int _letters = 0;
 
   /// The check has taken long enough to be told.
   bool _slow = false;
@@ -407,7 +406,6 @@ class _SignInState extends State<_SignIn> {
       fields.password.clear();
     }
     _code.clear();
-    _letters = 0;
   }
 
   /// To signing in, from waiting for the account or from having just got in.
@@ -563,20 +561,18 @@ class _SignInState extends State<_SignIn> {
         listener: _accepted,
       ),
       BlocListener<SignInCubit, SignInState>(
-        listenWhen: (before, now) => before.letters != now.letters,
+        listenWhen: (before, now) =>
+            !before.passwordComplete && now.passwordComplete,
         listener: (context, state) {
-          const enough = SignInState.passwordLength;
-          // Only a new password has a least length.
+          // Only a new password has rules.
           final screen = state.screen;
-          if ((screen == SignInScreen.create ||
-                  screen == SignInScreen.newPassword) &&
-              _letters < enough &&
-              state.letters >= enough) {
-            NamaaHaptics.tick(context);
-            // The thirsty plant stands again.
-            if (screen == SignInScreen.newPassword) _pot.bloom();
+          if (screen != SignInScreen.create &&
+              screen != SignInScreen.newPassword) {
+            return;
           }
-          _letters = state.letters;
+          NamaaHaptics.tick(context);
+          // The thirsty plant stands again.
+          if (screen == SignInScreen.newPassword) _pot.bloom();
         },
       ),
       // Writing woke the plant.

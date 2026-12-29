@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart' show StringCharacters;
 import 'package:namaa/core/sign_in/logic/sign_in_state.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
+import 'package:namaa/foundation/account/password_rule.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
 
@@ -50,13 +51,16 @@ class SignInCubit extends Cubit<SignInState> {
   void passwordChanged(String text) {
     if (text == _password) return;
     _password = text;
+    final met = PasswordRule.metBy(text);
     final stays =
-        state.passwordProblem == PasswordProblem.short && _isShort(text);
+        state.passwordProblem == PasswordProblem.incomplete &&
+        met.length < PasswordRule.values.length;
     emit(
       state.copyWith(
         letters: text.characters.length,
+        metRules: met,
         asleep: _sleeps(state.email.characters.length + text.characters.length),
-        passwordProblem: stays ? PasswordProblem.short : null,
+        passwordProblem: stays ? PasswordProblem.incomplete : null,
         news: null,
       ),
     );
@@ -70,15 +74,15 @@ class SignInCubit extends Cubit<SignInState> {
   }
 
   void leavePassword() {
-    // Only a new password has a least length.
+    // Only a new password has rules.
     if (state.screen != SignInScreen.create &&
         state.screen != SignInScreen.newPassword) {
       return;
     }
     final told = state.passwordProblem != null;
     if (state.busy || told || _password.isEmpty) return;
-    if (_isShort(_password)) {
-      emit(state.copyWith(passwordProblem: PasswordProblem.short));
+    if (_isIncomplete(_password)) {
+      emit(state.copyWith(passwordProblem: PasswordProblem.incomplete));
     }
   }
 
@@ -88,7 +92,9 @@ class SignInCubit extends Cubit<SignInState> {
     final email = SignInState.isEmail(state.email)
         ? null
         : EmailProblem.malformed;
-    final password = _isShort(_password) ? PasswordProblem.short : null;
+    final password = _isIncomplete(_password)
+        ? PasswordProblem.incomplete
+        : null;
     if (email != null || password != null) {
       return _refuse(email: email, password: password);
     }
@@ -114,8 +120,8 @@ class SignInCubit extends Cubit<SignInState> {
         _refuse(email: EmailProblem.malformed);
       case SignInProblem.leakedPassword:
         _refuse(password: PasswordProblem.leaked);
-      case SignInProblem.weakPassword:
-        _refuse(password: PasswordProblem.short);
+      case SignInProblem.longPassword:
+        _refuse(password: PasswordProblem.long);
       default:
         _refuse(news: _newsOf(problem));
     }
@@ -127,7 +133,7 @@ class SignInCubit extends Cubit<SignInState> {
     final email = SignInState.isEmail(state.email)
         ? null
         : EmailProblem.malformed;
-    // An account that exists may have a password of any length.
+    // An account that exists may have any password.
     final password = _password.isEmpty ? PasswordProblem.empty : null;
     if (email != null || password != null) {
       return _refuse(email: email, password: password);
@@ -183,6 +189,7 @@ class SignInCubit extends Cubit<SignInState> {
       state.copyWith(
         screen: SignInScreen.newPassword,
         letters: 0,
+        metRules: const {},
         message: CodeMessage.none,
         accepted: false,
         resending: false,
@@ -195,7 +202,9 @@ class SignInCubit extends Cubit<SignInState> {
   /// Saves the new password and lets the person in.
   Future<void> choosePassword() async {
     if (state.busy) return;
-    if (_isShort(_password)) return _refuse(password: PasswordProblem.short);
+    if (_isIncomplete(_password)) {
+      return _refuse(password: PasswordProblem.incomplete);
+    }
     emit(state.copyWith(busy: true, passwordProblem: null, news: null));
     final problem = await _account.chooseNewPassword(_password);
     if (isClosed) return;
@@ -204,12 +213,18 @@ class SignInCubit extends Cubit<SignInState> {
         emit(state.copyWith(accepted: true));
       case SignInProblem.leakedPassword:
         _refuse(password: PasswordProblem.leaked);
-      case SignInProblem.weakPassword:
-        _refuse(password: PasswordProblem.short);
+      case SignInProblem.longPassword:
+        _refuse(password: PasswordProblem.long);
       // What the code gave is gone, so it starts over.
       case SignInProblem.wrongCode:
         _password = '';
-        emit(state.copyWith(screen: SignInScreen.forgot, letters: 0));
+        emit(
+          state.copyWith(
+            screen: SignInScreen.forgot,
+            letters: 0,
+            metRules: const {},
+          ),
+        );
         _refuse(news: SignInNews.unexpected);
       default:
         _refuse(news: _newsOf(problem));
@@ -248,6 +263,7 @@ class SignInCubit extends Cubit<SignInState> {
         asleep: false,
         safety: false,
         letters: 0,
+        metRules: const {},
         emailProblem: malformed ? EmailProblem.malformed : null,
         passwordProblem: null,
         news: null,
@@ -429,6 +445,6 @@ class SignInCubit extends Cubit<SignInState> {
   /// Once awake it stays so.
   bool _sleeps(int written) => state.asleep && written < SignInState.wakes;
 
-  static bool _isShort(String password) =>
-      password.characters.length < SignInState.passwordLength;
+  static bool _isIncomplete(String password) =>
+      PasswordRule.metBy(password).length < PasswordRule.values.length;
 }

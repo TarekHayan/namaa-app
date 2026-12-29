@@ -7,7 +7,6 @@ import 'package:namaa/app/widgets/namaa_link.dart';
 import 'package:namaa/core/sign_in/logic/sign_in_cubit.dart';
 import 'package:namaa/core/sign_in/logic/sign_in_state.dart';
 import 'package:namaa/core/sign_in/pieces/form_parts.dart';
-import 'package:namaa/core/sign_in/pieces/password_dots.dart';
 import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/core/sign_in/stage/account_plan.dart';
 import 'package:namaa/core/sign_in/stage/account_stage.dart';
@@ -88,22 +87,12 @@ class CreateAccountForm {
         gap: plan.beforeFields,
       ),
       AccountPart(
-        passwordField(
+        newPasswordField(
           context,
           plan,
           state,
           controller: password,
           focusNode: passwordFocus,
-          autofillHint: AutofillHints.newPassword,
-          help: strings.accountPasswordRule,
-          error: switch (state.passwordProblem) {
-            PasswordProblem.short => strings.accountPasswordShort,
-            PasswordProblem.leaked => strings.accountPasswordLeaked,
-            PasswordProblem.empty || null => null,
-          },
-          noteEnd: state.passwordProblem == null
-              ? PasswordDots(state.letters)
-              : null,
           onChanged: (text) {
             cubit.passwordChanged(text);
             pot.stir();

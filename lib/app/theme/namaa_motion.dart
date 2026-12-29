@@ -80,4 +80,7 @@ abstract final class NamaaTiming {
   /// A command shows what its icon means, then the menu closes.
   static const Duration commandClose = Duration(milliseconds: 240);
   static const Duration hapticGap = Duration(milliseconds: 40);
+
+  /// Typing has stopped, and the rules of a new password are read out.
+  static const Duration rulesRead = Duration(milliseconds: 900);
 }

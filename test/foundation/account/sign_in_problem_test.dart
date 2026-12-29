@@ -33,6 +33,14 @@ void main() {
       ),
       SignInProblem.emailInvalid,
     ),
+    (
+      server(
+        'validation_failed',
+        '400',
+        'Password cannot be longer than 72 characters',
+      ),
+      SignInProblem.longPassword,
+    ),
     (server('validation_failed'), SignInProblem.unexpected),
     (server('otp_expired', '403'), SignInProblem.wrongCode),
     (server('over_email_send_rate_limit', '429'), SignInProblem.tooMany),
