@@ -3,7 +3,8 @@ name: Trial of the apps
 # The real app for an iPhone and a Mac. Apple signs neither: the owner signs the
 # iPhone's on Windows with Sideloadly. Beside them, a simulator, a Mac and Linux
 # open the app and press Google, to see its window or the browser. A commit with
-# [try] in its message does only that.
+# [try] in its message does only that, and
+# one with [only android] tries only that.
 #
 # Anyone can download what a public repository builds, so the app, the pictures
 # and the address of the server are locked with BUILD_PASSWORD. To open one:
@@ -20,7 +21,7 @@ env:
 
 jobs:
   phone:
-    if: ${{ !contains(github.event.head_commit.message, '[try]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[try]') && !contains(github.event.head_commit.message, '[only android]') }}
     name: The app
     # The other pool has no free runners.
     runs-on: macos-26-intel
@@ -69,6 +70,7 @@ jobs:
           retention-days: 7
 
   window:
+    if: ${{ !contains(github.event.head_commit.message, '[only android]') }}
     name: The window of Google
     runs-on: macos-26-intel
     timeout-minutes: 45
@@ -109,6 +111,7 @@ jobs:
           retention-days: 3
 
   mac:
+    if: ${{ !contains(github.event.head_commit.message, '[only android]') }}
     name: Mac
     runs-on: macos-26-intel
     timeout-minutes: 60
@@ -153,6 +156,7 @@ jobs:
           retention-days: 3
 
   linux:
+    if: ${{ !contains(github.event.head_commit.message, '[only android]') }}
     name: Linux
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -198,5 +202,84 @@ jobs:
         if: always()
         with:
           name: linux
+          path: out
+          retention-days: 3
+
+  android:
+    name: Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults: *bash
+    steps:
+      - *code
+      - *flutter
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - *fonts
+      - *server
+      # Drawn by the processor, as here, the emulator itself ends when Impeller
+      # draws a gradient: https://github.com/flutter/flutter/issues/197912
+      - name: Draw with Skia on this emulator
+        run: |
+          python3 - <<'E'
+          import re
+          path = 'android/app/src/main/AndroidManifest.xml'
+          text = open(path).read()
+          assert 'EnableImpeller' not in text
+          text, n = re.subn(r'(<application\b[^>]*>)', r'\1<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>', text)
+          assert n == 1
+          open(path, 'w').write(text)
+          E
+      - name: Build the check
+        run: |
+          flutter build apk --release --target-platform android-x64 -t check/google_check.dart --dart-define-from-file=server.json
+          pkill -f gradle || true
+      - name: Start an Android phone
+        timeout-minutes: 12
+        run: |
+          # avdmanager and the emulator look in different places without this.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image="system-images;android-36;google_apis;x86_64"
+          yes | "$tools/sdkmanager" --licenses > /dev/null || true
+          "$tools/sdkmanager" "emulator" "platform-tools" "$image" > /dev/null
+          echo no | "$tools/avdmanager" create avd -n phone -k "$image" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 3 > emulator.txt 2>&1 &
+          adb="$ANDROID_HOME/platform-tools/adb"
+          timeout 180 "$adb" wait-for-device
+          for i in $(seq 1 60); do
+            [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 5
+          done
+          "$adb" install -r build/app/outputs/flutter-apk/app-release.apk
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Press Google
+        run: |
+          mkdir -p reports
+          sleep 20
+          adb shell dumpsys package com.google.android.gms | grep -m1 versionName
+          adb logcat -c
+          adb shell am start -n com.namaa.app/.MainActivity > /dev/null
+          for i in $(seq 1 120); do adb logcat -d | grep -q "CHECK pressed" && break; sleep 1; done
+          sleep 3; adb exec-out screencap -p > reports/3s.png
+          sleep 15; adb exec-out screencap -p > reports/window.png
+          adb shell dumpsys activity activities | grep -E "topResumedActivity" | head -2
+          adb logcat -d > reports/log.txt
+          grep -E "CHECK" reports/log.txt | cut -c1-200
+          adb shell input keyevent 4; sleep 6
+          adb exec-out screencap -p > reports/back.png
+          adb logcat -d | grep CHECK | tail -2 | cut -c1-200
+          adb logcat -d > reports/log.txt
+      - *lock
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android
           path: out
           retention-days: 3
