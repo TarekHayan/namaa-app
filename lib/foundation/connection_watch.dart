@@ -17,20 +17,21 @@ class ConnectionWatch {
   /// the try itself says.
   static Future<bool> isOnline() async {
     try {
-      return await _ask();
+      return await _isOnline();
     } on Exception {
       return true;
     }
   }
 
   Future<void> follow() async {
+    final net = Connectivity();
     try {
-      _online = await _ask();
+      _online = _connected(await net.checkConnectivity());
     } on Exception {
       return;
     }
     if (_closed) return;
-    _net = Connectivity().onConnectivityChanged.listen((now) {
+    _net = net.onConnectivityChanged.listen((now) {
       final online = _connected(now);
       if (online == _online) return;
       _online = online;
@@ -40,8 +41,8 @@ class ConnectionWatch {
 
   /// Once nobody follows the connection, the package on an Apple device stops
   /// looking, and its next answer is "none" before it has looked again. So a
-  /// "none" there is believed only when it stays.
-  static Future<bool> _ask() async {
+  /// "none" there is believed only when it stays. Who follows is told by itself.
+  static Future<bool> _isOnline() async {
     final net = Connectivity();
     var online = _connected(await net.checkConnectivity());
     final apple =
