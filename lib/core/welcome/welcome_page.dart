@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
@@ -9,6 +8,7 @@ import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_plant.dart';
+import 'package:namaa/app/widgets/namaa_upright.dart';
 import 'package:namaa/core/welcome/desktop/welcome_desktop.dart';
 import 'package:namaa/core/welcome/logic/welcome_cubit.dart';
 import 'package:namaa/core/welcome/logic/welcome_senses.dart';
@@ -46,10 +46,6 @@ class _WelcomePageState extends State<WelcomePage>
   static const _slowest = Duration(milliseconds: 600);
   bool _begun = false;
 
-  /// A phone stays upright here. A tablet turns as it likes.
-  static const double _tablet = 600;
-  bool _upright = false;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -68,12 +64,6 @@ class _WelcomePageState extends State<WelcomePage>
     );
     _states = parts.cubit.stream.listen(parts.world.follow);
     _events = parts.cubit.events.listen(_on);
-    if (mobile && MediaQuery.sizeOf(context).shortestSide < _tablet) {
-      _upright = true;
-      unawaited(
-        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
-      );
-    }
     _senses = WelcomeSenses(
       onPeak: () {
         if (parts.cubit.state.scene == WelcomeScene.friends) parts.cubit.run();
@@ -110,9 +100,6 @@ class _WelcomePageState extends State<WelcomePage>
       timer.cancel();
     }
     final parts = _parts!;
-    if (_upright) {
-      unawaited(SystemChrome.setPreferredOrientations([]));
-    }
     _senses?.close();
     unawaited(_states?.cancel());
     unawaited(_events?.cancel());
@@ -197,55 +184,59 @@ class _WelcomePageState extends State<WelcomePage>
   @override
   Widget build(BuildContext context) {
     final parts = _parts!, cubit = parts.cubit;
-    return Scaffold(
-      body: Stack(
-        children: [
-          // The launch prepares the glass, and Welcome opens without it.
-          const Positioned.fill(child: NamaaGlassWarmUp()),
-          if (!cubit.mobile)
-            BlocSelector<WelcomeCubit, WelcomeState, bool>(
-              bloc: cubit,
-              selector: (state) => state.opening,
-              builder: (context, opening) =>
-                  opening ? const WelcomeWarmUp() : const SizedBox.shrink(),
+    return NamaaUpright(
+      child: Scaffold(
+        body: Stack(
+          children: [
+            // The launch prepares the glass, and Welcome opens without it.
+            const Positioned.fill(child: NamaaGlassWarmUp()),
+            if (!cubit.mobile)
+              BlocSelector<WelcomeCubit, WelcomeState, bool>(
+                bloc: cubit,
+                selector: (state) => state.opening,
+                builder: (context, opening) =>
+                    opening ? const WelcomeWarmUp() : const SizedBox.shrink(),
+              ),
+            Positioned.fill(
+              child: ColoredBox(color: NamaaColors.of(context).bg),
             ),
-          Positioned.fill(child: ColoredBox(color: NamaaColors.of(context).bg)),
-          WelcomeScope(
-            parts: parts,
-            child: BlocBuilder<WelcomeCubit, WelcomeState>(
-              bloc: cubit,
-              builder: (context, state) => PopScope(
-                canPop: state.scene == WelcomeScene.plant,
-                onPopInvokedWithResult: (left, _) {
-                  if (!left) cubit.go(-1);
-                },
-                child: AbsorbPointer(
-                  absorbing: state.leaving,
-                  child: WelcomeTouch(
-                    parts: parts,
-                    onStart: _start,
-                    child: _StillFade(
-                      round: state.round,
-                      child: cubit.mobile
-                          ? WelcomeMobile(
-                              state: state,
-                              asked: _asked,
-                              onLanguage: _language,
-                              onStart: _start,
-                            )
-                          : WelcomeDesktop(
-                              state: state,
-                              asked: _asked,
-                              onLanguage: _language,
-                              onStart: _start,
-                            ),
+            WelcomeScope(
+              parts: parts,
+              child: BlocBuilder<WelcomeCubit, WelcomeState>(
+                bloc: cubit,
+                builder: (context, state) => PopScope(
+                  canPop: state.scene == WelcomeScene.plant,
+                  onPopInvokedWithResult: (left, _) {
+                    if (!left) cubit.go(-1);
+                  },
+                  child: AbsorbPointer(
+                    absorbing: state.leaving,
+                    child: WelcomeTouch(
+                      parts: parts,
+                      onStart: _start,
+                      child: _StillFade(
+                        round: state.round,
+                        child: cubit.mobile
+                            ? WelcomeMobile(
+                                state: state,
+                                asked: _asked,
+                                onLanguage: _language,
+                                onStart: _start,
+                              )
+                            : WelcomeDesktop(
+                                state: state,
+                                asked: _asked,
+                                onLanguage: _language,
+                                onStart: _start,
+                              ),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

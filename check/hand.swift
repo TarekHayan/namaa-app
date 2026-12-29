@@ -26,7 +26,7 @@ func mouse(_ type: CGEventType, _ to: CGPoint) {
   event.post(tap: .cghidEventTap)
 }
 let codes: [String: CGKeyCode] = [
-  "space": 49, "enter": 36, "up": 126, "down": 125, "left": 123, "right": 124,
+  "tab": 48, "esc": 53, "space": 49, "enter": 36, "up": 126, "down": 125, "left": 123, "right": 124,
   "1": 18, "2": 19, "3": 20, "4": 21, "5": 23, "6": 22, "7": 26, "8": 28,
 ]
 func key(_ name: String) {
@@ -72,6 +72,17 @@ case "scroll":
     .post(tap: .cghidEventTap)
 case "key":
   key(args[1])
+case "type":
+  for letter in args[1] {
+    for down in [true, false] {
+      let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down)!
+      event.flags = []
+      var units = Array(String(letter).utf16)
+      event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: &units)
+      event.post(tap: .cghidEventTap)
+      pause(25)
+    }
+  }
 case "keys":
   for _ in 0..<Int(args[2])! {
     key(args[1])

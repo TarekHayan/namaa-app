@@ -28,7 +28,7 @@ abstract final class NamaaMotion {
   /// The dock growing only.
   static const Curve easeMorph = Cubic(0.4, 0, 0.1, 1);
 
-  /// The theme change only.
+  /// The theme change, and the app opening as a circle.
   static const Curve easeSpread = Cubic(0.45, 0, 0.2, 1);
 
   /// A step of the mouse wheel: most of the way in about 150ms, with no bounce.
@@ -55,6 +55,14 @@ abstract final class NamaaTiming {
 
   /// The same inside a dialog, before it closes.
   static const Duration dialogDone = Duration(milliseconds: 700);
+
+  /// Signing out: each number of what is being saved stays at least this long,
+  /// and the drop of each falls this long after it shows.
+  static const Duration numberStays = Duration(milliseconds: 900);
+  static const Duration dropLeaves = Duration(milliseconds: 260);
+
+  /// The plant falls asleep, then the account is left.
+  static const Duration fallsAsleep = Duration(milliseconds: 900);
 
   /// A single choice closes after its icon has moved.
   static const Duration choiceClose = Duration(milliseconds: 560);

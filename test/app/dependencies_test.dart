@@ -42,7 +42,7 @@ void main() {
     final account = dependencies<AccountCubit>();
     await account.open();
 
-    final opened = (account.state as SignedIn).account;
+    final opened = (account.state as GettingReady).account;
     expect(opened.db, isA<NamaaDatabase>());
     expect(File('${device.path}/accounts/$_someone.db').existsSync(), isTrue);
     expect(

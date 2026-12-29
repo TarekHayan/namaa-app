@@ -63,6 +63,15 @@ class NamaaField extends StatefulWidget {
     this.focusNode,
     this.autofocus = false,
     this.style = const NamaaStyle(),
+    this.readOnly = false,
+    this.autofillHints,
+    this.showsIcon = true,
+    this.labelStyle,
+    this.labelWidth,
+    this.labelGap,
+    this.noteStyle,
+    this.noteIndent,
+    this.noteEnd,
   });
 
   final String label;
@@ -105,6 +114,36 @@ class NamaaField extends StatefulWidget {
   /// The box, what is typed in it, and its accent: the edge and the cursor while
   /// the user writes. The words around the box keep the colors of the page.
   final NamaaStyle style;
+
+  /// Keeps what is written from changing, while a form is busy. Unlike a field
+  /// that is not [enabled], it keeps its look.
+  final bool readOnly;
+
+  /// Takes the place of what [kind] says to a password manager, such as a new
+  /// password.
+  final Iterable<String>? autofillHints;
+
+  /// False for a field with no [icon] at all, not even the envelope of an email.
+  final bool showsIcon;
+
+  /// Desktop only: added to the label inside the box, for a form that is larger
+  /// than the rest of the app.
+  final TextStyle? labelStyle;
+
+  /// Desktop only: the room of the label and its icon.
+  final double? labelWidth;
+
+  /// Desktop only: from the label to what is typed.
+  final double? labelGap;
+
+  /// Added to the help, the error and the counter below the field.
+  final TextStyle? noteStyle;
+
+  /// From the sides of the field to its note.
+  final double? noteIndent;
+
+  /// At the end of the note line, beside the help or the error.
+  final Widget? noteEnd;
 
   @override
   State<NamaaField> createState() => _NamaaFieldState();
@@ -213,30 +252,35 @@ class _NamaaFieldState extends State<NamaaField> {
           ? NamaaText.label.copyWith(
               color: enabled ? colors.text : colors.text3,
             )
-          : NamaaText.small.copyWith(
-              color: enabled ? colors.text2 : colors.text3,
-            ),
+          : NamaaText.small
+                .copyWith(color: enabled ? colors.text2 : colors.text3)
+                .merge(widget.labelStyle),
     );
-    final icon =
-        widget.icon ??
-        (widget.kind == NamaaFieldKind.email
-            ? NamaaActionIcon(NamaaActionIcons.envelope, play: _goodEmails)
-            : null);
+    final icon = !widget.showsIcon
+        ? null
+        : widget.icon ??
+              (widget.kind == NamaaFieldKind.email
+                  ? NamaaActionIcon(
+                      NamaaActionIcons.envelope,
+                      play: _goodEmails,
+                    )
+                  : null);
+    final iconRoom = icon == null ? 0 : NamaaIconSize.sm + NamaaSpace.s2;
+    final labelWidth = widget.labelWidth;
     final box = NamaaFieldBox(
       focusNode: _focus,
       enabled: enabled,
       error: error != null,
       top: isNote,
       style: widget.style,
+      labelGap: mobile ? null : widget.labelGap,
       leading: [
         ?icon,
         if (!mobile)
           ConstrainedBox(
             constraints: BoxConstraints(
-              minWidth:
-                  NamaaDesktop.fieldLabel -
-                  (icon == null ? 0 : NamaaIconSize.sm + NamaaSpace.s2),
-              maxWidth: 160,
+              minWidth: (labelWidth ?? NamaaDesktop.fieldLabel) - iconRoom,
+              maxWidth: labelWidth == null ? 160 : labelWidth - iconRoom,
             ),
             child: label,
           ),
@@ -264,6 +308,9 @@ class _NamaaFieldState extends State<NamaaField> {
             counter: isNote && widget.maxLength != null
                 ? '${_controller.text.characters.length}/${widget.maxLength}'
                 : null,
+            style: widget.noteStyle,
+            indent: widget.noteIndent,
+            end: widget.noteEnd,
           ),
         ],
       ),
@@ -292,6 +339,7 @@ class _NamaaFieldState extends State<NamaaField> {
       placeholder: widget.placeholder,
       semanticLabel: widget.label,
       enabled: widget.enabled,
+      readOnly: widget.readOnly,
       autofocus: widget.autofocus,
       obscure: kind == NamaaFieldKind.password && !_visible,
       textDirection: leftToRight ? TextDirection.ltr : null,
@@ -308,11 +356,13 @@ class _NamaaFieldState extends State<NamaaField> {
         ),
         NamaaFieldKind.note => TextInputType.multiline,
       },
-      autofillHints: switch (kind) {
-        NamaaFieldKind.email => const [AutofillHints.email],
-        NamaaFieldKind.password => const [AutofillHints.password],
-        _ => null,
-      },
+      autofillHints:
+          widget.autofillHints ??
+          switch (kind) {
+            NamaaFieldKind.email => const [AutofillHints.email],
+            NamaaFieldKind.password => const [AutofillHints.password],
+            _ => null,
+          },
       formatters: [
         // A password is kept exactly as it was typed.
         if (kind != NamaaFieldKind.password) const NamaaDigitsFormatter(),
@@ -383,6 +433,7 @@ class _NamaaFieldState extends State<NamaaField> {
           onPressed: () => setState(() => _visible = !_visible),
         )
       else if (widget.kind != NamaaFieldKind.note &&
+          !widget.readOnly &&
           _controller.text.isNotEmpty &&
           (mobile || hovered || focused))
         NamaaFieldAction(
@@ -406,6 +457,7 @@ class NamaaFieldBox extends StatefulWidget {
     this.error = false,
     this.top = false,
     this.style = const NamaaStyle(),
+    this.labelGap,
   });
 
   final FocusNode focusNode;
@@ -420,6 +472,9 @@ class NamaaFieldBox extends StatefulWidget {
 
   /// Its accent is the edge and the cursor while the user writes.
   final NamaaStyle style;
+
+  /// Between the last of [leading] and the content.
+  final double? labelGap;
 
   @override
   State<NamaaFieldBox> createState() => _NamaaFieldBoxState();
@@ -564,12 +619,14 @@ class _NamaaFieldBoxState extends State<NamaaFieldBox> {
                             ? CrossAxisAlignment.start
                             : CrossAxisAlignment.center,
                         children: [
-                          for (final item in widget.leading)
+                          for (final (i, item) in widget.leading.indexed)
                             Padding(
                               padding: EdgeInsetsDirectional.only(
                                 top: vertical,
                                 bottom: vertical,
-                                end: NamaaSpace.s2,
+                                end: i == widget.leading.length - 1
+                                    ? widget.labelGap ?? NamaaSpace.s2
+                                    : NamaaSpace.s2,
                               ),
                               child: item,
                             ),
@@ -607,12 +664,18 @@ class NamaaFieldIcon extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: NamaaDevice.isMobile(context)
-        ? NamaaMobile.touch
-        : NamaaDesktop.fieldAction,
-    child: Center(child: child),
-  );
+  Widget build(BuildContext context) {
+    // Larger icons of a field, through its style, get a larger box.
+    final icon = IconTheme.of(context).size ?? NamaaIconSize.sm;
+    return SizedBox.square(
+      dimension: NamaaDevice.isMobile(context)
+          ? NamaaMobile.touch
+          : icon > NamaaIconSize.sm
+          ? icon + NamaaSpace.s3
+          : NamaaDesktop.fieldAction,
+      child: Center(child: child),
+    );
+  }
 }
 
 /// A small button at the end of a field.
@@ -678,6 +741,7 @@ class NamaaTextInput extends StatelessWidget {
     this.placeholder,
     this.semanticLabel,
     this.enabled = true,
+    this.readOnly = false,
     this.autofocus = false,
     this.obscure = false,
     this.textDirection,
@@ -701,6 +765,7 @@ class NamaaTextInput extends StatelessWidget {
   final String? placeholder;
   final String? semanticLabel;
   final bool enabled;
+  final bool readOnly;
   final bool autofocus;
   final bool obscure;
   final TextDirection? textDirection;
@@ -732,6 +797,7 @@ class NamaaTextInput extends StatelessWidget {
             controller: controller,
             focusNode: focusNode,
             enabled: enabled,
+            readOnly: readOnly,
             autofocus: autofocus,
             obscureText: obscure,
             enableSuggestions: !obscure,
@@ -767,31 +833,48 @@ class NamaaTextInput extends StatelessWidget {
 
 /// The help, the error, or the counter below a field.
 class NamaaFieldNote extends StatelessWidget {
-  const NamaaFieldNote({super.key, this.text, this.error, this.counter});
+  const NamaaFieldNote({
+    super.key,
+    this.text,
+    this.error,
+    this.counter,
+    this.style,
+    this.indent,
+    this.end,
+  });
 
   final String? text;
   final String? error;
   final String? counter;
 
+  /// Added to the approved text style.
+  final TextStyle? style;
+
+  /// From both sides, when the field has its own padding.
+  final double? indent;
+
+  /// A small thing at the end of the line.
+  final Widget? end;
+
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
     final colors = NamaaColors.of(context);
-    final style = (mobile ? NamaaText.small : NamaaText.note).copyWith(
-      color: colors.text2,
-    );
+    final style = (mobile ? NamaaText.small : NamaaText.note)
+        .copyWith(color: colors.text2)
+        .merge(this.style);
+    final side = indent ?? (mobile ? NamaaSpace.s4 : NamaaSpace.s3);
     final shown = error ?? text;
     final line = MediaQuery.textScalerOf(context)
         .scale(style.fontSize! * style.height!);
-    final empty = shown == null && counter == null;
-    return AnimatedSize(
-      duration: NamaaMotion.of(context, NamaaMotion.baseEnter),
-      curve: NamaaMotion.easeEnter,
-      alignment: Alignment.topCenter,
-      child: Padding(
+    final empty = shown == null && counter == null && end == null;
+    final grows = NamaaMotion.of(context, NamaaMotion.baseEnter);
+    return _sized(
+      grows,
+      Padding(
         padding: EdgeInsetsDirectional.only(
-          start: mobile ? NamaaSpace.s4 : NamaaSpace.s3,
-          end: mobile ? NamaaSpace.s4 : NamaaSpace.s3,
+          start: side,
+          end: side,
           top: empty ? 0 : NamaaSpace.s1,
         ),
         child: ConstrainedBox(
@@ -826,31 +909,51 @@ class NamaaFieldNote extends StatelessWidget {
                       ? const SizedBox.shrink()
                       : error == null
                       ? Text(shown, key: ValueKey(shown), style: style)
-                      : NamaaErrorText(shown, key: ValueKey(shown)),
+                      : NamaaErrorText(
+                          shown,
+                          key: ValueKey(shown),
+                          style: this.style,
+                        ),
                 ),
               ),
               if (counter != null)
                 Text(counter!, style: style, textDirection: TextDirection.ltr),
+              ?end,
             ],
           ),
         ),
       ),
     );
   }
+
+  /// [AnimatedSize] cannot take no time at all: it breaks while laying out.
+  Widget _sized(Duration duration, Widget child) => duration == Duration.zero
+      ? child
+      : AnimatedSize(
+          duration: duration,
+          curve: NamaaMotion.easeEnter,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
 }
 
 /// A problem and how to fix it, with the warning mark dropping into place.
 class NamaaErrorText extends StatelessWidget {
-  const NamaaErrorText(this.text, {super.key});
+  const NamaaErrorText(this.text, {super.key, this.style});
 
   final String text;
+
+  /// Added to the approved text style.
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
     final color = NamaaColors.of(context).danger;
-    final style = mobile ? NamaaText.small : NamaaText.note;
-    final size = mobile ? NamaaIconSize.sm : NamaaIconSize.xs;
+    final style = (mobile ? NamaaText.small : NamaaText.note).merge(this.style);
+    final size = style.fontSize! < NamaaText.small.fontSize!
+        ? NamaaIconSize.xs
+        : NamaaIconSize.sm;
     final line = MediaQuery.textScalerOf(context)
         .scale(style.fontSize! * style.height!);
     return Semantics(

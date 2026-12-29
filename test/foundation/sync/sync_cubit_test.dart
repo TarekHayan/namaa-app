@@ -187,7 +187,7 @@ void main() {
         ..add(ScopeChanged(me, 1));
       await pumpEventQueue();
     };
-    await device.cubit!.now();
+    await device.cubit!.tryNow();
     expect(await device.titles(), ['from here']);
     await wait(200);
     expect(await device.titles(), ['from here', 'meanwhile']);
@@ -258,7 +258,7 @@ void main() {
     device.start(longest: const Duration(minutes: 1));
     await device.reaches(SyncStage.waiting);
     device.line.cut = false;
-    await device.cubit!.now();
+    await device.cubit!.tryNow();
     expect(device.cubit!.state.stage, SyncStage.upToDate);
   });
 
@@ -321,7 +321,7 @@ void main() {
   test('a renewal that does not help is not repeated', () async {
     device.line.refuse = 'PGRST303';
     device.start();
-    await device.reaches(SyncStage.waiting);
+    await device.reaches(SyncStage.failing);
     await wait(500);
     expect(device.session.renewals, 1);
     expect(device.heard.errors, hasLength(1));
@@ -344,10 +344,27 @@ void main() {
   test('a mistake of ours is reported once and tried again', () async {
     device.line.refuse = '22P02';
     device.start();
-    await device.reaches(SyncStage.waiting);
+    await device.reaches(SyncStage.failing);
     await wait(500);
     expect(device.heard.errors, [isA<PostgrestException>()]);
     device.line.refuse = null;
+    await device.reaches(SyncStage.upToDate);
+  });
+
+  test('a server that cannot be reached is told from one that fails', () async {
+    device.line.refuse = '22P02';
+    device.start();
+    await device.reaches(SyncStage.failing);
+    final stages = <SyncStage>[];
+    device.cubit!.stream.listen((state) => stages.add(state.stage));
+    await wait(300);
+    expect(stages, isNot(contains(SyncStage.working)));
+
+    device.line.cut = true;
+    await device.reaches(SyncStage.waiting);
+    device.line
+      ..cut = false
+      ..refuse = null;
     await device.reaches(SyncStage.upToDate);
   });
 
@@ -386,9 +403,9 @@ void main() {
     // The answer of the first round is on its way when the other sends.
     device.line.meanwhile = () async {
       await other.sync.run();
-      unawaited(device.cubit!.now());
+      unawaited(device.cubit!.tryNow());
     };
-    await Future.wait([device.cubit!.now(), device.cubit!.now()]);
+    await Future.wait([device.cubit!.tryNow(), device.cubit!.tryNow()]);
     expect(await device.titles(), ['meanwhile']);
     expect(most, 1);
   });

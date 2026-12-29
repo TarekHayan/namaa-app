@@ -267,11 +267,16 @@ void main() {
       await old.customStatement(
         'update sync_scopes set cursor = 40, is_new = 0',
       );
+      await old.customStatement('update sync_clock set complete = 1');
       await old.close();
 
       await start('a', (db) async {
         expect(await titles(db), ['bread']);
         expect((await db.select(db.syncScopes).getSingle()).cursor, 0);
+        final clock = await db
+            .customSelect('select complete from sync_clock')
+            .getSingle();
+        expect(clock.read<bool>('complete'), isTrue);
         expect(await db.select(db.outbox).get(), isEmpty);
         await db
             .update(db.notes)

@@ -34,7 +34,7 @@ while window and not ours(window):
 if not window:
     sys.exit('the app has no window')
 
-KEYS = {'space': 0x20, 'enter': 0x0D, 'left': 0x25, 'up': 0x26, 'right': 0x27, 'down': 0x28}
+KEYS = {'tab': 0x09, 'esc': 0x1B, 'space': 0x20, 'enter': 0x0D, 'left': 0x25, 'up': 0x26, 'right': 0x27, 'down': 0x28}
 
 
 def to(x, y):
@@ -53,6 +53,17 @@ def key(name):
     time.sleep(.035)
     user.keybd_event(code, scan, extended | 2, 0)
     time.sleep(.035)
+
+
+def write(text):
+    for letter in text:
+        what = user.VkKeyScanW(ctypes.c_wchar(letter))
+        shift = what >> 8 & 1
+        if shift:
+            user.keybd_event(0x10, user.MapVirtualKeyW(0x10, 0), 0, 0)
+        key(chr(what & 0xFF))
+        if shift:
+            user.keybd_event(0x10, user.MapVirtualKeyW(0x10, 0), 2, 0)
 
 
 if os.environ.get('CHECK_QUIET'):
@@ -90,6 +101,11 @@ if os.environ.get('CHECK_QUIET'):
         time.sleep(.035)
         post(0x101, code, scan | 0xC0000000)
         time.sleep(.035)
+
+    def write(text):
+        for letter in text:
+            post(0x102, ord(letter), 1)
+            time.sleep(.04)
 else:
     mouse = user.mouse_event
 
@@ -120,6 +136,8 @@ elif word == 'scroll':
     mouse(0x800, 0, 0, ctypes.c_long(-120 * int(args[0])), 0)
 elif word == 'key':
     key(args[0])
+elif word == 'type':
+    write(args[0])
 elif word == 'keys':
     for _ in range(int(args[1])):
         key(args[0])

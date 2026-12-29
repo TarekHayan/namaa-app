@@ -32,7 +32,7 @@ void main() {
     device = AccountDevice(server);
     await device.start();
     expect(await device.signIn(me), isNull);
-    await device.opened.sync.now();
+    await device.opened.sync.tryNow();
   });
 
   int renewals() => device.line.calls.where((call) => call == 'token').length;
@@ -92,12 +92,12 @@ void main() {
     addTearDown(() => server.setDevicesAhead(Duration.zero));
     await device.start();
     for (var i = 0; i < 5; i++) {
-      await device.opened.sync.now();
+      await device.opened.sync.tryNow();
     }
     await device.session.renew();
     final before = renewals();
     for (var i = 0; i < 5; i++) {
-      await device.opened.sync.now();
+      await device.opened.sync.tryNow();
     }
     expect(renewals(), before);
     expect(device.session.accountId, me);

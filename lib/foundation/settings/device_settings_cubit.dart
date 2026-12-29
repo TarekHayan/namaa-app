@@ -55,6 +55,7 @@ class DeviceSettingsCubit extends Cubit<DeviceSettings> {
   static const _solidGlass = 'device.solidGlass';
   static const _sidebarFolded = 'device.sidebarFolded';
   static const _welcomePassed = 'device.welcomePassed';
+  static const _signedInBefore = 'device.signedInBefore';
   static const _language = 'device.language';
   static const _account = 'device.account';
   static final _keys = _write(const DeviceSettings()).keys.toSet();
@@ -67,6 +68,7 @@ class DeviceSettingsCubit extends Cubit<DeviceSettings> {
     _solidGlass: settings.solidGlass,
     _sidebarFolded: settings.sidebarFolded,
     _welcomePassed: settings.welcomePassed,
+    _signedInBefore: settings.signedInBefore,
     _language: settings.language,
     _account: settings.accountId,
   };
@@ -84,6 +86,7 @@ class DeviceSettingsCubit extends Cubit<DeviceSettings> {
       solidGlass: read(_solidGlass, usual.solidGlass),
       sidebarFolded: read(_sidebarFolded, usual.sidebarFolded),
       welcomePassed: read(_welcomePassed, usual.welcomePassed),
+      signedInBefore: read(_signedInBefore, usual.signedInBefore),
       language: read(_language, usual.language),
       accountId: read(_account, usual.accountId),
     );

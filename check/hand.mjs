@@ -22,6 +22,9 @@ const android = {
   drag: (x, y, a, b, ms) => adb('shell', 'input', 'swipe', x, y, a, b, ms),
   hold: (x, y, ms) => later('adb', 'shell', 'input', 'swipe', x, y, x, y, ms),
   back: () => adb('shell', 'input', 'keyevent', 4),
+  type: (text) => adb('shell', 'input', 'text', text),
+  // Back puts the keyboard away first, where there is one.
+  keyboard: async () => (await adb('shell', 'dumpsys', 'input_method')).includes('mInputShown=true') ? 'shown' : 'hidden',
   tilt: pull,
   // To one side and the other, as a hand does.
   shake: async (n) => {
@@ -32,11 +35,6 @@ const android = {
     }
     await pull(0, 7, 7);
   },
-  net: async (to) => {
-    const it = to === 'on' ? 'enable' : 'disable';
-    await adb('shell', 'svc', 'wifi', it);
-    await adb('shell', 'svc', 'data', it);
-  },
   turn: async (to) => {
     await adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', 0);
     await adb('shell', 'settings', 'put', 'system', 'user_rotation', to === 'side' ? 1 : 0);
@@ -46,7 +44,7 @@ const android = {
 // The window has no frame of the system, so a place in the app is one in it.
 const window = async () => (await run('xdotool', 'search', '--onlyvisible', '--name', '^Namaa$')).split('\n').pop();
 const to = async (x, y) => run('xdotool', 'mousemove', '--window', await window(), x, y);
-const names = { space: 'space', enter: 'Return', up: 'Up', down: 'Down', left: 'Left', right: 'Right' };
+const names = { tab: 'Tab', esc: 'Escape', space: 'space', enter: 'Return', up: 'Up', down: 'Down', left: 'Left', right: 'Right' };
 const linux = {
   tap: async (x, y) => { await to(x, y); await wait(40); await run('xdotool', 'click', 1); },
   move: to,
@@ -65,11 +63,12 @@ const linux = {
   },
   scroll: async (by, x, y) => { await to(x, y); await run('xdotool', 'click', by < 0 ? 4 : 5); },
   key: (name) => run('xdotool', 'key', names[name] ?? name),
+  type: (text) => run('xdotool', 'type', '--delay', 40, text),
   keys: (name, n, gap) => { later('xdotool', 'key', '--repeat', n, '--delay', gap, names[name] ?? name); },
 };
 
 // `hand.swift` and `hand.py` know the same words.
-const words = ['tap', 'move', 'down', 'up', 'drag', 'pull', 'scroll', 'key', 'buttons'];
+const words = ['tap', 'move', 'down', 'up', 'drag', 'pull', 'scroll', 'key', 'type', 'buttons'];
 const by = (...start) => ({
   ...Object.fromEntries(words.map((word) => [word, (...args) => run(...start, word, ...args)])),
   keys: (...args) => { later(...start, 'keys', ...args); },
@@ -78,6 +77,15 @@ const mac = by('./hand');
 const windows = by('python', 'check/hand.py');
 
 const iphone = {
+  // The keyboard of this Mac, which the simulator hears.
+  type: async (text) => {
+    try {
+      await run('osascript', '-e', 'tell application "Simulator" to activate', '-e', `tell application "System Events" to keystroke "${text}"`);
+    } catch (error) {
+      console.log(`the simulator is not typed into: ${error.message.slice(0, 300)}`);
+      return 'no';
+    }
+  },
   // Only the menu of the simulator turns it.
   turn: async (where) => {
     const item = where === 'side' ? 'Rotate Left' : 'Rotate Right';
@@ -90,6 +98,12 @@ const iphone = {
   },
   tilt: () => 'no',
 };
+
+// The internet is the server beside the app: it stops answering.
+const net = async (to) => {
+  await fetch('http://127.0.0.1:54399/check/net', { method: 'POST', body: to });
+};
+for (const hand of [android, linux, mac, windows, iphone]) hand.net = net;
 
 const hands = { android, linux, mac, windows, iphone, ipad: iphone };
 const eyes = {

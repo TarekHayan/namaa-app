@@ -107,6 +107,7 @@ class WelcomeTitle extends StatefulWidget {
     required this.round,
     this.shown = true,
     this.align = CrossAxisAlignment.center,
+    this.lead = 160,
   });
 
   final List<String> lines;
@@ -118,13 +119,16 @@ class WelcomeTitle extends StatefulWidget {
   final bool shown;
   final CrossAxisAlignment align;
 
+  /// Before the first word, in milliseconds.
+  final int lead;
+
   @override
   State<WelcomeTitle> createState() => _WelcomeTitleState();
 }
 
 class _WelcomeTitleState extends State<WelcomeTitle>
     with SingleTickerProviderStateMixin {
-  static const _lead = 160, _step = 70, _word = 720;
+  static const _step = 70, _word = 720;
 
   late final _time = AnimationController(vsync: this);
   int get _count => widget.lines.fold(0, (n, line) => n + _words(line).length);
@@ -142,7 +146,7 @@ class _WelcomeTitleState extends State<WelcomeTitle>
 
   void _play() {
     _time.duration = Duration(
-      milliseconds: _lead + _step * (_count - 1) + _word,
+      milliseconds: widget.lead + _step * (_count - 1) + _word,
     );
     if (!MediaQuery.disableAnimationsOf(context)) _time.forward(from: 0);
   }
@@ -206,7 +210,7 @@ class _WelcomeTitleState extends State<WelcomeTitle>
       if (_time.isCompleted) return child!;
       final now = _time.value * (_time.duration?.inMilliseconds ?? 1);
       final t = NamaaMotion.easeEnter.transform(
-        ((now - _lead - _step * n) / _word).clamp(0.0, 1.0),
+        ((now - widget.lead - _step * n) / _word).clamp(0.0, 1.0),
       );
       return Opacity(
         opacity: t,

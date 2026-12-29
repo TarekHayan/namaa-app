@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Starts the app again and again on one device, each time for one run:
-#   bash check/run.sh mac "play ar light" "after ar light" …
+#   bash check/run.sh mac "all ar light" "after ar light" …
 # `hand.mjs` has to run already.
 set -uo pipefail
 D=$1; shift
 R=reports; ID=com.namaa.app
 last=""; bad=0
 # A simulator that has just started needs minutes for its first app.
-case $D in iphone|ipad) PATIENCE=420 ;; *) PATIENCE=75 ;; esac
+case $D in iphone|ipad) PATIENCE=420; LONG=1500 ;; *) PATIENCE=75; LONG=420 ;; esac
 
 mac_theme() { osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $([ "$1" = dark ] && echo true || echo false)" || true; }
 
@@ -54,23 +54,20 @@ allow_mac() {
   done
 }
 
-# Back has to leave the app from where it stands now.
-back_leaves() {
-  adb shell input keyevent 4; sleep 3
-  local top; top=$(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity')
-  if echo "$top" | grep -q $ID; then echo "== back does not leave the app: $top"; return 1; fi
-  echo "android | ok back leaves the app from $1"
-}
-
 for run in "$@"; do
   read -r what language theme <<< "$run"
   echo "== $D: $run"
   : > "$R/$D.txt"
   echo "$run" > "$R/$D.run"
-  [ "$D $what" = "android still" ] && for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
+  if [ "$D" = android ]; then
+    for s in window_animation_scale transition_animation_scale animator_duration_scale; do
+      adb shell settings put global $s $([ "$what" = still ] && echo 0 || echo 1)
+    done
+  fi
+  curl -s -X POST -d on http://127.0.0.1:54399/check/net > /dev/null
   start "$language" "$theme"
   [ "$D" = mac ] && allow_mac
-  for i in $(seq 1 $((PATIENCE + 180))); do
+  for i in $(seq 1 $((PATIENCE + LONG))); do
     grep -q -E "^CHECK (END|FAILED)" "$R/$D.txt" && break
     # It did not even open.
     [ "$i" = "$PATIENCE" ] && [ ! -s "$R/$D.txt" ] && break
@@ -86,8 +83,6 @@ for run in "$@"; do
     esac
     [ "$D" = mac ] && screencapture -x "$R/mac-stopped-$what.png"
     [ "$D" = linux ] && import -window root "$R/linux-stopped-$what.png"
-  elif [ "$D" = android ] && [ "$what" = play ]; then back_leaves "the page after Start" || bad=1
-  elif [ "$D" = android ] && [ "$what" = first ]; then back_leaves "the first scene" || bad=1
   fi
   case $D in iphone|ipad)
     # What the graphics of the system say.

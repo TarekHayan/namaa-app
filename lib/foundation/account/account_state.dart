@@ -19,6 +19,13 @@ final class SignedOut extends AccountState {
   const SignedOut();
 }
 
+/// The account is open, and its data is on its way here for the first time.
+final class GettingReady extends AccountState {
+  const GettingReady(this.account);
+
+  final OpenAccount account;
+}
+
 final class SignedIn extends AccountState {
   const SignedIn(this.account);
 

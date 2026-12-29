@@ -21,6 +21,10 @@ abstract class DeviceSettings with _$DeviceSettings {
     /// this device, also not after signing out.
     @Default(false) bool welcomePassed,
 
+    /// An account was open here once, so the app asks to sign in and no longer
+    /// to make one. Signing out keeps it.
+    @Default(false) bool signedInBefore,
+
     /// The language of the account that is open, or the one that was chosen
     /// before there was one. Null follows the device.
     String? language,

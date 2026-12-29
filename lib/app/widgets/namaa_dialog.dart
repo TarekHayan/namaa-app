@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
@@ -14,6 +15,33 @@ import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_scroll.dart';
 import 'package:namaa/app/widgets/namaa_sheet.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
+
+/// What a dialog shows while its owner changes it.
+@immutable
+class NamaaDialogNow {
+  const NamaaDialogNow({
+    required this.description,
+    this.room,
+    this.busy = false,
+    this.locked = false,
+    this.done = false,
+  });
+
+  /// In place of the description. It is told to a screen reader as it changes.
+  final Widget description;
+
+  /// The least height of the description, so the dialog does not shake.
+  final double? room;
+
+  /// The confirm button shows that it works. The cancel button still works.
+  final bool busy;
+
+  /// Nothing can be pressed, and the dialog cannot be left.
+  final bool locked;
+
+  /// It closes, with the good answer.
+  final bool done;
+}
 
 /// Stops the user before something that matters. Gives true when they
 /// confirmed and the action worked.
@@ -39,7 +67,27 @@ Future<bool> showNamaaDialog(
   /// Its accent is the confirm button, its width is the most it takes, and its
   /// text is the title.
   NamaaStyle style = const NamaaStyle(),
+
+  /// Above the words on the phone and at their end on the computer, in place
+  /// of the icon.
+  Widget? picture,
+
+  /// Makes the owner the one who changes the dialog: the confirm button calls
+  /// [onPress] and the dialog stays until it is done.
+  ValueListenable<NamaaDialogNow>? now,
+  VoidCallback? onPress,
+
+  /// The words of the confirm button while it is busy.
+  String? busyLabel,
+
+  /// The mouse came over the confirm button, or left it.
+  ValueChanged<bool>? onConfirmHover,
+  Key? messageKey,
+  Key? descriptionKey,
+  Key? confirmKey,
+  Key? cancelKey,
 }) async {
+  assert(now == null || onPress != null);
   final navigator = Navigator.of(context, rootNavigator: true);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
   final route = _DialogRoute(
@@ -58,6 +106,15 @@ Future<bool> showNamaaDialog(
       work: deletes ? NamaaWork.delete : work,
       deletes: deletes,
       style: style,
+      picture: picture,
+      now: now,
+      onPress: onPress,
+      busyLabel: busyLabel,
+      onConfirmHover: onConfirmHover,
+      messageKey: messageKey,
+      descriptionKey: descriptionKey,
+      confirmKey: confirmKey,
+      cancelKey: cancelKey,
     ),
   );
   if (NamaaDevice.isMobile(context) && !await namaaHideKeyboard(context)) {
@@ -120,7 +177,26 @@ class _Dialog extends StatefulWidget {
     required this.work,
     required this.deletes,
     required this.style,
+    required this.picture,
+    required this.now,
+    required this.onPress,
+    required this.busyLabel,
+    required this.onConfirmHover,
+    required this.messageKey,
+    required this.descriptionKey,
+    required this.confirmKey,
+    required this.cancelKey,
   });
+
+  final Widget? picture;
+  final ValueListenable<NamaaDialogNow>? now;
+  final VoidCallback? onPress;
+  final String? busyLabel;
+  final ValueChanged<bool>? onConfirmHover;
+  final Key? messageKey;
+  final Key? descriptionKey;
+  final Key? confirmKey;
+  final Key? cancelKey;
 
   final String title;
   final String? description;
@@ -149,6 +225,33 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
 
   bool get _idle => _status == NamaaButtonStatus.idle;
 
+  /// Cannot be left now.
+  bool get _locked => widget.now?.value.locked ?? !_idle;
+
+  bool _wasBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.now?.addListener(_changed);
+  }
+
+  void _changed() {
+    final now = widget.now!.value;
+    if (now.done) {
+      // Only itself, whatever else is on top.
+      final route = ModalRoute.of(context);
+      if (route != null && route.isCurrent) Navigator.of(context).pop(true);
+      return;
+    }
+    // The work gave up: the keyboard is on the button again.
+    if (_wasBusy && !now.busy) _confirm.requestFocus();
+    _wasBusy = now.busy;
+    setState(() {
+      _status = now.busy ? NamaaButtonStatus.busy : NamaaButtonStatus.idle;
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -161,6 +264,7 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    widget.now?.removeListener(_changed);
     _show?.dispose();
     _drag.dispose();
     _confirm.dispose();
@@ -172,6 +276,7 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
 
   Future<void> _run() async {
     if (!_idle) return;
+    if (widget.now != null) return widget.onPress!();
     final still = MediaQuery.disableAnimationsOf(context);
     setState(() {
       _status = NamaaButtonStatus.busy;
@@ -258,14 +363,14 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
     if (mobile) {
       glass = GestureDetector(
         excludeFromSemantics: true,
-        onVerticalDragUpdate: _idle ? (d) => _pull(d.delta.dy) : null,
-        onVerticalDragEnd: _idle ? _drop : null,
+        onVerticalDragUpdate: _locked ? null : (d) => _pull(d.delta.dy),
+        onVerticalDragEnd: _locked ? null : _drop,
         child: glass,
       );
     }
     return PopScope(
       // When the work is done it leaves by itself, with the good answer.
-      canPop: _idle,
+      canPop: !_locked,
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,
@@ -303,7 +408,7 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
                   namesRoute: true,
                   explicitChildNodes: true,
                   label: widget.title,
-                  child: glass,
+                  child: KeyedSubtree(key: widget.messageKey, child: glass),
                 ),
               ),
             ),
@@ -338,32 +443,84 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
     );
   }
 
-  bool get _hasIcon => widget.icon != null || widget.deletes;
+  bool get _hasIcon =>
+      widget.picture == null && (widget.icon != null || widget.deletes);
 
-  Widget _yes({required bool expand}) => NamaaButton(
-    label: widget.confirmLabel,
-    kind: widget.deletes
-        ? NamaaButtonKind.deleteConfirm
-        : NamaaButtonKind.primary,
-    expand: expand,
-    work: widget.onConfirm == null && !widget.deletes ? null : widget.work,
-    status: _status,
-    haptic: !widget.deletes,
-    focusNode: _confirm,
-    autofocus: !widget.deletes,
-    onPressed: _run,
-  );
+  Widget _yes({required bool expand}) {
+    final button = NamaaButton(
+      key: widget.confirmKey,
+      label: widget.confirmLabel,
+      kind: widget.deletes
+          ? NamaaButtonKind.deleteConfirm
+          : NamaaButtonKind.primary,
+      expand: expand,
+      work: widget.busyLabel != null
+          ? NamaaWork.other
+          : widget.onConfirm == null && !widget.deletes
+          ? null
+          : widget.work,
+      busyLabel: widget.busyLabel,
+      status: _status,
+      haptic: !widget.deletes,
+      focusNode: _confirm,
+      autofocus: !widget.deletes,
+      onPressed: _run,
+    );
+    // The button sizes its busy mark by what is around it.
+    final sized = widget.busyLabel == null
+        ? button
+        : IconTheme.merge(
+            data: IconThemeData(
+              size: widget.style.iconSize ?? NamaaIconSize.sm,
+            ),
+            child: button,
+          );
+    final hover = widget.onConfirmHover;
+    return hover == null
+        ? sized
+        : MouseRegion(
+            onEnter: (_) => hover(true),
+            onExit: (_) => hover(false),
+            child: sized,
+          );
+  }
 
   Widget _no({required bool expand}) => NamaaButton(
+    key: widget.cancelKey,
     label: widget.cancelLabel,
     kind: NamaaButtonKind.secondary,
     expand: expand,
     focusNode: _cancel,
     autofocus: widget.deletes,
     onPressed: () {
-      if (_idle) _close();
+      if (!_locked) _close();
     },
   );
+
+  /// The description, or what the owner says in its place.
+  Widget? _sentence(TextStyle style, TextAlign align) {
+    final now = widget.now?.value;
+    if (now == null) {
+      final words = widget.description;
+      return words == null ? null : Text(words, textAlign: align, style: style);
+    }
+    return SizedBox(
+      width: double.infinity,
+      child: ConstrainedBox(
+        key: widget.descriptionKey,
+        constraints: BoxConstraints(minHeight: now.room ?? 0),
+        child: Semantics(
+          container: true,
+          liveRegion: true,
+          child: DefaultTextStyle(
+            style: style,
+            textAlign: align,
+            child: now.description,
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _mobile(BuildContext context) {
     final colors = NamaaColors.of(context);
@@ -399,7 +556,12 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
               mainAxisSize: MainAxisSize.min,
               spacing: NamaaSpace.s2,
               children: [
-                if (_hasIcon)
+                if (widget.picture != null)
+                  SizedBox.square(
+                    dimension: NamaaMobile.dialogPicture,
+                    child: widget.picture,
+                  )
+                else if (_hasIcon)
                   _circle(
                     context,
                     NamaaMobile.dialogCircle,
@@ -412,12 +574,10 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
                       .words(NamaaText.title2)
                       .copyWith(color: colors.text),
                 ),
-                if (widget.description != null)
-                  Text(
-                    widget.description!,
-                    textAlign: TextAlign.center,
-                    style: NamaaText.body.copyWith(color: colors.text2),
-                  ),
+                ?_sentence(
+                  NamaaText.body.copyWith(color: colors.text2),
+                  TextAlign.center,
+                ),
                 if (_problem != null)
                   NamaaProblemWords(_problem!, style: NamaaText.body),
                 const SizedBox(height: NamaaSpace.s2),
@@ -433,6 +593,19 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
 
   Widget _desktop(BuildContext context) {
     final colors = NamaaColors.of(context);
+    final picture = widget.picture;
+    final words = [
+      Text(
+        widget.title,
+        style: widget.style
+            .words(NamaaText.title3)
+            .copyWith(color: colors.text),
+      ),
+      ?_sentence(
+        NamaaText.small.copyWith(color: colors.text2),
+        TextAlign.start,
+      ),
+    ];
     return NamaaScroll(
       padding: widget.style.padding ?? const EdgeInsets.all(NamaaSpace.s4),
       child: Column(
@@ -449,20 +622,33 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
                 NamaaIconSize.md,
               ),
             ),
-          Text(
-            widget.title,
-            style: widget.style
-                .words(NamaaText.title3)
-                .copyWith(color: colors.text),
-          ),
-          if (widget.description != null)
-            Text(
-              widget.description!,
-              style: NamaaText.small.copyWith(color: colors.text2),
+          if (picture == null)
+            ...words
+          else
+            Row(
+              spacing: NamaaSpace.s3,
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: NamaaSpace.s1,
+                    children: words,
+                  ),
+                ),
+                SizedBox.square(
+                  dimension: NamaaDesktop.dialogPicture,
+                  child: picture,
+                ),
+              ],
             ),
           if (_problem != null) NamaaProblemWords(_problem!),
           Padding(
-            padding: const EdgeInsets.only(top: NamaaSpace.s3 - NamaaSpace.s1),
+            padding: EdgeInsets.only(
+              top: picture == null
+                  ? NamaaSpace.s3 - NamaaSpace.s1
+                  : NamaaSpace.s3,
+            ),
             child: Align(
               alignment: AlignmentDirectional.centerEnd,
               child: Wrap(

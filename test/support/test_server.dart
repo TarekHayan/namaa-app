@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/environment.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -135,6 +136,33 @@ extension SigningIn on LocalServer {
     final answer = await _auth({'count': account});
     return (jsonDecode(answer.body) as Map)['sessions'] as int;
   }
+
+  /// The code of the newest email of this [kind] to [email].
+  Future<String> latestCode(String email, CodeKind kind) async {
+    final answer = await _auth({'code': _asked(email, kind)});
+    return (jsonDecode(answer.body) as Map)['code'] as String;
+  }
+
+  /// How many emails of this [kind] went to [email].
+  Future<int> codesSentTo(String email, CodeKind kind) async {
+    final answer = await _auth({'sent': _asked(email, kind)});
+    return (jsonDecode(answer.body) as Map)['sent'] as int;
+  }
+
+  /// A sign up with a taken email answers as if it were new, without an
+  /// identity, as some settings of the real server do.
+  Future<void> hideTakenEmails(bool hide) => _auth({'hideTaken': hide});
+
+  /// Another email may go to an address that has just got one.
+  Future<void> letTheMinutePass() => _auth({'minutePassed': true});
+
+  static Map<String, String> _asked(String email, CodeKind kind) => {
+    'email': email,
+    'kind': switch (kind) {
+      CodeKind.confirm => 'signup',
+      CodeKind.recover => 'recovery',
+    },
+  };
 
   Future<http.Response> _auth(Map<String, Object> change) =>
       http.post(Uri.parse('$_url/admin/auth'), body: jsonEncode(change));

@@ -6,11 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:namaa/foundation/account/account_settings.dart';
 import 'package:namaa/foundation/account/account_state.dart';
-import 'package:namaa/foundation/failure.dart';
+import 'package:namaa/foundation/account/sent_codes.dart';
+import 'package:namaa/foundation/account/sign_in_problem.dart';
 import 'package:namaa/foundation/sync/sync_cubit.dart';
 import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthClientOptions, SupabaseClient;
+    show AuthClientOptions, AuthException, SupabaseClient;
 import 'package:uuid/uuid.dart';
 
 import '../../support/account_device.dart';
@@ -49,11 +50,22 @@ void main() {
     expect(device.heard.errors, isEmpty);
   });
 
+  test('opening an account is remembered, also after signing out', () async {
+    await device.start();
+    expect(device.settings.state.signedInBefore, isFalse);
+    await device.signIn(me, password: 'wrong');
+    expect(device.settings.state.signedInBefore, isFalse);
+    await device.signIn(me);
+    expect(device.settings.state.signedInBefore, isTrue);
+    await device.account.signOut();
+    expect(device.settings.state.signedInBefore, isTrue);
+  });
+
   test('signing in says why it did not work', () async {
     await device.start();
-    expect(await device.signIn(me, password: 'wrong'), Failure.notAllowed);
+    expect(await device.signIn(me, password: 'wrong'), SignInProblem.wrong);
     device.line.cut = true;
-    expect(await device.signIn(me), Failure.offline);
+    expect(await device.signIn(me), SignInProblem.offline);
     expect(device.account.state, isA<SignedOut>());
     expect(device.heard.errors, isEmpty);
   });
@@ -69,7 +81,7 @@ void main() {
   test('what was not sent before signing out goes out later', () async {
     await device.start();
     await device.signIn(me);
-    await device.opened.sync.now();
+    await device.opened.sync.tryNow();
     device.line.cut = true;
     await device.opened.settings.setLanguage('en');
     await device.account.signOut();
@@ -80,7 +92,7 @@ void main() {
     await device.start();
     expect(device.account.state, isA<SignedOut>());
     await device.signIn(me);
-    await device.opened.sync.now();
+    await device.opened.sync.tryNow();
     expect(await server.admin(languageOf(me)), [
       {'language': 'en'},
     ]);
@@ -113,7 +125,7 @@ void main() {
     final device = AccountDevice(server, build: NotesDatabase.new);
     await device.start();
     await device.signIn(me);
-    await device.opened.sync.now();
+    await device.opened.sync.tryNow();
     final db = device.opened.db as NotesDatabase;
     final shared = const Uuid().v4();
     await db
@@ -129,7 +141,7 @@ void main() {
       email: SigningIn.email(other),
       password: SigningIn.password,
     );
-    await device.opened.sync.now();
+    await device.opened.sync.tryNow();
     expect(device.session.accountId, other);
     expect((await db.select(db.notes).getSingle()).title, 'mine');
     final scopes = await db.select(db.syncScopes).get();
@@ -155,10 +167,9 @@ void main() {
     await device.start();
     await device.settings.change((s) => s.copyWith(theme: ThemeMode.dark));
     await device.signIn(me);
-    await device.opened.sync.now();
-    await device.settings.stream.firstWhere((s) => s.language == 'ar');
+    expect(device.settings.state.language, 'ar');
     await device.opened.settings.setLanguage('en');
-    await device.opened.sync.now();
+    await device.opened.sync.tryNow();
     await other.sync.run();
     expect(await AccountSettingsStore(other.db, me).language.first, 'en');
     expect(device.settings.state.theme, ThemeMode.dark);
@@ -200,7 +211,7 @@ void main() {
   test('an account that the server forgot stays open', () async {
     await device.start();
     await device.signIn(me);
-    await device.opened.sync.now();
+    await device.opened.sync.tryNow();
     await server.forget(me);
     await expectLater(device.session.renew(), throwsA(anything));
     await pumpEventQueue();
@@ -214,7 +225,7 @@ void main() {
 
     expect(await device.signIn(me), isNull);
     expect(device.db, same(db));
-    await device.opened.sync.now();
+    await device.opened.sync.tryNow();
     expect(device.opened.sync.state, (stage: SyncStage.upToDate, unsent: 0));
     expect(device.heard.errors, isEmpty);
   });
@@ -254,6 +265,308 @@ void main() {
     expect(device.account.state, isA<SignedOut>());
     expect(device.session.accountId, isNull);
     expect(device.secrets.kept.keys, isNot(contains('session')));
+  });
+
+  const password = 'a good password';
+  String newEmail() => '${const Uuid().v4()}@people.test';
+  final myEmail = SigningIn.email;
+
+  Future<String> code(String email, [CodeKind kind = CodeKind.confirm]) =>
+      server.latestCode(email, kind);
+
+  Future<void> aMinuteLater() async {
+    await server.letTheMinutePass();
+    device.now = device.now.add(SentCodes.wait);
+  }
+
+  Future<SignInProblem?> create(String email, [String secret = password]) =>
+      device.account.createAccount(email: email, password: secret);
+
+  Future<SignInProblem?> confirm(
+    String email,
+    String code, [
+    String secret = password,
+  ]) => device.account.confirmEmail(email: email, code: code, password: secret);
+
+  Future<SignInProblem?> signInWith(String email, String secret) =>
+      device.account.signIn(email: email, password: secret);
+
+  /// Another device, signed in to [email] on the same server.
+  Future<SupabaseClient> otherDevice(String email, String secret) async {
+    final other = SupabaseClient(
+      server.environment.serverUrl,
+      server.environment.serverKey,
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+    );
+    addTearDown(other.dispose);
+    await other.auth.signInWithPassword(email: email, password: secret);
+    return other;
+  }
+
+  /// Asks for the code of a forgotten password and types it in.
+  Future<void> recover(String email) async {
+    expect(await device.account.sendCode(CodeKind.recover, email), isNull);
+    expect(
+      await device.account.confirmRecovery(
+        email: email,
+        code: await code(email, CodeKind.recover),
+      ),
+      isNull,
+    );
+  }
+
+  /// Cuts the line right after the server has answered to [call].
+  void cutAfter(String call) => device.line.onAnswer = () {
+    if (device.line.calls.last == call) device.line.cut = true;
+  };
+
+  void mend() {
+    device.line
+      ..onAnswer = null
+      ..cut = false;
+  }
+
+  test('a new account opens after its code', () async {
+    final email = newEmail();
+    await device.start();
+    expect(await create(email), isNull);
+    expect(device.account.state, isA<SignedOut>());
+
+    expect(await confirm(email, await code(email)), isNull);
+    await device.ready();
+    expect(device.opened.id, device.session.accountId);
+    expect(device.settings.state.accountId, device.opened.id);
+
+    await device.account.signOut();
+    expect(await signInWith(email, password), isNull);
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('the password of a stranger who came first stops working', () async {
+    final email = newEmail();
+    await device.start();
+    await create(email, 'the stranger');
+    await aMinuteLater();
+    expect(await create(email), isNull);
+    expect(await confirm(email, await code(email)), isNull);
+    await device.account.signOut();
+
+    expect(await signInWith(email, 'the stranger'), SignInProblem.wrong);
+    expect(await signInWith(email, password), isNull);
+  });
+
+  test('a password that was not saved is saved without the code', () async {
+    final email = newEmail();
+    await device.start();
+    await create(email);
+    final sent = await code(email);
+    cutAfter('verify');
+    expect(await confirm(email, sent), SignInProblem.offline);
+    expect(device.account.state, isA<SignedOut>());
+
+    mend();
+    expect(await confirm(email, sent), isNull);
+    await device.ready();
+    expect(device.opened.id, device.session.accountId);
+    expect(device.line.calls.where((c) => c == 'verify'), hasLength(1));
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('a taken email is told, however the server says it', () async {
+    await device.start();
+    expect(await create(myEmail(me)), SignInProblem.emailTaken);
+    await server.hideTakenEmails(true);
+    addTearDown(() => server.hideTakenEmails(false));
+    expect(await create(myEmail(me)), SignInProblem.emailTaken);
+    expect(device.account.state, isA<SignedOut>());
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('an account that was not confirmed gets a new code', () async {
+    final email = newEmail();
+    await device.start();
+    await create(email);
+    await device.start();
+    expect(await signInWith(email, password), SignInProblem.notConfirmed);
+
+    await aMinuteLater();
+    expect(await device.account.sendCode(CodeKind.confirm, email), isNull);
+    expect(await server.codesSentTo(email, CodeKind.confirm), 2);
+    expect(await confirm(email, await code(email)), isNull);
+    await device.ready();
+  });
+
+  test('a wrong code is told, and an old one', () async {
+    final email = newEmail();
+    await device.start();
+    await create(email);
+    expect(await confirm(email, 'nothing'), SignInProblem.wrongCode);
+    device.now = device.now.add(SentCodes.lasts + SentCodes.wait);
+    expect(await confirm(email, 'nothing'), SignInProblem.oldCode);
+    expect(device.account.state, isA<SignedOut>());
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('a leaked password asks nothing of our server', () async {
+    device.leaked.add(password);
+    await device.start();
+    expect(await create(newEmail()), SignInProblem.leakedPassword);
+    expect(device.line.calls, isEmpty);
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('a password that the server finds weak is told', () async {
+    await device.start();
+    expect(await create(newEmail(), 'short'), SignInProblem.weakPassword);
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('too many emails are told', () async {
+    final email = newEmail();
+    await device.start();
+    await create(email);
+    // A restarted app does not know of the minute.
+    await device.start();
+    expect(await create(email), SignInProblem.tooMany);
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('without internet the screens are told so', () async {
+    final email = newEmail();
+    await device.start();
+    device.line.cut = true;
+    expect(await create(email), SignInProblem.offline);
+    expect(
+      await device.account.sendCode(CodeKind.recover, email),
+      SignInProblem.offline,
+    );
+    expect(await confirm(email, '123456'), SignInProblem.offline);
+    expect(
+      device.account.codes.untilNext(CodeKind.confirm, email),
+      Duration.zero,
+    );
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('within the minute nothing more is sent', () async {
+    final email = newEmail();
+    await device.start();
+    await create(email);
+    expect(await create(' ${email.toUpperCase()}'), isNull);
+    expect(await device.account.sendCode(CodeKind.confirm, email), isNull);
+    expect(await server.codesSentTo(email, CodeKind.confirm), 1);
+    expect(
+      device.account.codes.untilNext(CodeKind.confirm, email),
+      SentCodes.wait,
+    );
+  });
+
+  test('a code that was used is not waited for', () async {
+    final email = newEmail();
+    await device.start();
+    await create(email);
+    await confirm(email, await code(email));
+    await device.account.signOut();
+    expect(await create(email), SignInProblem.emailTaken);
+  });
+
+  test('a forgotten password does not tell who has an account', () async {
+    await device.start();
+    expect(await device.account.sendCode(CodeKind.recover, newEmail()), isNull);
+  });
+
+  test('the account stays closed until the new password', () async {
+    await device.start();
+    await recover(myEmail(me));
+    expect(device.account.state, isA<SignedOut>());
+    expect(device.settings.state.accountId, isNull);
+
+    expect(await device.account.chooseNewPassword(password), isNull);
+    await device.ready();
+    expect(device.opened.id, me);
+    await device.account.signOut();
+    expect(await signInWith(myEmail(me), password), isNull);
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('a new password ends the other sessions only', () async {
+    final other = await otherDevice(myEmail(me), SigningIn.password);
+    final before = await server.sessionsOf(me);
+    expect(before, 1);
+    await device.start();
+    await recover(myEmail(me));
+    expect(await device.account.chooseNewPassword(password), isNull);
+
+    expect(await server.sessionsOf(me), 1);
+    await expectLater(
+      other.auth.refreshSession(),
+      throwsA(isA<AuthException>()),
+    );
+    await device.session.renew();
+  });
+
+  test('the old password as the new one still ends the others', () async {
+    final email = newEmail();
+    await device.start();
+    await create(email);
+    await confirm(email, await code(email));
+    await device.ready();
+    final id = device.opened.id;
+    await device.account.signOut();
+    final other = await otherDevice(email, password);
+
+    await recover(email);
+    expect(await device.account.chooseNewPassword(password), isNull);
+    expect(device.opened.id, id);
+    await expectLater(
+      other.auth.refreshSession(),
+      throwsA(isA<AuthException>()),
+    );
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('a new password that did not get through can be tried again', () async {
+    await device.start();
+    await recover(myEmail(me));
+    cutAfter('user');
+    expect(
+      await device.account.chooseNewPassword(password),
+      SignInProblem.offline,
+    );
+    expect(device.account.state, isA<SignedOut>());
+
+    mend();
+    expect(await device.account.chooseNewPassword(password), isNull);
+    await device.ready();
+    expect(device.opened.id, me);
+  });
+
+  test('closing the app in a recovery leaves nobody signed in', () async {
+    await device.start();
+    await recover(myEmail(me));
+    await pumpEventQueue();
+
+    await device.start();
+    await pumpEventQueue();
+    expect(device.account.state, isA<SignedOut>());
+    expect(device.session.accountId, isNull);
+    expect(
+      await device.account.chooseNewPassword(password),
+      SignInProblem.wrongCode,
+    );
+  });
+
+  test('leaving a recovery signs this device out', () async {
+    await device.start();
+    await recover(myEmail(me));
+    await device.account.leaveRecovery();
+    expect(device.session.accountId, isNull);
+    expect(
+      await device.account.chooseNewPassword(password),
+      SignInProblem.wrongCode,
+    );
+    expect(device.account.state, isA<SignedOut>());
+    expect(device.heard.errors, isEmpty);
   });
 
   test('the file closes after its places, with what they wrote', () async {

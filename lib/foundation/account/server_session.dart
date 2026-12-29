@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:http/http.dart';
 import 'package:injectable/injectable.dart';
+import 'package:namaa/foundation/account/sent_codes.dart';
+import 'package:namaa/foundation/account/sign_in_problem.dart';
 import 'package:namaa/foundation/account/steady_line.dart';
 import 'package:namaa/foundation/database/secret_store.dart';
 import 'package:namaa/foundation/environment.dart';
@@ -55,6 +57,9 @@ class ServerSession implements SyncSession {
   @override
   String? get accountId => _auth.currentUser?.id;
 
+  /// The email of [accountId].
+  String? get email => _auth.currentUser?.email;
+
   @override
   Stream<void> get changes =>
       _auth.onAuthStateChange
@@ -72,6 +77,59 @@ class ServerSession implements SyncSession {
       password: password,
     );
     return answer.user!.id;
+  }
+
+  /// Makes an account. Its email has to be confirmed with the code that the
+  /// server sends.
+  Future<void> signUp({required String email, required String password}) async {
+    await start();
+    final answer = await _auth.signUp(email: email, password: password);
+    // Under some settings the server hides in this way that the email is taken.
+    if (answer.user?.identities?.isEmpty ?? false) {
+      throw SignInProblem.emailTaken;
+    }
+  }
+
+  /// Sends another code to confirm an email.
+  Future<void> sendCode(String email) async {
+    await start();
+    await _auth.resend(type: OtpType.signup, email: email);
+  }
+
+  /// Sends the code of a forgotten password.
+  Future<void> sendRecovery(String email) async {
+    await start();
+    await _auth.resetPasswordForEmail(email);
+  }
+
+  /// Signs this device in with a code, and answers with the id of the account.
+  Future<String> verify(CodeKind kind, String email, String code) async {
+    await start();
+    final answer = await _auth.verifyOTP(
+      type: switch (kind) {
+        CodeKind.confirm => OtpType.signup,
+        CodeKind.recover => OtpType.recovery,
+      },
+      email: email,
+      token: code,
+    );
+    return answer.user!.id;
+  }
+
+  Future<void> savePassword(String password) async {
+    await start();
+    try {
+      await _auth.updateUser(UserAttributes(password: password));
+    } on AuthApiException catch (e) {
+      // It is the password already, as after a try whose answer was lost.
+      if (e.code != 'same_password') rethrow;
+    }
+  }
+
+  /// Ends the sessions of all the other devices of the account.
+  Future<void> endOthers() async {
+    await start();
+    await _auth.signOut(scope: SignOutScope.others);
   }
 
   @override

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namaa/foundation/errors/error_reporter.dart';
@@ -16,6 +15,9 @@ enum SyncStage {
 
   /// The server cannot be reached. It is tried again by itself.
   waiting,
+
+  /// The server answers, but not as it should. It is tried again by itself.
+  failing,
 
   /// The server does not know this device any more. Everything goes on here,
   /// and nothing is lost.
@@ -144,11 +146,16 @@ class SyncCubit extends Cubit<SyncState> {
     if (await _synchronizer.isBehind(told)) _plan(Duration.zero);
   }
 
-  /// Synchronizes at once, for a test that does not want to wait.
-  @visibleForTesting
-  Future<void> now() {
+  /// Synchronizes at once, for who does not want to wait.
+  Future<void> tryNow() {
     _emit(SyncStage.working);
     return _start();
+  }
+
+  /// What is unsent was refused by the server: nothing is left to be sent.
+  Future<bool> isRefused() async {
+    final waiting = await _synchronizer.waiting.first;
+    return waiting.unsent > 0 && waiting.ready == 0;
   }
 
   /// The next round begins in [wait], or sooner when one was planned sooner.
@@ -185,8 +192,10 @@ class SyncCubit extends Cubit<SyncState> {
 
   Future<void> _synchronize() async {
     if (!_isKnown) return;
-    // While the server cannot be reached, a try that fails changes nothing.
-    if (state.stage != SyncStage.waiting) _emit(SyncStage.working);
+    // After a failure, a try that fails the same way changes nothing.
+    if (state.stage != SyncStage.waiting && state.stage != SyncStage.failing) {
+      _emit(SyncStage.working);
+    }
     try {
       await _synchronizer.run();
       _failures = 0;
@@ -202,7 +211,9 @@ class SyncCubit extends Cubit<SyncState> {
 
   Future<void> _failed(Object error, StackTrace stack) async {
     if (!_isKnown) return;
-    switch (Failure.of(error)) {
+    final failure = Failure.of(error);
+    var unreachable = failure == Failure.offline;
+    switch (failure) {
       case Failure.offline:
         break;
       case Failure.signInAgain || Failure.notAllowed when !_renewed:
@@ -212,8 +223,9 @@ class SyncCubit extends Cubit<SyncState> {
           _renewed = true;
           _again = true;
           return;
-        } on Object {
+        } on Object catch (e) {
           // [_check] hears of a session that has ended.
+          unreachable = Failure.of(e) == Failure.offline;
         }
       case _ when _reported != '$error':
         _reported = '$error';
@@ -221,7 +233,7 @@ class SyncCubit extends Cubit<SyncState> {
       case _:
         break;
     }
-    _emit(SyncStage.waiting);
+    _emit(unreachable ? SyncStage.waiting : SyncStage.failing);
     final wait = _pace.afterFailure * pow(2, min(_failures++, 20));
     _plan(wait < _pace.longest ? wait : _pace.longest);
   }

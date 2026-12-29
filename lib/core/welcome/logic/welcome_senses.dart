@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:namaa/foundation/connection_watch.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 /// Finds shakes in how strongly the phone moves.
@@ -69,29 +69,9 @@ class WelcomeSenses {
   final _shakes = WelcomeShakes();
   final _time = Stopwatch()..start();
   final _moves = <StreamSubscription<Object?>>[];
-  StreamSubscription<Object?>? _net;
-  bool? _online;
-  bool _closed = false;
+  late final _net = ConnectionWatch(onOnline);
 
-  /// Follows the connection of the device. Only a change of it is told.
-  Future<void> followConnection() async {
-    final net = Connectivity();
-    try {
-      _online = _connected(await net.checkConnectivity());
-    } on Exception {
-      return;
-    }
-    if (_closed) return;
-    _net = net.onConnectivityChanged.listen((now) {
-      final online = _connected(now);
-      if (online == _online) return;
-      _online = online;
-      onOnline(online);
-    }, onError: (_) {});
-  }
-
-  static bool _connected(List<ConnectivityResult> now) =>
-      now.any((result) => result != ConnectivityResult.none);
+  Future<void> followConnection() => _net.follow();
 
   /// Feels the movement of the phone, or stops. A phone without the sensor
   /// feels nothing.
@@ -140,9 +120,8 @@ class WelcomeSenses {
   }
 
   void close() {
-    _closed = true;
     if (_moves.isNotEmpty) _undoByShaking(true);
     _stopFeeling();
-    unawaited(_net?.cancel());
+    _net.close();
   }
 }
