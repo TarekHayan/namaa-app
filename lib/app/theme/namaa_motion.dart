@@ -25,10 +25,11 @@ abstract final class NamaaMotion {
   static const Curve easeEnter = Cubic(0.16, 1, 0.3, 1);
   static const Curve easeExit = Cubic(0.7, 0, 0.84, 0);
 
-  /// The dock growing only.
+  /// The dock growing, and what moves from one place to another on Welcome and
+  /// the screens of the account.
   static const Curve easeMorph = Cubic(0.4, 0, 0.1, 1);
 
-  /// The theme change only.
+  /// The theme change, and the app opening as a circle.
   static const Curve easeSpread = Cubic(0.45, 0, 0.2, 1);
 
   /// A step of the mouse wheel: most of the way in about 150ms, with no bounce.
@@ -56,6 +57,14 @@ abstract final class NamaaTiming {
   /// The same inside a dialog, before it closes.
   static const Duration dialogDone = Duration(milliseconds: 700);
 
+  /// Signing out: each number of what is being saved stays at least this long,
+  /// and the drop of each falls this long after it shows.
+  static const Duration numberStays = Duration(milliseconds: 900);
+  static const Duration dropLeaves = Duration(milliseconds: 260);
+
+  /// The plant falls asleep, then the account is left.
+  static const Duration fallsAsleep = Duration(milliseconds: 900);
+
   /// A single choice closes after its icon has moved.
   static const Duration choiceClose = Duration(milliseconds: 560);
 
@@ -71,4 +80,7 @@ abstract final class NamaaTiming {
   /// A command shows what its icon means, then the menu closes.
   static const Duration commandClose = Duration(milliseconds: 240);
   static const Duration hapticGap = Duration(milliseconds: 40);
+
+  /// Typing has stopped, and the rules of a new password are read out.
+  static const Duration rulesRead = Duration(milliseconds: 900);
 }

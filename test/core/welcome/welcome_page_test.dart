@@ -331,7 +331,7 @@ void main() {
         story.parts.world.plan.center,
       );
       await story.wait(500);
-      expect(placeOf(story.router), NamaaRoutes.createAccount);
+      expect(placeOf(story.router), NamaaRoutes.signIn);
       final from = tester.widget<PottedPlant>(find.byType(PottedPlant)).from!;
       expect(from.box.center.dx, plant.dx);
       expect(from.ringSince, closeTo(240, 60));
@@ -385,7 +385,7 @@ void main() {
       await press(LogicalKeyboardKey.enter);
       expect(story.settings.state.welcomePassed, isTrue);
       await story.wait(2500);
-      expect(placeOf(story.router), NamaaRoutes.createAccount);
+      expect(placeOf(story.router), NamaaRoutes.signIn);
     }, variant: computer);
 
     testWidgets('a piece is dragged to its place', (tester) async {
@@ -635,7 +635,7 @@ void main() {
     await story.scene(WelcomeScene.end);
     await tester.tap(find.widgetWithText(NamaaButton, ar.welcomeStart));
     await story.wait(300);
-    expect(placeOf(story.router), NamaaRoutes.createAccount);
+    expect(placeOf(story.router), NamaaRoutes.signIn);
   }, variant: const TargetPlatformVariant(systems));
 
   testWidgets('a screen reader gets the open scene only', (tester) async {

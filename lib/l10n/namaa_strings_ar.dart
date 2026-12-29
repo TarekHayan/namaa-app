@@ -433,4 +433,287 @@ class NamaaStringsAr extends NamaaStrings {
 
   @override
   String get accountCreateText => 'عشان حاجتك تفضل معاك على كل أجهزتك.';
+
+  @override
+  String get accountEmail => 'الإيميل';
+
+  @override
+  String get accountPassword => 'كلمة السر';
+
+  @override
+  String get accountEmailHint => 'name@mail.com';
+
+  @override
+  String get passwordRuleLength => '8 حروف أو أكتر';
+
+  @override
+  String get passwordRuleNumber => 'رقم';
+
+  @override
+  String get passwordRuleSymbol => 'رمز زي #';
+
+  @override
+  String passwordRuleMet(String rule) {
+    return '$rule، تمام';
+  }
+
+  @override
+  String passwordRuleNotMet(String rule) {
+    return '$rule، لسه';
+  }
+
+  @override
+  String passwordRuleMissing(String rule) {
+    return '$rule، ناقص';
+  }
+
+  @override
+  String get accountCreateButton => 'اعمل حساب';
+
+  @override
+  String get accountCreateBusy => 'بيعمل الحساب';
+
+  @override
+  String get accountOr => 'أو';
+
+  @override
+  String get accountOrWith => 'أو كمّل بحساب';
+
+  @override
+  String get accountGoogle => 'كمّل بجوجل';
+
+  @override
+  String get accountApple => 'كمّل بآبل';
+
+  @override
+  String get accountHaveOne => 'عندك حساب؟';
+
+  @override
+  String get accountGoSignIn => 'ادخل';
+
+  @override
+  String get accountTermsStart => 'لما تكمّل، إنت موافق على';
+
+  @override
+  String get accountTerms => 'الشروط';
+
+  @override
+  String get accountTermsAnd => 'و';
+
+  @override
+  String get accountPrivacy => 'سياسة الخصوصية';
+
+  @override
+  String get accountEmailWrongForm => 'الإيميل مش مكتوب صح. راجعه.';
+
+  @override
+  String get accountEmailTaken => 'الإيميل ده ليه حساب.';
+
+  @override
+  String get accountEmailTakenGo => 'ادخل بيه';
+
+  @override
+  String get accountPasswordLeaked =>
+      'كلمة السر دي اتسربت قبل كده. اختار غيرها.';
+
+  @override
+  String get accountPasswordLong => 'كلمة السر طويلة. قصّرها شوية.';
+
+  @override
+  String get commonOffline =>
+      'مفيش نت. اللي كتبته لسه موجود، جرّب تاني لما يرجع.';
+
+  @override
+  String get commonTooMany => 'جرّبت كتير. استنى شوية وجرّب تاني.';
+
+  @override
+  String get commonUnexpected => 'حصلت مشكلة. جرّب تاني.';
+
+  @override
+  String get codeTitle => 'اكتب الكود';
+
+  @override
+  String get codeTextCreate => 'بعتنا كود من 6 أرقام على';
+
+  @override
+  String get codeChangeEmail => 'غيّره';
+
+  @override
+  String get codeChecking => 'بنتأكد من الكود';
+
+  @override
+  String get codeWrong => 'الكود غلط. راجعه واكتبه تاني.';
+
+  @override
+  String get codeExpired => 'الكود ده انتهى. اطلب كود جديد.';
+
+  @override
+  String get codeNewSent => 'بعتنا كود جديد.';
+
+  @override
+  String get codeResendIn => 'ما وصلش؟ كود جديد بعد';
+
+  @override
+  String get codeResend => 'ابعت كود جديد';
+
+  @override
+  String get codeLabel => 'الكود';
+
+  @override
+  String get signInTitle => 'ادخل على حسابك';
+
+  @override
+  String get signInText => 'حاجتك زي ما سبتها.';
+
+  @override
+  String get signInSafety =>
+      'خرجت من حسابك للأمان. لو كلمة السر اتغيرت، ادخل بالجديدة.';
+
+  @override
+  String get signInButton => 'ادخل';
+
+  @override
+  String get signInBusy => 'بيدخل';
+
+  @override
+  String get signInPasswordEmpty => 'اكتب كلمة السر.';
+
+  @override
+  String get signInWrong =>
+      'الإيميل أو كلمة السر غلط. لو دخلت قبل كده بجوجل، كمّل بيه.';
+
+  @override
+  String get signInForgot => 'نسيت كلمة السر؟';
+
+  @override
+  String get signInNoAccount => 'ما عندكش حساب؟';
+
+  @override
+  String get signInGoCreate => 'اعمل حساب';
+
+  @override
+  String get codeTextConfirm => 'لازم تأكد الإيميل الأول. بعتنا كود جديد على';
+
+  @override
+  String get codeTextForgot => 'لو الإيميل ده ليه حساب، هيوصلك كود.';
+
+  @override
+  String get forgotTitle => 'نسيت كلمة السر؟';
+
+  @override
+  String get forgotText => 'اكتب إيميلك، ونبعت لك كود.';
+
+  @override
+  String get forgotButton => 'ابعت الكود';
+
+  @override
+  String get forgotBusy => 'بيبعت';
+
+  @override
+  String get forgotRemembered => 'افتكرتها؟';
+
+  @override
+  String get newPasswordTitle => 'اختار كلمة سر جديدة';
+
+  @override
+  String get newPasswordText => 'هتخرج من حسابك على كل الأجهزة التانية.';
+
+  @override
+  String get newPasswordButton => 'احفظ وادخل';
+
+  @override
+  String get newPasswordBusy => 'بيحفظ';
+
+  @override
+  String get readyTitle => 'بنجهّز حسابك';
+
+  @override
+  String get readyText => 'بتحصل أول مرة بس على الجهاز ده.';
+
+  @override
+  String get readyOfflineTitle => 'مفيش نت';
+
+  @override
+  String get readyOfflineText => 'بياناتك محفوظة، وهنكمّل أول ما النت يرجع.';
+
+  @override
+  String get readyOfflineTry => 'جرّب دلوقتي';
+
+  @override
+  String get readyFailedTitle => 'حصلت مشكلة';
+
+  @override
+  String get readyFailedText => 'بياناتك محفوظة. جرّب تاني.';
+
+  @override
+  String get readyFailedTry => 'جرّب تاني';
+
+  @override
+  String get signOutButton => 'اخرج';
+
+  @override
+  String get signOutTitle => 'تخرج من حسابك؟';
+
+  @override
+  String get signOutSaved => 'حاجتك محفوظة على حسابك، وهتلاقيها لما ترجع.';
+
+  @override
+  String get signOutStay => 'خليني';
+
+  @override
+  String get signOutBusy => 'بيخرج';
+
+  @override
+  String get signOutAllSaved => 'كله اتحفظ.';
+
+  @override
+  String signOutSavesFirst(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'فيه $count حاجة لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرج.',
+      many:
+          'فيه $count حاجة لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرج.',
+      few:
+          'فيه $count حاجات لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرج.',
+      two: 'فيه حاجتين لسه ما اتحفظوش. هنحفظهم على حسابك الأول، وبعدها تخرج.',
+      one: 'فيه حاجة واحدة لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرج.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String signOutSaving(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بنحفظ $count حاجة',
+      many: 'بنحفظ $count حاجة',
+      few: 'بنحفظ $count حاجات',
+      two: 'بنحفظ حاجتين',
+      one: 'بنحفظ آخر حاجة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get signOutSavingOnly => 'بنحفظها';
+
+  @override
+  String signOutOffline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'فيه $count حاجة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.',
+      many:
+          'فيه $count حاجة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.',
+      few:
+          'فيه $count حاجات لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.',
+      two: 'فيه حاجتين لسه ما اتحفظوش على حسابك. هيفضلوا على الجهاز ده لحد ما تدخل تاني منه.',
+      one: 'فيه حاجة واحدة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.',
+    );
+    return '$_temp0';
+  }
 }

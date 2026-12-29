@@ -11,6 +11,7 @@ typedef $$SyncClockTableCreateCompanionBuilder =
       i0.Value<int> ahead,
       i0.Value<int> last,
       i0.Value<bool> applying,
+      i0.Value<bool> complete,
     });
 typedef $$SyncClockTableUpdateCompanionBuilder =
     i1.SyncClockCompanion Function({
@@ -18,6 +19,7 @@ typedef $$SyncClockTableUpdateCompanionBuilder =
       i0.Value<int> ahead,
       i0.Value<int> last,
       i0.Value<bool> applying,
+      i0.Value<bool> complete,
     });
 
 class $$SyncClockTableFilterComposer
@@ -46,6 +48,11 @@ class $$SyncClockTableFilterComposer
 
   i0.ColumnFilters<bool> get applying => $composableBuilder(
     column: $table.applying,
+    builder: (column) => i0.ColumnFilters(column),
+  );
+
+  i0.ColumnFilters<bool> get complete => $composableBuilder(
+    column: $table.complete,
     builder: (column) => i0.ColumnFilters(column),
   );
 }
@@ -78,6 +85,11 @@ class $$SyncClockTableOrderingComposer
     column: $table.applying,
     builder: (column) => i0.ColumnOrderings(column),
   );
+
+  i0.ColumnOrderings<bool> get complete => $composableBuilder(
+    column: $table.complete,
+    builder: (column) => i0.ColumnOrderings(column),
+  );
 }
 
 class $$SyncClockTableAnnotationComposer
@@ -100,6 +112,9 @@ class $$SyncClockTableAnnotationComposer
 
   i0.GeneratedColumn<bool> get applying =>
       $composableBuilder(column: $table.applying, builder: (column) => column);
+
+  i0.GeneratedColumn<bool> get complete =>
+      $composableBuilder(column: $table.complete, builder: (column) => column);
 }
 
 class $$SyncClockTableTableManager
@@ -143,11 +158,13 @@ class $$SyncClockTableTableManager
                 i0.Value<int> ahead = const i0.Value.absent(),
                 i0.Value<int> last = const i0.Value.absent(),
                 i0.Value<bool> applying = const i0.Value.absent(),
+                i0.Value<bool> complete = const i0.Value.absent(),
               }) => i1.SyncClockCompanion(
                 id: id,
                 ahead: ahead,
                 last: last,
                 applying: applying,
+                complete: complete,
               ),
           createCompanionCallback:
               ({
@@ -155,11 +172,13 @@ class $$SyncClockTableTableManager
                 i0.Value<int> ahead = const i0.Value.absent(),
                 i0.Value<int> last = const i0.Value.absent(),
                 i0.Value<bool> applying = const i0.Value.absent(),
+                i0.Value<bool> complete = const i0.Value.absent(),
               }) => i1.SyncClockCompanion.insert(
                 id: id,
                 ahead: ahead,
                 last: last,
                 applying: applying,
+                complete: complete,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -666,8 +685,29 @@ class $SyncClockTable extends i2.SyncClock
     ),
     defaultValue: const i3.Constant(false),
   );
+  static const i0.VerificationMeta _completeMeta = const i0.VerificationMeta(
+    'complete',
+  );
   @override
-  List<i0.GeneratedColumn> get $columns => [id, ahead, last, applying];
+  late final i0.GeneratedColumn<bool> complete = i0.GeneratedColumn<bool>(
+    'complete',
+    aliasedName,
+    false,
+    type: i0.DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: i0.GeneratedColumn.constraintIsAlways(
+      'CHECK ("complete" IN (0, 1))',
+    ),
+    defaultValue: const i3.Constant(false),
+  );
+  @override
+  List<i0.GeneratedColumn> get $columns => [
+    id,
+    ahead,
+    last,
+    applying,
+    complete,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -701,6 +741,12 @@ class $SyncClockTable extends i2.SyncClock
         applying.isAcceptableOrUnknown(data['applying']!, _applyingMeta),
       );
     }
+    if (data.containsKey('complete')) {
+      context.handle(
+        _completeMeta,
+        complete.isAcceptableOrUnknown(data['complete']!, _completeMeta),
+      );
+    }
     return context;
   }
 
@@ -726,6 +772,10 @@ class $SyncClockTable extends i2.SyncClock
         i0.DriftSqlType.bool,
         data['${effectivePrefix}applying'],
       )!,
+      complete: attachedDatabase.typeMapping.read(
+        i0.DriftSqlType.bool,
+        data['${effectivePrefix}complete'],
+      )!,
     );
   }
 
@@ -748,11 +798,15 @@ class SyncClockRow extends i0.DataClass
   /// The synchronization is writing what the server said: these are not edits
   /// of the user.
   final bool applying;
+
+  /// All that the server had for the account has arrived here once.
+  final bool complete;
   const SyncClockRow({
     required this.id,
     required this.ahead,
     required this.last,
     required this.applying,
+    required this.complete,
   });
   @override
   Map<String, i0.Expression> toColumns(bool nullToAbsent) {
@@ -761,6 +815,7 @@ class SyncClockRow extends i0.DataClass
     map['ahead'] = i0.Variable<int>(ahead);
     map['last'] = i0.Variable<int>(last);
     map['applying'] = i0.Variable<bool>(applying);
+    map['complete'] = i0.Variable<bool>(complete);
     return map;
   }
 
@@ -770,6 +825,7 @@ class SyncClockRow extends i0.DataClass
       ahead: i0.Value(ahead),
       last: i0.Value(last),
       applying: i0.Value(applying),
+      complete: i0.Value(complete),
     );
   }
 
@@ -783,6 +839,7 @@ class SyncClockRow extends i0.DataClass
       ahead: serializer.fromJson<int>(json['ahead']),
       last: serializer.fromJson<int>(json['last']),
       applying: serializer.fromJson<bool>(json['applying']),
+      complete: serializer.fromJson<bool>(json['complete']),
     );
   }
   @override
@@ -793,22 +850,30 @@ class SyncClockRow extends i0.DataClass
       'ahead': serializer.toJson<int>(ahead),
       'last': serializer.toJson<int>(last),
       'applying': serializer.toJson<bool>(applying),
+      'complete': serializer.toJson<bool>(complete),
     };
   }
 
-  i1.SyncClockRow copyWith({int? id, int? ahead, int? last, bool? applying}) =>
-      i1.SyncClockRow(
-        id: id ?? this.id,
-        ahead: ahead ?? this.ahead,
-        last: last ?? this.last,
-        applying: applying ?? this.applying,
-      );
+  i1.SyncClockRow copyWith({
+    int? id,
+    int? ahead,
+    int? last,
+    bool? applying,
+    bool? complete,
+  }) => i1.SyncClockRow(
+    id: id ?? this.id,
+    ahead: ahead ?? this.ahead,
+    last: last ?? this.last,
+    applying: applying ?? this.applying,
+    complete: complete ?? this.complete,
+  );
   SyncClockRow copyWithCompanion(i1.SyncClockCompanion data) {
     return SyncClockRow(
       id: data.id.present ? data.id.value : this.id,
       ahead: data.ahead.present ? data.ahead.value : this.ahead,
       last: data.last.present ? data.last.value : this.last,
       applying: data.applying.present ? data.applying.value : this.applying,
+      complete: data.complete.present ? data.complete.value : this.complete,
     );
   }
 
@@ -818,13 +883,14 @@ class SyncClockRow extends i0.DataClass
           ..write('id: $id, ')
           ..write('ahead: $ahead, ')
           ..write('last: $last, ')
-          ..write('applying: $applying')
+          ..write('applying: $applying, ')
+          ..write('complete: $complete')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, ahead, last, applying);
+  int get hashCode => Object.hash(id, ahead, last, applying, complete);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -832,7 +898,8 @@ class SyncClockRow extends i0.DataClass
           other.id == this.id &&
           other.ahead == this.ahead &&
           other.last == this.last &&
-          other.applying == this.applying);
+          other.applying == this.applying &&
+          other.complete == this.complete);
 }
 
 class SyncClockCompanion extends i0.UpdateCompanion<i1.SyncClockRow> {
@@ -840,29 +907,34 @@ class SyncClockCompanion extends i0.UpdateCompanion<i1.SyncClockRow> {
   final i0.Value<int> ahead;
   final i0.Value<int> last;
   final i0.Value<bool> applying;
+  final i0.Value<bool> complete;
   const SyncClockCompanion({
     this.id = const i0.Value.absent(),
     this.ahead = const i0.Value.absent(),
     this.last = const i0.Value.absent(),
     this.applying = const i0.Value.absent(),
+    this.complete = const i0.Value.absent(),
   });
   SyncClockCompanion.insert({
     this.id = const i0.Value.absent(),
     this.ahead = const i0.Value.absent(),
     this.last = const i0.Value.absent(),
     this.applying = const i0.Value.absent(),
+    this.complete = const i0.Value.absent(),
   });
   static i0.Insertable<i1.SyncClockRow> custom({
     i0.Expression<int>? id,
     i0.Expression<int>? ahead,
     i0.Expression<int>? last,
     i0.Expression<bool>? applying,
+    i0.Expression<bool>? complete,
   }) {
     return i0.RawValuesInsertable({
       if (id != null) 'id': id,
       if (ahead != null) 'ahead': ahead,
       if (last != null) 'last': last,
       if (applying != null) 'applying': applying,
+      if (complete != null) 'complete': complete,
     });
   }
 
@@ -871,12 +943,14 @@ class SyncClockCompanion extends i0.UpdateCompanion<i1.SyncClockRow> {
     i0.Value<int>? ahead,
     i0.Value<int>? last,
     i0.Value<bool>? applying,
+    i0.Value<bool>? complete,
   }) {
     return i1.SyncClockCompanion(
       id: id ?? this.id,
       ahead: ahead ?? this.ahead,
       last: last ?? this.last,
       applying: applying ?? this.applying,
+      complete: complete ?? this.complete,
     );
   }
 
@@ -895,6 +969,9 @@ class SyncClockCompanion extends i0.UpdateCompanion<i1.SyncClockRow> {
     if (applying.present) {
       map['applying'] = i0.Variable<bool>(applying.value);
     }
+    if (complete.present) {
+      map['complete'] = i0.Variable<bool>(complete.value);
+    }
     return map;
   }
 
@@ -904,7 +981,8 @@ class SyncClockCompanion extends i0.UpdateCompanion<i1.SyncClockRow> {
           ..write('id: $id, ')
           ..write('ahead: $ahead, ')
           ..write('last: $last, ')
-          ..write('applying: $applying')
+          ..write('applying: $applying, ')
+          ..write('complete: $complete')
           ..write(')'))
         .toString();
   }

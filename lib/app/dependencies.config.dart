@@ -16,6 +16,8 @@ import 'package:injectable/injectable.dart' as _i526;
 import 'package:namaa/app/account_module.dart' as _i943;
 import 'package:namaa/app/navigation/namaa_router.dart' as _i942;
 import 'package:namaa/foundation/account/account_cubit.dart' as _i202;
+import 'package:namaa/foundation/account/leaked_passwords.dart' as _i865;
+import 'package:namaa/foundation/account/sent_codes.dart' as _i145;
 import 'package:namaa/foundation/account/server_session.dart' as _i426;
 import 'package:namaa/foundation/database/account_files.dart' as _i237;
 import 'package:namaa/foundation/database/database_module.dart' as _i574;
@@ -34,6 +36,8 @@ extension GetItInjectableX on _i174.GetIt {
     final databaseModule = _$DatabaseModule();
     final accountModule = _$AccountModule();
     final navigationModule = _$NavigationModule();
+    gh.lazySingleton<_i865.LeakedPasswords>(() => _i865.LeakedPasswords());
+    gh.lazySingleton<_i145.SentCodes>(() => _i145.SentCodes());
     gh.lazySingleton<_i34.SecretStore>(() => databaseModule.secrets);
     gh.lazySingleton<_i426.ServerSession>(
       () => _i426.ServerSession(
@@ -58,6 +62,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i426.ServerSession>(),
         gh<_i237.AccountFiles>(),
         gh<_i712.ErrorReporter>(),
+        gh<_i865.LeakedPasswords>(),
+        gh<_i145.SentCodes>(),
       ),
     );
     gh.lazySingleton<_i583.GoRouter>(

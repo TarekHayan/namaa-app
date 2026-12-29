@@ -12,6 +12,9 @@ enum Failure {
   /// The server does not know this device any more.
   signInAgain,
 
+  /// The server says that the session of this device has ended.
+  sessionEnded,
+
   notAllowed,
 
   /// A mistake of ours. It is reported.
@@ -24,6 +27,7 @@ enum Failure {
     AuthRetryableFetchException() ||
     // Somebody on the way answered in the place of the server.
     AuthUnknownException() => offline,
+    PostgrestException(code: 'PT401', message: 'session_ended') => sessionEnded,
     PostgrestException(code: 'PGRST301' || 'PGRST302' || 'PGRST303') =>
       signInAgain,
     PostgrestException(code: '42501') => notAllowed,

@@ -84,6 +84,9 @@ class TestLine extends http.BaseClient {
   /// The server answers every request with this error.
   String? refuse;
 
+  /// What somebody on the way answers in place of the server, or null.
+  http.Response? Function(http.BaseRequest request)? strange;
+
   /// Runs once, after the server has answered and before the device hears it.
   Future<void> Function()? meanwhile;
 
@@ -98,6 +101,14 @@ class TestLine extends http.BaseClient {
     onTry?.call();
     if (cut) throw http.ClientException('no internet');
     calls.add(request.url.pathSegments.last);
+    if (strange?.call(request) case final said?) {
+      return http.StreamedResponse(
+        Stream.value(said.bodyBytes),
+        said.statusCode,
+        headers: said.headers,
+        request: request,
+      );
+    }
     if (refuse case final code?) {
       final words = utf8.encode(jsonEncode({'code': code, 'message': 'no'}));
       return http.StreamedResponse(Stream.value(words), 400, request: request);

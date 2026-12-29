@@ -35,7 +35,11 @@ enum IdentityColors {
 /// the app.
 enum PotColors {
   light(face: Color(0xFFE8E8E8), side: Color(0xFFDADADA), shade: 0.10),
-  dark(face: Color(0xFF363636), side: Color(0xFF282828), shade: 0.35);
+  dark(face: Color(0xFF363636), side: Color(0xFF282828), shade: 0.35),
+
+  /// One step darker on glass, so it still reads.
+  onGlassLight(face: Color(0xFFDADADA), side: Color(0xFFC6C6C6), shade: 0.10),
+  onGlassDark(face: Color(0xFF5E5E5E), side: Color(0xFF4C4C4C), shade: 0.35);
 
   const PotColors({
     required this.face,
@@ -51,6 +55,8 @@ enum PotColors {
 
   static PotColors of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;
+
+  PotColors get onGlass => this == dark ? onGlassDark : onGlassLight;
 }
 
 /// Motion of the growing mark.
@@ -58,6 +64,9 @@ abstract final class IdentityMotion {
   /// One full round of the loader.
   static const Duration cycle = Duration(milliseconds: 2400);
   static const Curve grow = NamaaMotion.easeEnter;
+
+  /// Into a round, the moment that shows the whole mark.
+  static const Duration whole = Duration(milliseconds: 1560);
 
   /// Inside a screen a shorter wait shows no loader at all.
   static const Duration worthShowing = Duration(milliseconds: 400);

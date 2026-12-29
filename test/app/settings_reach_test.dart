@@ -7,6 +7,7 @@ import 'package:namaa/app/app_icon.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_theme_change.dart';
+import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/settings/app_icon_color.dart';
 import 'package:namaa/foundation/settings/device_settings.dart';
 import 'package:namaa/foundation/settings/device_settings_cubit.dart';
@@ -18,12 +19,16 @@ import '../support/namaa_host.dart';
 BuildContext _page(WidgetTester tester) =>
     tester.element(find.byType(Scaffold).first);
 
+/// Signed in, so the app opens on a page that rests.
+TestAccount _someone() => TestAccount(SignedIn(SomeAccount()));
+
 void main() {
   testWidgets('the first frame has the saved theme and language', (
     tester,
   ) async {
     await pumpApp(
       tester,
+      account: _someone(),
       settings: testSettings(
         const DeviceSettings(theme: ThemeMode.dark, language: 'ar'),
       ),
@@ -39,7 +44,7 @@ void main() {
   ) async {
     tester.platformDispatcher.localesTestValue = const [Locale('ar', 'EG')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-    await pumpApp(tester);
+    await pumpApp(tester, account: _someone());
     expect(Localizations.localeOf(_page(tester)), const Locale('ar'));
     tester.platformDispatcher.localesTestValue = const [Locale('en', 'GB')];
     await tester.pumpAndSettle();
@@ -49,7 +54,7 @@ void main() {
 
   testWidgets('a new theme spreads over the old one', (tester) async {
     final settings = testSettings(const DeviceSettings(theme: ThemeMode.light));
-    await pumpApp(tester, settings: settings);
+    await pumpApp(tester, account: _someone(), settings: settings);
     await finishLaunch(tester);
     Finder old() => find.byWidgetPredicate(
       (w) => w is CustomPaint && '${w.painter}'.contains('_OldColors'),
@@ -72,7 +77,7 @@ void main() {
   ) async {
     final haptics = recordHaptics(tester);
     final settings = testSettings();
-    await pumpApp(tester, settings: settings);
+    await pumpApp(tester, account: _someone(), settings: settings);
     await finishLaunch(tester);
     NamaaHaptics.light(_page(tester));
     expect(haptics, hasLength(1));
@@ -110,7 +115,7 @@ void main() {
       final settings = testSettings(
         const DeviceSettings(icon: AppIconColor.sand, theme: ThemeMode.light),
       );
-      await pumpApp(tester, settings: settings);
+      await pumpApp(tester, account: _someone(), settings: settings);
       await finishLaunch(tester);
       return (sent, settings);
     }

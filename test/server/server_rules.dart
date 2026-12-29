@@ -408,6 +408,48 @@ void serverRules(TestServer Function() findServer) {
     });
   });
 
+  group('a session that has ended', () {
+    Future<void> end(String session) =>
+        server.admin("delete from auth.sessions where id = '$session'");
+
+    Future<void> refusedAsEnded(TestClient client) async {
+      await expectLater(push(client, []), sessionEnded);
+      await expectLater(pull(client), sessionEnded);
+    }
+
+    test('is refused by both, and another device is not', () async {
+      final device = await server.signInDevice(me);
+      final other = await server.signInDevice(me);
+      await push(device.client, []);
+      await pull(device.client);
+
+      await end(device.session);
+      await refusedAsEnded(device.client);
+      await push(other.client, []);
+      await pull(other.client);
+    });
+
+    test('is one whose time is over, too', () async {
+      final device = await server.signInDevice(me);
+      await server.admin(
+        "update auth.sessions set not_after = now() - interval '1 minute' "
+        "where id = '${device.session}'",
+      );
+      await refusedAsEnded(device.client);
+    });
+
+    test('is told to the open devices of the account, without data', () async {
+      final device = await server.signInDevice(me);
+      final told =
+          "select payload::text as payload from realtime.messages "
+          "where topic = 'account:$me' and event = 'session_ended'";
+      final before = await server.admin(told);
+      await end(device.session);
+      final after = await server.admin(told);
+      expect(after.skip(before.length).map((m) => m['payload']), ['{}']);
+    });
+  });
+
   test('the Members are told of a change, and only of a change', () async {
     final note = const Uuid().v4();
     final before = await server.admin(messagesTo([me, friend]));
@@ -472,6 +514,12 @@ String messagesTo(List<String> accounts) =>
 
 final refused = throwsA(
   isA<PostgrestException>().having((e) => e.code, 'code', '42501'),
+);
+
+final sessionEnded = throwsA(
+  isA<PostgrestException>()
+      .having((e) => e.code, 'code', 'PT401')
+      .having((e) => e.message, 'message', 'session_ended'),
 );
 
 Future<Json> push(

@@ -295,4 +295,7 @@ class _SignedIn implements SyncSession {
 
   @override
   Future<void> renew() async {}
+
+  @override
+  Future<void> end() async {}
 }

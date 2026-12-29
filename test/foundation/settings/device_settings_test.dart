@@ -42,6 +42,8 @@ void main() {
     solidGlass: true,
     sidebarFolded: true,
     welcomePassed: true,
+    signedInBefore: true,
+    endedByServer: true,
     language: 'en',
     accountId: 'someone',
   );

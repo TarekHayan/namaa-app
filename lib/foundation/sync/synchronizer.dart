@@ -69,10 +69,21 @@ class Synchronizer {
     });
   }
 
+  /// Whether all that the server had has arrived here once.
+  Future<bool> isComplete() async {
+    final clock = await _db
+        .customSelect('select complete from sync_clock')
+        .getSingle();
+    return clock.read<bool>('complete');
+  }
+
   /// Sends and takes until there is nothing left. One at a time.
   Future<void> run() async {
     while (await _push()) {}
     while (await _pull()) {}
+    if (!await isComplete()) {
+      await _db.customStatement('update sync_clock set complete = 1');
+    }
   }
 
   /// What was refused is tried again.

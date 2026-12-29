@@ -32,7 +32,7 @@ void main() {
     device = AccountDevice(server);
     await device.start();
     expect(await device.signIn(me), isNull);
-    await device.opened.sync.now();
+    await device.opened.sync.tryNow();
   });
 
   int renewals() => device.line.calls.where((call) => call == 'token').length;
@@ -76,6 +76,8 @@ void main() {
   });
 
   test('the device hears of a session that has ended', () async {
+    var ends = 0;
+    device.session.endedByServer.listen((_) => ends++);
     await server.forget(me);
     final heard = device.session.changes.firstWhere(
       (_) => device.session.accountId == null,
@@ -85,6 +87,9 @@ void main() {
       throwsA(predicate((e) => Failure.of(e!) == Failure.signInAgain)),
     );
     await heard;
+    await pumpEventQueue();
+    expect(ends, 1);
+    expect(device.session.isGone, isTrue);
   });
 
   test('a device whose clock is ahead is not renewed all the time', () async {
@@ -92,12 +97,12 @@ void main() {
     addTearDown(() => server.setDevicesAhead(Duration.zero));
     await device.start();
     for (var i = 0; i < 5; i++) {
-      await device.opened.sync.now();
+      await device.opened.sync.tryNow();
     }
     await device.session.renew();
     final before = renewals();
     for (var i = 0; i < 5; i++) {
-      await device.opened.sync.now();
+      await device.opened.sync.tryNow();
     }
     expect(renewals(), before);
     expect(device.session.accountId, me);

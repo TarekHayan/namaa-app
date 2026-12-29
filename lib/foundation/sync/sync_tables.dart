@@ -15,6 +15,9 @@ class SyncClock extends Table {
   /// of the user.
   BoolColumn get applying => boolean().withDefault(const Constant(false))();
 
+  /// All that the server had for the account has arrived here once.
+  BoolColumn get complete => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column> get primaryKey => {id};
 }

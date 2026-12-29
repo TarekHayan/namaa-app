@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:http/http.dart';
 import 'package:injectable/injectable.dart';
+import 'package:namaa/foundation/account/sent_codes.dart';
+import 'package:namaa/foundation/account/sign_in_problem.dart';
 import 'package:namaa/foundation/account/steady_line.dart';
 import 'package:namaa/foundation/database/secret_store.dart';
 import 'package:namaa/foundation/environment.dart';
@@ -26,12 +28,24 @@ class ServerSession implements SyncSession {
   final SteadyLine _line;
 
   Future<SupabaseClient>? _starting;
+  _SavedSession? _saved;
+  final _endings = StreamController<void>.broadcast();
+  bool _ended = false;
+
+  /// Speaks up once when the server has ended the session of this device.
+  Stream<void> get endedByServer => _endings.stream;
+
+  /// Whether it is certain that this device has no session any more: the
+  /// server ended it, or the secrets answered that none is kept. Secrets that
+  /// do not answer are no such answer.
+  bool get isGone =>
+      accountId == null && (_ended || (_saved?.answeredNone ?? false));
 
   /// Takes up the saved session. It needs no internet.
   Future<SupabaseClient> start() => _starting ??= _start();
 
   Future<SupabaseClient> _start() async {
-    final keeper = _SavedSession(_secrets, _reporter);
+    final keeper = _saved = _SavedSession(_secrets, _reporter);
     final server = await Supabase.initialize(
       url: _environment.serverUrl,
       publishableKey: _environment.serverKey,
@@ -47,13 +61,25 @@ class ServerSession implements SyncSession {
       ),
       debug: false,
     );
+    // [SteadyLine] lets only the server's own refusal of a renewal through.
+    server.client.auth.onAuthStateChange.listen((change) {
+      if (change.signOutReason == SignOutReason.sessionExpired) _tellEnd();
+    }, onError: (_) {});
     return server.client;
+  }
+
+  void _tellEnd() {
+    _ended = true;
+    _endings.add(null);
   }
 
   GoTrueClient get _auth => Supabase.instance.client.auth;
 
   @override
   String? get accountId => _auth.currentUser?.id;
+
+  /// The email of [accountId].
+  String? get email => _auth.currentUser?.email;
 
   @override
   Stream<void> get changes =>
@@ -74,10 +100,70 @@ class ServerSession implements SyncSession {
     return answer.user!.id;
   }
 
+  /// Makes an account. Its email has to be confirmed with the code that the
+  /// server sends.
+  Future<void> signUp({required String email, required String password}) async {
+    await start();
+    final answer = await _auth.signUp(email: email, password: password);
+    // Under some settings the server hides in this way that the email is taken.
+    if (answer.user?.identities?.isEmpty ?? false) {
+      throw SignInProblem.emailTaken;
+    }
+  }
+
+  /// Sends another code to confirm an email.
+  Future<void> sendCode(String email) async {
+    await start();
+    await _auth.resend(type: OtpType.signup, email: email);
+  }
+
+  /// Sends the code of a forgotten password.
+  Future<void> sendRecovery(String email) async {
+    await start();
+    await _auth.resetPasswordForEmail(email);
+  }
+
+  /// Signs this device in with a code, and answers with the id of the account.
+  Future<String> verify(CodeKind kind, String email, String code) async {
+    await start();
+    final answer = await _auth.verifyOTP(
+      type: switch (kind) {
+        CodeKind.confirm => OtpType.signup,
+        CodeKind.recover => OtpType.recovery,
+      },
+      email: email,
+      token: code,
+    );
+    return answer.user!.id;
+  }
+
+  Future<void> savePassword(String password) async {
+    await start();
+    try {
+      await _auth.updateUser(UserAttributes(password: password));
+    } on AuthApiException catch (e) {
+      // It is the password already, as after a try whose answer was lost.
+      if (e.code != 'same_password') rethrow;
+    }
+  }
+
+  /// Ends the sessions of all the other devices of the account.
+  Future<void> endOthers() async {
+    await start();
+    await _auth.signOut(scope: SignOutScope.others);
+  }
+
   @override
   Future<void> renew() async {
     _line.doubt();
     await _auth.refreshSession();
+  }
+
+  @override
+  Future<void> end() async {
+    if (_auth.currentSession == null) return;
+    await signOut();
+    _tellEnd();
   }
 
   /// Ends the session of this device only. The device forgets it at once, and
@@ -99,10 +185,16 @@ class _SavedSession extends LocalStorage implements GotrueAsyncStorage {
   String? _saved;
   bool _taken = false;
 
+  /// The secrets were read at the start and have no session.
+  bool answeredNone = false;
+
   static const _name = 'session';
 
   @override
-  Future<void> initialize() async => _saved = await getItem(key: _name);
+  Future<void> initialize() => _try(() async {
+    _saved = await _secrets.read(_name);
+    answeredNone = _saved == null;
+  });
 
   /// The client takes the session up, and right after that once more. Then it
   /// would bring back one that has ended meanwhile, so it gets it only once.

@@ -86,6 +86,13 @@ class StagingServer implements TestServer {
     return _signIns.keys.elementAt(_asked++ % 2);
   }
 
+  @override
+  Future<TestDeviceSession> signInDevice(String account) => signInTestDevice(
+    environment,
+    email: emailOf(account),
+    password: passwordOf(account),
+  );
+
   String emailOf(String account) => _signIns[account]!.email;
   String passwordOf(String account) => _signIns[account]!.password;
   String tokenOf(String account) => _signIns[account]!.token;
