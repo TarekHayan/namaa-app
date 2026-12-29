@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show ImageByteFormat;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart' hide expect;
 import 'package:http/http.dart' as http;
@@ -782,5 +784,29 @@ Future<String> _ask(String path, [String body = '']) async {
 }
 
 Future<String> _hand(String what) => _ask('hand', what);
-Future<void> _picture(String name) => _ask('picture', name);
+
+/// The simulator of iOS stops answering when its screen is asked for, so there
+/// the app draws itself. The keyboard and the bar of the system are not in it.
+Future<void> _picture(String name) async {
+  if (!Platform.isIOS && !Platform.environment.containsKey('CHECK_SELF')) {
+    await _ask('picture', name);
+    return;
+  }
+  final view = WidgetsBinding.instance.renderViews.first;
+  // ignore: invalid_use_of_protected_member
+  final layer = view.layer! as OffsetLayer;
+  final image = await layer.toImage(Offset.zero & (view.size * _ownRatio));
+  final bytes = await image.toByteData(format: ImageByteFormat.png);
+  image.dispose();
+  final answer = await http
+      .post(
+        Uri.parse('$_control/image/$_device/$name'),
+        body: bytes!.buffer.asUint8List(),
+      )
+      .timeout(const Duration(seconds: 60));
+  _expect(answer.statusCode == 200, 'a picture is kept');
+}
+
+double get _ownRatio =>
+    _c.binding.platformDispatcher.views.first.devicePixelRatio;
 Future<void> _say(String what) => _ask('say', what);

@@ -2,7 +2,7 @@
 // system, and its real screen. The app asks for them by HTTP.
 //   node check/hand.mjs <device> <folder for the reports>
 import { execFile, spawn } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
 const [device, reports] = process.argv.slice(2);
@@ -133,12 +133,14 @@ const say = (name, text) => {
 };
 
 createServer(async (request, response) => {
-  const [, what, says] = request.url.split('/');
+  const [, what, says, title] = request.url.split('/');
   // An app on iOS cannot read the settings it was launched with, so the tablet
   // says it is the phone.
   const name = device === 'ipad' ? device : says;
-  let text = '';
-  for await (const part of request) text += part;
+  const parts = [];
+  for await (const part of request) parts.push(part);
+  const body = Buffer.concat(parts);
+  const text = what === 'image' ? title : `${body}`;
   try {
     let answer = 'ok';
     if (what === 'run') {
@@ -149,6 +151,11 @@ createServer(async (request, response) => {
     if (what === 'picture') {
       const [run, language, theme] = readFileSync(`${reports}/${name}.run`, 'utf8').trim().split(' ');
       await eyes[name](`${reports}/${name}-${language}-${theme}-${text}.png`);
+    }
+    // The app drew itself.
+    if (what === 'image') {
+      const [, language, theme] = readFileSync(`${reports}/${name}.run`, 'utf8').trim().split(' ');
+      writeFileSync(`${reports}/${name}-${language}-${theme}-${title}.png`, body);
     }
     if (what === 'hand') {
       const [word, ...args] = text.split(' ');

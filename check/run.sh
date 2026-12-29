@@ -15,8 +15,6 @@ start() { # language theme
   case $D in
     iphone|ipad)
       xcrun simctl ui "$PHONE" appearance "$2"
-      # The first picture of a simulator takes long.
-      xcrun simctl io "$PHONE" screenshot "$R/$D-before.png" > /dev/null 2>&1
       xcrun simctl launch --stdout="$PWD/$R/$D-log.txt" --stderr="$PWD/$R/$D-log.txt" "$PHONE" $ID -AppleLanguages "($1)" -AppleLocale "$([ "$1" = ar ] && echo ar_EG || echo en_US)" > /dev/null ;;
     android)
       adb shell cmd uimode night "$([ "$2" = dark ] && echo yes || echo no)" > /dev/null
@@ -77,7 +75,6 @@ for run in "$@"; do
     bad=1; echo "== $D FAILED in $run"; tail -30 "$R/$D-log.txt" 2>/dev/null | cut -c1-300
     [ "$D" = android ] && adb logcat -d -s flutter AndroidRuntime | tail -30 | cut -c1-300
     case $D in iphone|ipad)
-      xcrun simctl io "$PHONE" screenshot "$R/$D-stopped-$what.png" > /dev/null 2>&1
       xcrun simctl spawn "$PHONE" launchctl list | grep $ID
       for f in $(ls -t ~/Library/Logs/DiagnosticReports/Runner* 2>/dev/null | head -1); do head -c 6000 "$f"; done ;;
     esac
