@@ -260,6 +260,8 @@ Future<void> _create() async {
   await _until(() => _state.message == CodeMessage.wrong, 'a wrong code');
   await _wait(700);
   await _picture('07-wrong-code');
+  // The boxes take nothing until the wrong digits are gone.
+  await _wait(400);
   await _typeCode(code);
   await _in('08');
   await _ok('an account is made');
