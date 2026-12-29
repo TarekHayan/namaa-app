@@ -97,10 +97,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: iphone, part: 1}
-          - {kind: iphone, part: 2}
-    # Only these have a graphics card.
-    runs-on: macos-26
+          - {kind: iphone, part: 1, os: macos-26}
+          - {kind: iphone, part: 2, os: macos-15}
+          - {kind: iphone, part: 3, os: macos-26-intel}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults: *bash
     steps:
