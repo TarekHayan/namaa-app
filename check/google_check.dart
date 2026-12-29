@@ -10,8 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// From then on it says which screen shows.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final kept = await SharedPreferences.getInstance();
-  await kept.setBool('device.welcomePassed', true);
+  await SharedPreferencesAsync().setBool('device.welcomePassed', true);
   await app.main();
   // Nothing can be looked for before the first frame.
   await WidgetsBinding.instance.endOfFrame;
