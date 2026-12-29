@@ -111,7 +111,19 @@ const eyes = {
   linux: (file) => run('import', '-window', 'root', file),
   mac: (file) => run('screencapture', '-x', file),
   windows: (file) => run('python', 'check/hand.py', 'picture', file),
-  iphone: (file) => run('xcrun', 'simctl', 'io', process.env.PHONE ?? 'booted', 'screenshot', file),
+  // The simulator sometimes never answers; asked again, it does.
+  iphone: async (file) => {
+    for (let i = 0; ; i++) {
+      try {
+        return await new Promise((done, fail) => execFile('xcrun',
+          ['simctl', 'io', process.env.PHONE ?? 'booted', 'screenshot', file],
+          { timeout: 35000, killSignal: 'SIGKILL' }, (error) => error ? fail(error) : done()));
+      } catch (error) {
+        console.log(`no picture, try ${i + 1}: ${error.message.slice(0, 200)}`);
+        if (i === 2) throw error;
+      }
+    }
+  },
 };
 eyes.ipad = eyes.iphone;
 
