@@ -2,7 +2,8 @@ name: Trial of the apps
 
 # The real app for an iPhone and a Mac. Apple signs neither: the owner signs the
 # iPhone's on Windows with Sideloadly. Beside them, a simulator, a Mac and Linux
-# open the app and press Google, to see its window or the browser.
+# open the app and press Google, to see its window or the browser. A commit with
+# [try] in its message does only that.
 #
 # Anyone can download what a public repository builds, so the app, the pictures
 # and the address of the server are locked with BUILD_PASSWORD. To open one:
@@ -19,6 +20,7 @@ env:
 
 jobs:
   phone:
+    if: ${{ !contains(github.event.head_commit.message, '[try]') }}
     name: The app
     runs-on: macos-26
     timeout-minutes: 45
@@ -116,6 +118,7 @@ jobs:
       - *fonts
       - *server
       - name: Build the app
+        if: ${{ !contains(github.event.head_commit.message, '[try]') }}
         run: |
           flutter build macos --release --dart-define-from-file=server.json
           app=build/macos/Build/Products/Release/namaa.app
@@ -125,6 +128,7 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent "$app" Namaa-Mac.zip
           openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-Mac.zip -out out/Namaa-Mac.zip.enc
       - uses: actions/upload-artifact@v4
+        if: ${{ !contains(github.event.head_commit.message, '[try]') }}
         with:
           name: Namaa-Mac
           path: out/Namaa-Mac.zip.enc

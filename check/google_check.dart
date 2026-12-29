@@ -13,6 +13,8 @@ Future<void> main() async {
   final kept = await SharedPreferences.getInstance();
   await kept.setBool('device.welcomePassed', true);
   await app.main();
+  // Nothing can be looked for before the first frame.
+  await WidgetsBinding.instance.endOfFrame;
   final hand = LiveWidgetController(WidgetsBinding.instance);
   final mark = find.byType(GoogleMark);
   for (var i = 0; i < 60 && mark.evaluate().isEmpty; i++) {
