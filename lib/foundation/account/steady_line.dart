@@ -11,9 +11,14 @@ import 'package:http/http.dart';
 /// - On a device whose clock is ahead every new session looks old, and the auth
 ///   client would ask for another one every few seconds.
 class SteadyLine extends BaseClient {
-  SteadyLine([Client? line]) : _line = line ?? Client();
+  SteadyLine([Client? line, this._limit = const Duration(seconds: 30)])
+    : _line = line ?? Client();
 
   final Client _line;
+
+  /// A screen waits for the auth server, so not longer than this. A renewal has
+  /// no limit: a renewed session that comes late must not be lost.
+  final Duration _limit;
 
   /// By these the auth server says that the session is over.
   static const _ends = {
@@ -35,7 +40,15 @@ class SteadyLine extends BaseClient {
         request is Request &&
         request.url.path.endsWith('/auth/v1/token') &&
         request.url.queryParameters['grant_type'] == 'refresh_token';
-    if (!refreshing) return _line.send(request);
+    if (!refreshing) {
+      if (!request.url.path.contains('/auth/v1/')) return _line.send(request);
+      // The limit is for the whole answer, not for its head only.
+      final answer = await _line
+          .send(request)
+          .then(Response.fromStream)
+          .timeout(_limit);
+      return _pass(answer, answer.statusCode, request);
+    }
 
     final asked = _read(request.body)?['refresh_token'];
     if (_newest case (:final answer, :final session, :final at)

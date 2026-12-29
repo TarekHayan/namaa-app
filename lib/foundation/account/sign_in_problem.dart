@@ -41,6 +41,10 @@ enum SignInProblem implements Exception {
     AuthApiException(code: 'user_already_exists' || 'email_exists') =>
       emailTaken,
     AuthApiException(code: 'email_address_invalid') => emailInvalid,
+    // How the server says that it cannot read an email.
+    AuthApiException(code: 'validation_failed', :final message)
+        when message.contains('email address') =>
+      emailInvalid,
     // The server answers the same for a wrong code and an old one.
     AuthApiException(code: 'otp_expired') => wrongCode,
     AuthApiException(statusCode: '429') => tooMany,
@@ -48,3 +52,14 @@ enum SignInProblem implements Exception {
     _ => unexpected,
   };
 }
+
+/// An email goes to an address once a minute. These are the seconds that the
+/// server says are left, or null when [error] is not that refusal. The limit of
+/// an hour has the same code, without seconds.
+int? secondsUntilNextEmail(Object error) => switch (error) {
+  AuthApiException(code: 'over_email_send_rate_limit', :final message) =>
+    int.tryParse(
+      RegExp(r'after (\d+) second').firstMatch(message)?.group(1) ?? '',
+    ),
+  _ => null,
+};

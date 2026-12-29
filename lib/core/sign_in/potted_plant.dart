@@ -8,6 +8,7 @@ import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_loader.dart';
 import 'package:namaa/app/widgets/namaa_plant.dart';
+import 'package:namaa/core/welcome/stage/welcome_look.dart';
 
 /// The way from Welcome to its pot, in milliseconds since the page opened.
 abstract final class PlantArrival {
@@ -55,8 +56,6 @@ abstract final class PlantPour {
   static const double shows = 94;
   static const double hangs = 84;
   static const double aside = 5;
-
-  static const Curve fall = Cubic(0.55, 0, 0.9, 0.5);
 }
 
 /// What a page does to its plant.
@@ -735,7 +734,11 @@ class PottedPlantPainter extends CustomPainter {
       seen = t;
     } else if (ms < PlantPour.lands) {
       final t = (ms - PlantPour.waits) / (PlantPour.lands - PlantPour.waits);
-      place = Offset.lerp(hangs, Offset.zero, PlantPour.fall.transform(t))!;
+      place = Offset.lerp(
+        hangs,
+        Offset.zero,
+        WelcomeCurves.falls.transform(t),
+      )!;
     } else {
       final t = (ms - PlantPour.lands) / (PlantPour.lasts - PlantPour.lands);
       place = Offset.zero;

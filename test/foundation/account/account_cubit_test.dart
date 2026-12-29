@@ -10,7 +10,14 @@ import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
 import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthClientOptions, AuthException, SupabaseClient;
+    show
+        AuthClientOptions,
+        AuthException,
+        AuthFlowType,
+        OtpType,
+        SignOutScope,
+        SupabaseClient,
+        UserAttributes;
 import 'package:uuid/uuid.dart';
 
 import '../../support/account_device.dart';
@@ -398,14 +405,72 @@ void main() {
     expect(device.heard.errors, isEmpty);
   });
 
-  test('too many emails are told', () async {
+  /// The rest of the server's minute, 18 seconds after the email. The test
+  /// itself may take a second or two of it.
+  final rest = allOf(
+    greaterThanOrEqualTo(const Duration(seconds: 39)),
+    lessThanOrEqualTo(const Duration(seconds: 42)),
+  );
+
+  test('a new account after a restart waits for the rest', () async {
     final email = newEmail();
     await device.start();
     await create(email);
     // A restarted app does not know of the minute.
     await device.start();
-    expect(await create(email), SignInProblem.tooMany);
+    await server.letPass(const Duration(seconds: 18));
+    expect(await create(email), isNull);
+    expect(device.account.codes.untilNext(CodeKind.confirm, email), rest);
+    expect(await server.codesSentTo(email, CodeKind.confirm), 1);
     expect(device.heard.errors, isEmpty);
+  });
+
+  test('a forgotten password after a restart does the same', () async {
+    final email = myEmail(me);
+    await device.start();
+    await device.account.sendCode(CodeKind.recover, email);
+    await device.start();
+    await server.letPass(const Duration(seconds: 18));
+    expect(await device.account.sendCode(CodeKind.recover, email), isNull);
+    expect(device.account.codes.untilNext(CodeKind.recover, email), rest);
+    expect(await server.codesSentTo(email, CodeKind.recover), 1);
+    // The same for an email without an account.
+    expect(await device.account.sendCode(CodeKind.recover, newEmail()), isNull);
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('the limit of the hour is told', () async {
+    final email = newEmail();
+    await server.spendEmails(true);
+    addTearDown(() => server.spendEmails(false));
+    await device.start();
+    expect(await create(email), SignInProblem.tooMany);
+    expect(
+      device.account.codes.untilNext(CodeKind.confirm, email),
+      Duration.zero,
+    );
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('a code waits until the password of its account is saved', () async {
+    final email = newEmail();
+    await device.start();
+    await create(email);
+    final sent = await code(email);
+    cutAfter('verify');
+    expect(await confirm(email, sent), SignInProblem.offline);
+    expect(
+      device.account.codes.untilNext(CodeKind.confirm, email),
+      SentCodes.wait,
+    );
+
+    mend();
+    expect(await confirm(email, sent), isNull);
+    await device.ready();
+    expect(
+      device.account.codes.untilNext(CodeKind.confirm, email),
+      Duration.zero,
+    );
   });
 
   test('without internet the screens are told so', () async {
@@ -516,6 +581,40 @@ void main() {
     expect(await device.account.chooseNewPassword(password), isNull);
     await device.ready();
     expect(device.opened.id, me);
+  });
+
+  test('a recovery that another device ended starts over', () async {
+    final email = myEmail(me);
+    await device.start();
+    await recover(email);
+    await aMinuteLater();
+
+    final other = SupabaseClient(
+      server.environment.serverUrl,
+      server.environment.serverKey,
+      authOptions: const AuthClientOptions(
+        autoRefreshToken: false,
+        authFlowType: AuthFlowType.implicit,
+      ),
+    );
+    addTearDown(other.dispose);
+    await other.auth.resetPasswordForEmail(email);
+    await other.auth.verifyOTP(
+      type: OtpType.recovery,
+      email: email,
+      token: await code(email, CodeKind.recover),
+    );
+    await other.auth.updateUser(UserAttributes(password: 'the other one'));
+    await other.auth.signOut(scope: SignOutScope.others);
+
+    expect(
+      await device.account.chooseNewPassword(password),
+      SignInProblem.wrongCode,
+    );
+    expect(device.session.accountId, isNull);
+    expect(device.account.state, isA<SignedOut>());
+    expect(await server.sessionsOf(me), 1);
+    expect(device.heard.errors, isEmpty);
   });
 
   test('closing the app in a recovery leaves nobody signed in', () async {

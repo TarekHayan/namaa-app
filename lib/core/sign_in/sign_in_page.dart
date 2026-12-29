@@ -255,14 +255,12 @@ class _SignInState extends State<_SignIn> {
       return false;
     }
     switch (_cubit.state.screen) {
-      case SignInScreen.code:
-        _cubit.back();
-      case SignInScreen.forgot || SignInScreen.newPassword:
-        _cubit.moveTo(SignInScreen.signIn);
       case SignInScreen.create || SignInScreen.signIn || SignInScreen.ready:
         return false;
+      case SignInScreen.code || SignInScreen.forgot || SignInScreen.newPassword:
+        _cubit.goBack();
+        return true;
     }
-    return true;
   }
 
   /// The main button of the screen that shows.
@@ -602,15 +600,7 @@ class _SignInState extends State<_SignIn> {
                 state.screen == SignInScreen.create ||
                 state.screen == SignInScreen.signIn && !state.fromCreate),
         onPopInvokedWithResult: (popped, _) {
-          if (popped) return;
-          if (state.screen == SignInScreen.code) {
-            _cubit.back();
-          } else if (state.screen == SignInScreen.forgot ||
-              state.screen == SignInScreen.newPassword) {
-            _cubit.moveTo(SignInScreen.signIn);
-          } else if (state.fromCreate) {
-            _cubit.moveTo(SignInScreen.create);
-          }
+          if (!popped) _cubit.goBack();
         },
         child: AutofillGroup(
           child: Stack(

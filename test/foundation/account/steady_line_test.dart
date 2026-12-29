@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
 import 'package:namaa/foundation/account/steady_line.dart';
+import 'package:namaa/foundation/failure.dart';
 
 void main() {
   late int asked;
@@ -84,6 +86,41 @@ void main() {
     for (final other in others) {
       expect((await line.post(other)).statusCode, 429);
     }
+  });
+
+  const short = Duration(milliseconds: 50);
+  final signIn = Uri.parse(
+    'https://server.test/auth/v1/token?grant_type=password',
+  );
+  final offline = throwsA(predicate((e) => Failure.of(e!) == Failure.offline));
+
+  test('a sign in that is never answered ends as offline', () async {
+    final line = SteadyLine(
+      MockClient((_) => Completer<Response>().future),
+      short,
+    );
+    await expectLater(line.post(signIn), offline);
+  }, timeout: const Timeout(Duration(seconds: 5)));
+
+  test('so does an answer that stops after its head', () async {
+    final body = StreamController<List<int>>();
+    final line = SteadyLine(
+      MockClient.streaming((_, _) async => StreamedResponse(body.stream, 200)),
+      short,
+    );
+    await expectLater(line.post(signIn), offline);
+  }, timeout: const Timeout(Duration(seconds: 5)));
+
+  test('a renewal is waited for without a limit of ours', () async {
+    final line = SteadyLine(
+      MockClient((_) => Future.delayed(short * 4, () => session('b'))),
+      short,
+    );
+    final answer = await line.post(
+      Uri.parse('https://server.test/auth/v1/token?grant_type=refresh_token'),
+      body: jsonEncode({'refresh_token': 'a'}),
+    );
+    expect(answer.statusCode, 200);
   });
 
   test('a new session is not renewed at once', () async {

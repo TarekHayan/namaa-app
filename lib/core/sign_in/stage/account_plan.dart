@@ -24,7 +24,6 @@ class AccountPlan {
     required this.buttonAfterNews,
     required this.aroundOr,
     required this.beforeFoot,
-    required this.footHeight,
     required this.codeHeight,
     required this.codeDigit,
     this.top = 0,
@@ -75,7 +74,6 @@ class AccountPlan {
       buttonAfterNews: gap,
       aroundOr: 16,
       beforeFoot: 0,
-      footHeight: 48,
       codeHeight: 64,
       codeDigit: 28,
     );
@@ -122,7 +120,6 @@ class AccountPlan {
       buttonAfterNews: 16,
       aroundOr: short ? 12 : 16,
       beforeFoot: short ? 4 : 16,
-      footHeight: 40,
       codeHeight: of(80.0, 92.0, 68.0),
       codeDigit: of(36.0, 42.0, 30.0),
       field: NamaaStyle(
@@ -182,7 +179,6 @@ class AccountPlan {
       buttonAfterNews: mix(a.buttonAfterNews, b.buttonAfterNews),
       aroundOr: a.aroundOr,
       beforeFoot: a.beforeFoot,
-      footHeight: a.footHeight,
       codeHeight: a.codeHeight,
       codeDigit: a.codeDigit,
     );
@@ -211,7 +207,6 @@ class AccountPlan {
   final double buttonAfterNews;
   final double aroundOr;
   final double beforeFoot;
-  final double footHeight;
 
   /// Of the boxes of the code, and of a digit in one.
   final double codeHeight;

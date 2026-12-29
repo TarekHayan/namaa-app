@@ -25,7 +25,8 @@ abstract final class NamaaMotion {
   static const Curve easeEnter = Cubic(0.16, 1, 0.3, 1);
   static const Curve easeExit = Cubic(0.7, 0, 0.84, 0);
 
-  /// The dock growing only.
+  /// The dock growing, and what moves from one place to another on Welcome and
+  /// the screens of the account.
   static const Curve easeMorph = Cubic(0.4, 0, 0.1, 1);
 
   /// The theme change, and the app opening as a circle.

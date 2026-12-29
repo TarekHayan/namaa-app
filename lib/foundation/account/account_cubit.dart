@@ -14,6 +14,8 @@ import 'package:namaa/foundation/settings/device_settings_cubit.dart';
 import 'package:namaa/foundation/sync/sync_cubit.dart';
 import 'package:namaa/foundation/sync/sync_server.dart';
 import 'package:namaa/foundation/sync/synchronizer.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, AuthSessionMissingException;
 
 /// Makes the database of an account out of its file. It lists the tables of
 /// the Sections, which the foundation does not know.
@@ -101,8 +103,11 @@ class AccountCubit extends Cubit<AccountState> {
     if (await _leaked.has(password)) throw SignInProblem.leakedPassword;
     // A code is already on its way.
     if (codes.untilNext(CodeKind.confirm, email) > Duration.zero) return;
-    await _session.signUp(email: email, password: password);
-    codes.sent(CodeKind.confirm, email);
+    await _send(
+      CodeKind.confirm,
+      email,
+      () => _session.signUp(email: email, password: password),
+    );
   });
 
   /// Sends a code again, or starts a forgotten password. It never tells whether
@@ -110,11 +115,14 @@ class AccountCubit extends Cubit<AccountState> {
   Future<SignInProblem?> sendCode(CodeKind kind, String email) =>
       _attempt(() async {
         if (codes.untilNext(kind, email) > Duration.zero) return;
-        await switch (kind) {
-          CodeKind.confirm => _session.sendCode(email),
-          CodeKind.recover => _session.sendRecovery(email),
-        };
-        codes.sent(kind, email);
+        await _send(
+          kind,
+          email,
+          () => switch (kind) {
+            CodeKind.confirm => _session.sendCode(email),
+            CodeKind.recover => _session.sendRecovery(email),
+          },
+        );
       });
 
   /// Confirms the email of a new account and opens it.
@@ -127,6 +135,8 @@ class AccountCubit extends Cubit<AccountState> {
     // Somebody else may have signed up with this email first, and the server
     // keeps their password.
     await _session.savePassword(password);
+    // Only now: until here another code may be asked for.
+    codes.used(CodeKind.confirm, email);
     await _enterAs(id);
   });
 
@@ -148,9 +158,17 @@ class AccountCubit extends Cubit<AccountState> {
         throw SignInProblem.wrongCode;
       }
       if (await _leaked.has(password)) throw SignInProblem.leakedPassword;
-      await _session.savePassword(password);
-      // The server does not end them when the password stays the same.
-      await _session.endOthers();
+      try {
+        await _session.savePassword(password);
+        // The server does not end them when the password stays the same.
+        await _session.endOthers();
+      } on AuthException catch (e) {
+        if (!_saysNoSession(e)) rethrow;
+        // Another device ended this one, so the flow starts over too.
+        _accepted = null;
+        await _session.signOut();
+        throw SignInProblem.wrongCode;
+      }
       await _enterAs(_session.accountId!);
     },
   );
@@ -197,6 +215,31 @@ class AccountCubit extends Cubit<AccountState> {
         }
       });
 
+  /// Asks for an email, and remembers that its code is on the way.
+  Future<void> _send(
+    CodeKind kind,
+    String email,
+    Future<void> Function() ask,
+  ) async {
+    try {
+      await ask();
+      codes.sent(kind, email);
+    } on Object catch (e) {
+      // One went out less than a minute ago, also before a restart.
+      final seconds = secondsUntilNextEmail(e);
+      if (seconds == null) rethrow;
+      codes.sent(kind, email, left: Duration(seconds: seconds));
+    }
+  }
+
+  static bool _saysNoSession(AuthException e) =>
+      e is AuthSessionMissingException ||
+      const {
+        'session_not_found',
+        'session_expired',
+        'user_not_found',
+      }.contains(e.code);
+
   /// Signs this device in with the code, and answers with the id of the
   /// account.
   Future<String> _accept(CodeKind kind, String email, String code) async {
@@ -204,7 +247,8 @@ class AccountCubit extends Cubit<AccountState> {
     try {
       final id = await _session.verify(kind, email, code);
       _accepted = (kind: kind, email: SentCodes.same(email));
-      codes.used(kind, email);
+      // A new account is not open before its password is saved.
+      if (kind == CodeKind.recover) codes.used(kind, email);
       return id;
     } on Object catch (e) {
       if (SignInProblem.of(e) == SignInProblem.wrongCode &&
@@ -316,6 +360,8 @@ class AccountCubit extends Cubit<AccountState> {
   @override
   Future<void> close() async {
     await _ends.cancel();
+    await _arriving?.cancel();
+    await _language?.cancel();
     return super.close();
   }
 

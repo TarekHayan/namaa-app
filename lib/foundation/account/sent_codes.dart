@@ -22,7 +22,9 @@ class SentCodes {
   /// One email, however it was typed.
   static String same(String email) => email.trim().toLowerCase();
 
-  void sent(CodeKind kind, String email) => _sent[(kind, same(email))] = now();
+  /// With [left] of the wait to go, the code was sent some time before now.
+  void sent(CodeKind kind, String email, {Duration left = wait}) =>
+      _sent[(kind, same(email))] = now().subtract(wait - left);
 
   /// A code works once, so there is nothing on its way any more.
   void used(CodeKind kind, String email) => _sent.remove((kind, same(email)));

@@ -107,16 +107,7 @@ class SignInCubit extends Cubit<SignInState> {
     if (isClosed) return;
     switch (problem) {
       case null:
-        emit(
-          state.copyWith(
-            busy: false,
-            screen: SignInScreen.code,
-            flow: CodeFlow.create,
-            message: CodeMessage.none,
-            resending: false,
-            accepted: false,
-          ),
-        );
+        _toCode(CodeFlow.create);
       case SignInProblem.emailTaken:
         _refuse(email: EmailProblem.taken);
       case SignInProblem.emailInvalid:
@@ -181,16 +172,7 @@ class SignInCubit extends Cubit<SignInState> {
     );
     if (isClosed) return;
     if (problem != null) return _refuse(news: _newsOf(problem));
-    emit(
-      state.copyWith(
-        busy: false,
-        screen: SignInScreen.code,
-        flow: CodeFlow.forgot,
-        message: CodeMessage.none,
-        resending: false,
-        accepted: false,
-      ),
-    );
+    _toCode(CodeFlow.forgot);
   }
 
   /// The code of a forgotten password was taken: on to the new one.
@@ -242,17 +224,7 @@ class SignInCubit extends Cubit<SignInState> {
     );
     if (isClosed) return;
     if (problem != null) return _refuse(news: _newsOf(problem));
-    emit(
-      state.copyWith(
-        busy: false,
-        safety: false,
-        screen: SignInScreen.code,
-        flow: CodeFlow.confirm,
-        message: CodeMessage.none,
-        resending: false,
-        accepted: false,
-      ),
-    );
+    _toCode(CodeFlow.confirm);
   }
 
   /// Between creating an account, signing in and a forgotten password. The
@@ -281,6 +253,33 @@ class SignInCubit extends Cubit<SignInState> {
         news: null,
       ),
     );
+  }
+
+  void _toCode(CodeFlow flow) => emit(
+    state.copyWith(
+      busy: false,
+      // The password was right, so the word about safety has been heard.
+      safety: flow != CodeFlow.confirm && state.safety,
+      screen: SignInScreen.code,
+      flow: flow,
+      message: CodeMessage.none,
+      resending: false,
+      accepted: false,
+    ),
+  );
+
+  /// The screen before this one, for Esc and for Back on Android.
+  void goBack() {
+    switch (state.screen) {
+      case SignInScreen.code:
+        back();
+      case SignInScreen.forgot || SignInScreen.newPassword:
+        moveTo(SignInScreen.signIn);
+      case SignInScreen.signIn when state.fromCreate:
+        moveTo(SignInScreen.create);
+      case SignInScreen.create || SignInScreen.signIn || SignInScreen.ready:
+        break;
+    }
   }
 
   /// From the code to where it was asked for, with everything as written.
@@ -368,6 +367,8 @@ class SignInCubit extends Cubit<SignInState> {
     final problem = await _account.sendCode(state.codeKind, state.email.trim());
     // The person may have gone back while it was sent.
     if (isClosed || state.screen != SignInScreen.code) return;
+    // A code is being checked or was taken, and that is what counts now.
+    if (state.codeHeld) return emit(state.copyWith(resending: false));
     if (problem == null) {
       emit(
         state.copyWith(

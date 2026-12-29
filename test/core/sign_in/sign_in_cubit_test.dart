@@ -305,6 +305,29 @@ void main() {
       expect(state().resends, 1);
     });
 
+    for (final answer in [null, SignInProblem.offline]) {
+      test('a code that is checked is left alone by a send that ends with '
+          '${answer?.name ?? 'success'}', () async {
+        await toCode();
+        account
+          ..sendHold = Completer()
+          ..codeHold = Completer()
+          ..sendAnswer = answer;
+        final send = cubit.resend();
+        final check = cubit.check('123456');
+        final refusals = state().refusals;
+        account.sendHold!.complete();
+        await send;
+        expect(state().resending, isFalse);
+        expect(state().message, CodeMessage.checking);
+        expect(state().news, isNull);
+        expect(state().resends, 0);
+        expect(state().refusals, refusals);
+        account.codeHold!.complete();
+        await check;
+      });
+    }
+
     test('no state holds the code or the password', () async {
       await toCode();
       account.codeAnswer = SignInProblem.wrongCode;

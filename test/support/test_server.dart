@@ -197,7 +197,14 @@ extension SigningIn on LocalServer {
   Future<void> hideTakenEmails(bool hide) => _auth({'hideTaken': hide});
 
   /// Another email may go to an address that has just got one.
-  Future<void> letTheMinutePass() => _auth({'minutePassed': true});
+  Future<void> letTheMinutePass() => letPass(SentCodes.wait);
+
+  /// The emails of the server are so much older.
+  Future<void> letPass(Duration time) =>
+      _auth({'secondsPassed': time.inSeconds});
+
+  /// No more emails go out in this hour.
+  Future<void> spendEmails(bool spent) => _auth({'spent': spent});
 
   static Map<String, String> _asked(String email, CodeKind kind) => {
     'email': email,

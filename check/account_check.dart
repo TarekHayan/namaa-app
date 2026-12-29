@@ -520,13 +520,15 @@ Future<void> _press(String key, {bool link = false}) async {
   Finder found() => it().evaluate().isEmpty && link ? _keyed(key) : it();
   await _until(() => found().evaluate().isNotEmpty, key);
   // Where it rests, not where it is on its way.
+  // A slow phone draws a few times a second.
   Rect? before;
+  var since = 0;
   await _until(() {
     if (found().evaluate().isEmpty) return false;
     final now = _c.getRect(found().first);
-    final rests = now == before;
+    if (now != before) since = _since.elapsedMilliseconds;
     before = now;
-    return rests;
+    return _since.elapsedMilliseconds - since > (_mobile ? 600 : 60);
   }, '$key rests');
   await _tap(before!.center);
 }
