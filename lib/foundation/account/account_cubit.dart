@@ -20,8 +20,8 @@ import 'package:namaa/foundation/sync/synchronizer.dart';
 typedef BuildDatabase = GeneratedDatabase Function(QueryExecutor file);
 
 /// Keeps who uses the app on this device. The device decides that, not the
-/// server: an account stays open without internet, and when the server forgets
-/// this device.
+/// server: an account stays open without internet. Only the server's clear word
+/// that the session of this device has ended closes it.
 class AccountCubit extends Cubit<AccountState> {
   AccountCubit({
     required this._settings,
@@ -31,7 +31,11 @@ class AccountCubit extends Cubit<AccountState> {
     required this._reporter,
     required this._leaked,
     required this.codes,
-  }) : super(const AccountOpening());
+  }) : super(const AccountOpening()) {
+    _ends = _session.endedByServer.listen(
+      (_) => unawaited(_alone(_endedByServer)),
+    );
+  }
 
   final DeviceSettingsCubit _settings;
   final ServerSession _session;
@@ -48,6 +52,7 @@ class AccountCubit extends Cubit<AccountState> {
   ({CodeKind kind, String email})? _accepted;
 
   StreamSubscription<String?>? _language;
+  late final StreamSubscription<void> _ends;
 
   /// Waits for the data of an account that is getting ready.
   StreamSubscription<SyncState>? _arriving;
@@ -63,6 +68,16 @@ class AccountCubit extends Cubit<AccountState> {
       return _session.signOut();
     }
     try {
+      await _session.start();
+      // The app may have been closed while the server was signing it out.
+      if (_session.isGone) {
+        final saved = _settings.change(
+          (s) =>
+              s.copyWith(accountId: null, language: null, endedByServer: true),
+        );
+        emit(const SignedOut());
+        return await saved;
+      }
       await _enter(id);
     } on Object catch (e, stack) {
       _reporter.report(e, stack);
@@ -157,6 +172,19 @@ class AccountCubit extends Cubit<AccountState> {
     }
   });
 
+  Future<void> _endedByServer() async {
+    // Somebody may have signed in again meanwhile.
+    if (_session.accountId != null) return;
+    if (state case SignedIn(:final account) || GettingReady(:final account)) {
+      _accepted = null;
+      try {
+        await _leave(account, byServer: true);
+      } on Object catch (e, stack) {
+        _reporter.report(e, stack);
+      }
+    }
+  }
+
   Future<SignInProblem?> _attempt(Future<void> Function() work) =>
       _alone(() async {
         try {
@@ -228,7 +256,8 @@ class AccountCubit extends Cubit<AccountState> {
           .listen((_) => unawaited(_arrived(account)));
     }
     await _settings.change(
-      (s) => s.copyWith(accountId: id, signedInBefore: true),
+      (s) =>
+          s.copyWith(accountId: id, signedInBefore: true, endedByServer: false),
     );
     if (complete) {
       await _signedIn(account);
@@ -267,17 +296,27 @@ class AccountCubit extends Cubit<AccountState> {
     emit(SignedIn(account));
   }
 
-  Future<void> _leave(OpenAccount account) async {
+  Future<void> _leave(OpenAccount account, {bool byServer = false}) async {
     unawaited(_arriving?.cancel());
     unawaited(_language?.cancel());
     emit(const SignedOut());
     try {
       await _settings.change(
-        (s) => s.copyWith(accountId: null, language: null),
+        (s) => s.copyWith(
+          accountId: null,
+          language: null,
+          endedByServer: byServer,
+        ),
       );
     } finally {
       await account.close();
     }
+  }
+
+  @override
+  Future<void> close() async {
+    await _ends.cancel();
+    return super.close();
   }
 
   /// One at a time, so that an account is never opened twice.

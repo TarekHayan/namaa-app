@@ -38,6 +38,13 @@ void main() {
     ('the server is busy', Response('{"code":"over_request_rate_limit"}', 429)),
     ('the key is refused', Response('{"message":"no"}', 401)),
     ('a page says that it is forbidden', Response('<html>', 403)),
+    ('a refusal has no name', Response('{"message":"no"}', 403)),
+    ('a refusal has another name', Response('{"code":"bad_jwt"}', 400)),
+    ('a redirect stands in the way', Response('', 302)),
+    (
+      'a broken server names a refusal',
+      Response('{"code":"session_not_found"}', 500),
+    ),
     ('a page stands in the way', Response('<html>', 200)),
     ('something else answers', Response('{"ok":true}', 200)),
   ]) {
@@ -48,11 +55,23 @@ void main() {
   }
 
   test('only the word of the server ends the session', () async {
-    for (final status in [400, 403]) {
-      answer = (_) => Response('{"code":"refresh_token_not_found"}', status);
-      final said = await renew('a');
-      expect(said.statusCode, status);
-      expect(said.body, contains('refresh_token_not_found'));
+    for (final code in [
+      'refresh_token_not_found',
+      'refresh_token_already_used',
+      'session_not_found',
+      'session_expired',
+      'user_not_found',
+      'user_banned',
+    ]) {
+      for (final body in [
+        '{"code":"$code"}',
+        '{"code":400,"error_code":"$code"}',
+      ]) {
+        answer = (_) => Response(body, 400);
+        final said = await renew('a');
+        expect(said.statusCode, 400);
+        expect(said.body, body);
+      }
     }
   });
 

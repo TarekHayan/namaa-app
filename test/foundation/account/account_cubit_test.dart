@@ -8,7 +8,6 @@ import 'package:namaa/foundation/account/account_settings.dart';
 import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
-import 'package:namaa/foundation/sync/sync_cubit.dart';
 import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthClientOptions, AuthException, SupabaseClient;
@@ -206,28 +205,6 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(await server.sessionsOf(me), before);
     await other.auth.refreshSession();
-  });
-
-  test('an account that the server forgot stays open', () async {
-    await device.start();
-    await device.signIn(me);
-    await device.opened.sync.tryNow();
-    await server.forget(me);
-    await expectLater(device.session.renew(), throwsA(anything));
-    await pumpEventQueue();
-    expect(device.opened.sync.state.stage, SyncStage.signInAgain);
-
-    await device.start();
-    expect(device.opened.id, me);
-    expect(device.opened.sync.state.stage, SyncStage.signInAgain);
-    await device.opened.settings.setLanguage('en');
-    final db = device.db;
-
-    expect(await device.signIn(me), isNull);
-    expect(device.db, same(db));
-    await device.opened.sync.tryNow();
-    expect(device.opened.sync.state, (stage: SyncStage.upToDate, unsent: 0));
-    expect(device.heard.errors, isEmpty);
   });
 
   test('a file that does not open now can be tried again', () async {

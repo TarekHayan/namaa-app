@@ -43,6 +43,7 @@ void main() {
     sidebarFolded: true,
     welcomePassed: true,
     signedInBefore: true,
+    endedByServer: true,
     language: 'en',
     accountId: 'someone',
   );

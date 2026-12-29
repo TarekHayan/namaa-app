@@ -48,7 +48,7 @@ class SignInForm {
     return AccountContent(
       id: SignInScreen.signIn,
       title: strings.signInTitle,
-      sentence: strings.signInText,
+      sentence: state.safety ? strings.signInSafety : strings.signInText,
       needs: 690,
       parts: (context, plan) => _parts(context, plan, state),
       foot: otherScreen(

@@ -171,6 +171,7 @@
   "codeLabel": "Code",
   "signInTitle": "Sign in to your account",
   "signInText": "Everything is where you left it.",
+  "signInSafety": "You were signed out for safety. If your password changed, use the new one.",
   "signInButton": "Sign in",
   "signInBusy": "Signing in",
   "signInPasswordEmpty": "Write your password.",

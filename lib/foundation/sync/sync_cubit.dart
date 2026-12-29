@@ -128,6 +128,9 @@ class SyncCubit extends Cubit<SyncState> {
       case Disconnected():
         _hears = false;
         _plan(_pace.longest);
+      case SessionEnded():
+        // Asked at once: being told is not enough, only the refusal is.
+        _plan(Duration.zero);
       case ScopeChanged(:final scope, :final version):
         final before = _told.containsKey(scope) ? _told[scope] : 0;
         _told[scope] = before == null || version == null
@@ -216,6 +219,10 @@ class SyncCubit extends Cubit<SyncState> {
     switch (failure) {
       case Failure.offline:
         break;
+      case Failure.sessionEnded:
+        // [_check] hears of it.
+        await _session.end();
+        return;
       case Failure.signInAgain || Failure.notAllowed when !_renewed:
         // A device whose clock is behind does not know that its session is old.
         try {
@@ -266,4 +273,7 @@ abstract interface class SyncSession {
 
   /// Asks for a new session, because the server does not take this one.
   Future<void> renew();
+
+  /// Forgets the session, which the server has refused as ended.
+  Future<void> end();
 }

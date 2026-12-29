@@ -20,7 +20,7 @@ concurrency:
 env:
   APP: -t check/account_check.dart --dart-define=NAMAA_SERVER_URL=http://127.0.0.1:54399 --dart-define=NAMAA_SERVER_KEY=none --dart-define=CHECK_CONTROL=http://127.0.0.1:54400
   PASS: ${{ secrets.BUILD_PASSWORD }}
-  RUNS: '"all ar light" "after ar light" "waiting en dark" "all en dark"'
+  RUNS: '"all ar light" "after ar light" "waiting en dark" "all en dark" "after en dark"'
 
 jobs:
   mac:
@@ -134,7 +134,17 @@ jobs:
           xcrun simctl install "$PHONE" build/ios/iphonesimulator/Runner.app
           # The first run is there to warm the simulator up.
           case "$kind ${{ matrix.part }}" in
-            *) bash check/run.sh $kind "all ar light" "after ar light" "waiting en dark" ;;
+            *) bash check/run.sh $kind "waiting en dark" || bad=1
+              # The question of the phone, whether to save the password, was seen
+              # once. From here on it would cover the pictures.
+              xcrun simctl shutdown "$PHONE"
+              at=~/Library/Developer/CoreSimulator/Devices/$PHONE/data
+              for f in $(find $at -name '*UserSettings.plist' -path '*ConfigurationProfiles*'); do
+                plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$f" && echo "no question from $(basename "$f")"
+              done
+              xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE" -b > /dev/null; sleep 5
+              bash check/run.sh $kind "all ar light" "after ar light" || bad=1
+              exit ${bad:-0} ;;
           esac
       - *lock
       - uses: actions/upload-artifact@v4

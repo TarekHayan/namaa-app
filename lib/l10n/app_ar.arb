@@ -227,6 +227,7 @@
   "codeLabel": "الكود",
   "signInTitle": "ادخل على حسابك",
   "signInText": "حاجتك زي ما سبتها.",
+  "signInSafety": "خرجت من حسابك للأمان. لو كلمة السر اتغيرت، ادخل بالجديدة.",
   "signInButton": "ادخل",
   "signInBusy": "بيدخل",
   "signInPasswordEmpty": "اكتب كلمة السر.",

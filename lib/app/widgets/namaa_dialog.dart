@@ -25,6 +25,7 @@ class NamaaDialogNow {
     this.busy = false,
     this.locked = false,
     this.done = false,
+    this.dropped = false,
   });
 
   /// In place of the description. It is told to a screen reader as it changes.
@@ -41,6 +42,10 @@ class NamaaDialogNow {
 
   /// It closes, with the good answer.
   final bool done;
+
+  /// It closes without an answer, also when locked: what it asked about is
+  /// gone.
+  final bool dropped;
 }
 
 /// Stops the user before something that matters. Gives true when they
@@ -234,10 +239,23 @@ class _DialogState extends State<_Dialog> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     widget.now?.addListener(_changed);
+    // It may have been dropped before it was shown.
+    if (widget.now?.value.dropped ?? false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _changed();
+      });
+    }
   }
 
   void _changed() {
     final now = widget.now!.value;
+    if (now.dropped) {
+      final route = ModalRoute.of(context);
+      if (route == null || !route.isActive) return;
+      final navigator = Navigator.of(context);
+      route.isCurrent ? navigator.pop(false) : navigator.removeRoute(route);
+      return;
+    }
     if (now.done) {
       // Only itself, whatever else is on top.
       final route = ModalRoute.of(context);

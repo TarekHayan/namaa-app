@@ -95,8 +95,31 @@ class AccountDevice {
     );
   });
 
+  /// The server's word on the channel of the account that a session ended, as
+  /// its trigger sends it.
+  void tellSessionEnded() => Supabase.instance.client
+      .getChannels()
+      .single
+      .trigger('broadcast', {'event': 'session_ended', 'payload': {}});
+
+  /// Waits until the account has closed.
+  Future<void> out() async {
+    if (account.state is! SignedOut) {
+      await account.stream
+          .firstWhere((state) => state is SignedOut)
+          .timeout(
+            const Duration(seconds: 20),
+            onTimeout: () => fail('the account stays ${account.state}'),
+          );
+    }
+    // Waits for its file to close: signing out again only takes its turn.
+    await account.signOut();
+  }
+
   Future<void> close() async {
     if (_account == null) return;
+    // An account that is closing by itself ends first: this only takes its turn.
+    if (account.state is SignedOut) await account.signOut();
     if (account.state
         case SignedIn(:final account) || GettingReady(:final account)) {
       await account.close();

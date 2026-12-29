@@ -20,7 +20,9 @@ mixin _$DeviceSettings {
 /// this device, also not after signing out.
  bool get welcomePassed;/// An account was open here once, so the app asks to sign in and no longer
 /// to make one. Signing out keeps it.
- bool get signedInBefore;/// The language of the account that is open, or the one that was chosen
+ bool get signedInBefore;/// The server signed this device out. Signing in says so until somebody
+/// enters, or signs out by themself.
+ bool get endedByServer;/// The language of the account that is open, or the one that was chosen
 /// before there was one. Null follows the device.
  String? get language;/// The account that opens with the app.
  String? get accountId;
@@ -35,20 +37,20 @@ $DeviceSettingsCopyWith<DeviceSettings> get copyWith => _$DeviceSettingsCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as DeviceSettings;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DeviceSettings&&(identical(other.theme, _this.theme) || other.theme == _this.theme)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.haptics, _this.haptics) || other.haptics == _this.haptics)&&(identical(other.solidGlass, _this.solidGlass) || other.solidGlass == _this.solidGlass)&&(identical(other.sidebarFolded, _this.sidebarFolded) || other.sidebarFolded == _this.sidebarFolded)&&(identical(other.welcomePassed, _this.welcomePassed) || other.welcomePassed == _this.welcomePassed)&&(identical(other.signedInBefore, _this.signedInBefore) || other.signedInBefore == _this.signedInBefore)&&(identical(other.language, _this.language) || other.language == _this.language)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DeviceSettings&&(identical(other.theme, _this.theme) || other.theme == _this.theme)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.haptics, _this.haptics) || other.haptics == _this.haptics)&&(identical(other.solidGlass, _this.solidGlass) || other.solidGlass == _this.solidGlass)&&(identical(other.sidebarFolded, _this.sidebarFolded) || other.sidebarFolded == _this.sidebarFolded)&&(identical(other.welcomePassed, _this.welcomePassed) || other.welcomePassed == _this.welcomePassed)&&(identical(other.signedInBefore, _this.signedInBefore) || other.signedInBefore == _this.signedInBefore)&&(identical(other.endedByServer, _this.endedByServer) || other.endedByServer == _this.endedByServer)&&(identical(other.language, _this.language) || other.language == _this.language)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId));
 }
 
 
 @override
 int get hashCode {
   final _this = this as DeviceSettings;
-  return Object.hash(runtimeType,_this.theme,_this.icon,_this.haptics,_this.solidGlass,_this.sidebarFolded,_this.welcomePassed,_this.signedInBefore,_this.language,_this.accountId);
+  return Object.hash(runtimeType,_this.theme,_this.icon,_this.haptics,_this.solidGlass,_this.sidebarFolded,_this.welcomePassed,_this.signedInBefore,_this.endedByServer,_this.language,_this.accountId);
 }
 
 @override
 String toString() {
   final _this = this as DeviceSettings;
-  return 'DeviceSettings(theme: ${_this.theme}, icon: ${_this.icon}, haptics: ${_this.haptics}, solidGlass: ${_this.solidGlass}, sidebarFolded: ${_this.sidebarFolded}, welcomePassed: ${_this.welcomePassed}, signedInBefore: ${_this.signedInBefore}, language: ${_this.language}, accountId: ${_this.accountId})';
+  return 'DeviceSettings(theme: ${_this.theme}, icon: ${_this.icon}, haptics: ${_this.haptics}, solidGlass: ${_this.solidGlass}, sidebarFolded: ${_this.sidebarFolded}, welcomePassed: ${_this.welcomePassed}, signedInBefore: ${_this.signedInBefore}, endedByServer: ${_this.endedByServer}, language: ${_this.language}, accountId: ${_this.accountId})';
 }
 
 
@@ -59,7 +61,7 @@ abstract mixin class $DeviceSettingsCopyWith<$Res>  {
   factory $DeviceSettingsCopyWith(DeviceSettings value, $Res Function(DeviceSettings) _then) = _$DeviceSettingsCopyWithImpl;
 @useResult
 $Res call({
- ThemeMode theme, AppIconColor icon, bool haptics, bool solidGlass, bool sidebarFolded, bool welcomePassed, bool signedInBefore, String? language, String? accountId
+ ThemeMode theme, AppIconColor icon, bool haptics, bool solidGlass, bool sidebarFolded, bool welcomePassed, bool signedInBefore, bool endedByServer, String? language, String? accountId
 });
 
 
@@ -76,7 +78,7 @@ class _$DeviceSettingsCopyWithImpl<$Res>
 
 /// Create a copy of DeviceSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? theme = null,Object? icon = null,Object? haptics = null,Object? solidGlass = null,Object? sidebarFolded = null,Object? welcomePassed = null,Object? signedInBefore = null,Object? language = freezed,Object? accountId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? theme = null,Object? icon = null,Object? haptics = null,Object? solidGlass = null,Object? sidebarFolded = null,Object? welcomePassed = null,Object? signedInBefore = null,Object? endedByServer = null,Object? language = freezed,Object? accountId = freezed,}) {
   return _then(DeviceSettings(
 theme: null == theme ? _self.theme : theme // ignore: cast_nullable_to_non_nullable
 as ThemeMode,icon: null == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
@@ -85,6 +87,7 @@ as bool,solidGlass: null == solidGlass ? _self.solidGlass : solidGlass // ignore
 as bool,sidebarFolded: null == sidebarFolded ? _self.sidebarFolded : sidebarFolded // ignore: cast_nullable_to_non_nullable
 as bool,welcomePassed: null == welcomePassed ? _self.welcomePassed : welcomePassed // ignore: cast_nullable_to_non_nullable
 as bool,signedInBefore: null == signedInBefore ? _self.signedInBefore : signedInBefore // ignore: cast_nullable_to_non_nullable
+as bool,endedByServer: null == endedByServer ? _self.endedByServer : endedByServer // ignore: cast_nullable_to_non_nullable
 as bool,language: freezed == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
 as String?,accountId: freezed == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -172,10 +175,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ThemeMode theme,  AppIconColor icon,  bool haptics,  bool solidGlass,  bool sidebarFolded,  bool welcomePassed,  bool signedInBefore,  String? language,  String? accountId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ThemeMode theme,  AppIconColor icon,  bool haptics,  bool solidGlass,  bool sidebarFolded,  bool welcomePassed,  bool signedInBefore,  bool endedByServer,  String? language,  String? accountId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DeviceSettings() when $default != null:
-return $default(_that.theme,_that.icon,_that.haptics,_that.solidGlass,_that.sidebarFolded,_that.welcomePassed,_that.signedInBefore,_that.language,_that.accountId);case _:
+return $default(_that.theme,_that.icon,_that.haptics,_that.solidGlass,_that.sidebarFolded,_that.welcomePassed,_that.signedInBefore,_that.endedByServer,_that.language,_that.accountId);case _:
   return orElse();
 
 }
@@ -193,10 +196,10 @@ return $default(_that.theme,_that.icon,_that.haptics,_that.solidGlass,_that.side
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ThemeMode theme,  AppIconColor icon,  bool haptics,  bool solidGlass,  bool sidebarFolded,  bool welcomePassed,  bool signedInBefore,  String? language,  String? accountId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ThemeMode theme,  AppIconColor icon,  bool haptics,  bool solidGlass,  bool sidebarFolded,  bool welcomePassed,  bool signedInBefore,  bool endedByServer,  String? language,  String? accountId)  $default,) {final _that = this;
 switch (_that) {
 case _DeviceSettings():
-return $default(_that.theme,_that.icon,_that.haptics,_that.solidGlass,_that.sidebarFolded,_that.welcomePassed,_that.signedInBefore,_that.language,_that.accountId);case _:
+return $default(_that.theme,_that.icon,_that.haptics,_that.solidGlass,_that.sidebarFolded,_that.welcomePassed,_that.signedInBefore,_that.endedByServer,_that.language,_that.accountId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -213,10 +216,10 @@ return $default(_that.theme,_that.icon,_that.haptics,_that.solidGlass,_that.side
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ThemeMode theme,  AppIconColor icon,  bool haptics,  bool solidGlass,  bool sidebarFolded,  bool welcomePassed,  bool signedInBefore,  String? language,  String? accountId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ThemeMode theme,  AppIconColor icon,  bool haptics,  bool solidGlass,  bool sidebarFolded,  bool welcomePassed,  bool signedInBefore,  bool endedByServer,  String? language,  String? accountId)?  $default,) {final _that = this;
 switch (_that) {
 case _DeviceSettings() when $default != null:
-return $default(_that.theme,_that.icon,_that.haptics,_that.solidGlass,_that.sidebarFolded,_that.welcomePassed,_that.signedInBefore,_that.language,_that.accountId);case _:
+return $default(_that.theme,_that.icon,_that.haptics,_that.solidGlass,_that.sidebarFolded,_that.welcomePassed,_that.signedInBefore,_that.endedByServer,_that.language,_that.accountId);case _:
   return null;
 
 }
@@ -228,7 +231,7 @@ return $default(_that.theme,_that.icon,_that.haptics,_that.solidGlass,_that.side
 
 
 class _DeviceSettings implements DeviceSettings {
-  const _DeviceSettings({this.theme = ThemeMode.system, this.icon = AppIconColor.original, this.haptics = true, this.solidGlass = false, this.sidebarFolded = false, this.welcomePassed = false, this.signedInBefore = false, this.language, this.accountId});
+  const _DeviceSettings({this.theme = ThemeMode.system, this.icon = AppIconColor.original, this.haptics = true, this.solidGlass = false, this.sidebarFolded = false, this.welcomePassed = false, this.signedInBefore = false, this.endedByServer = false, this.language, this.accountId});
   
 
 @override@JsonKey() final  ThemeMode theme;
@@ -243,6 +246,9 @@ class _DeviceSettings implements DeviceSettings {
 /// An account was open here once, so the app asks to sign in and no longer
 /// to make one. Signing out keeps it.
 @override@JsonKey() final  bool signedInBefore;
+/// The server signed this device out. Signing in says so until somebody
+/// enters, or signs out by themself.
+@override@JsonKey() final  bool endedByServer;
 /// The language of the account that is open, or the one that was chosen
 /// before there was one. Null follows the device.
 @override final  String? language;
@@ -259,18 +265,18 @@ _$DeviceSettingsCopyWith<_DeviceSettings> get copyWith => __$DeviceSettingsCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DeviceSettings&&(identical(other.theme, theme) || other.theme == theme)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.haptics, haptics) || other.haptics == haptics)&&(identical(other.solidGlass, solidGlass) || other.solidGlass == solidGlass)&&(identical(other.sidebarFolded, sidebarFolded) || other.sidebarFolded == sidebarFolded)&&(identical(other.welcomePassed, welcomePassed) || other.welcomePassed == welcomePassed)&&(identical(other.signedInBefore, signedInBefore) || other.signedInBefore == signedInBefore)&&(identical(other.language, language) || other.language == language)&&(identical(other.accountId, accountId) || other.accountId == accountId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DeviceSettings&&(identical(other.theme, theme) || other.theme == theme)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.haptics, haptics) || other.haptics == haptics)&&(identical(other.solidGlass, solidGlass) || other.solidGlass == solidGlass)&&(identical(other.sidebarFolded, sidebarFolded) || other.sidebarFolded == sidebarFolded)&&(identical(other.welcomePassed, welcomePassed) || other.welcomePassed == welcomePassed)&&(identical(other.signedInBefore, signedInBefore) || other.signedInBefore == signedInBefore)&&(identical(other.endedByServer, endedByServer) || other.endedByServer == endedByServer)&&(identical(other.language, language) || other.language == language)&&(identical(other.accountId, accountId) || other.accountId == accountId));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,theme,icon,haptics,solidGlass,sidebarFolded,welcomePassed,signedInBefore,language,accountId);
+    return Object.hash(runtimeType,theme,icon,haptics,solidGlass,sidebarFolded,welcomePassed,signedInBefore,endedByServer,language,accountId);
 }
 
 @override
 String toString() {
-    return 'DeviceSettings(theme: $theme, icon: $icon, haptics: $haptics, solidGlass: $solidGlass, sidebarFolded: $sidebarFolded, welcomePassed: $welcomePassed, signedInBefore: $signedInBefore, language: $language, accountId: $accountId)';
+    return 'DeviceSettings(theme: $theme, icon: $icon, haptics: $haptics, solidGlass: $solidGlass, sidebarFolded: $sidebarFolded, welcomePassed: $welcomePassed, signedInBefore: $signedInBefore, endedByServer: $endedByServer, language: $language, accountId: $accountId)';
 }
 
 
@@ -281,7 +287,7 @@ abstract mixin class _$DeviceSettingsCopyWith<$Res> implements $DeviceSettingsCo
   factory _$DeviceSettingsCopyWith(_DeviceSettings value, $Res Function(_DeviceSettings) _then) = __$DeviceSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- ThemeMode theme, AppIconColor icon, bool haptics, bool solidGlass, bool sidebarFolded, bool welcomePassed, bool signedInBefore, String? language, String? accountId
+ ThemeMode theme, AppIconColor icon, bool haptics, bool solidGlass, bool sidebarFolded, bool welcomePassed, bool signedInBefore, bool endedByServer, String? language, String? accountId
 });
 
 
@@ -298,7 +304,7 @@ class __$DeviceSettingsCopyWithImpl<$Res>
 
 /// Create a copy of DeviceSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? theme = null,Object? icon = null,Object? haptics = null,Object? solidGlass = null,Object? sidebarFolded = null,Object? welcomePassed = null,Object? signedInBefore = null,Object? language = freezed,Object? accountId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? theme = null,Object? icon = null,Object? haptics = null,Object? solidGlass = null,Object? sidebarFolded = null,Object? welcomePassed = null,Object? signedInBefore = null,Object? endedByServer = null,Object? language = freezed,Object? accountId = freezed,}) {
   return _then(_DeviceSettings(
 theme: null == theme ? _self.theme : theme // ignore: cast_nullable_to_non_nullable
 as ThemeMode,icon: null == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
@@ -307,6 +313,7 @@ as bool,solidGlass: null == solidGlass ? _self.solidGlass : solidGlass // ignore
 as bool,sidebarFolded: null == sidebarFolded ? _self.sidebarFolded : sidebarFolded // ignore: cast_nullable_to_non_nullable
 as bool,welcomePassed: null == welcomePassed ? _self.welcomePassed : welcomePassed // ignore: cast_nullable_to_non_nullable
 as bool,signedInBefore: null == signedInBefore ? _self.signedInBefore : signedInBefore // ignore: cast_nullable_to_non_nullable
+as bool,endedByServer: null == endedByServer ? _self.endedByServer : endedByServer // ignore: cast_nullable_to_non_nullable
 as bool,language: freezed == language ? _self.language : language // ignore: cast_nullable_to_non_nullable
 as String?,accountId: freezed == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
 as String?,

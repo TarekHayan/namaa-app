@@ -51,6 +51,9 @@ abstract class SignInState with _$SignInState {
     /// The plant sleeps: somebody signed out here, and has hardly written yet.
     @Default(false) bool asleep,
 
+    /// The server signed this device out, and signing in says so.
+    @Default(false) bool safety,
+
     /// As it was written. It goes with the person from screen to screen.
     @Default('') String email,
 

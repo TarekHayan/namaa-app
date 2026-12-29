@@ -113,7 +113,10 @@ void _listen() {
     if (find.byType(AccountStage).evaluate().isEmpty) return;
     final of = _slow.putIfAbsent(_state.screen.name, () => []);
     for (final frame in frames) {
-      of.add(frame.totalSpan.inMilliseconds);
+      of.add(
+        frame.buildDuration.inMilliseconds +
+            frame.rasterDuration.inMilliseconds,
+      );
     }
   });
 }
@@ -181,7 +184,10 @@ Future<void> _start() async {
       .widget<WelcomeScope>(find.byType(WelcomeScope))
       .parts
       .cubit;
-  await _until(() => welcome.state.awakePlant, 'Welcome is awake', 20);
+  // With less motion it never waits.
+  if (!MediaQuery.disableAnimationsOf(_c.element(find.byType(WelcomeScope)))) {
+    await _until(() => welcome.state.awakePlant, 'Welcome is awake', 20);
+  }
   while (welcome.state.scene != WelcomeScene.end) {
     welcome.open(WelcomeScene.end);
     await _wait(50);
@@ -230,6 +236,8 @@ Future<void> _create() async {
     await _wait(500);
     await _hand('back');
   } else {
+    // The keyboard covers it on a phone.
+    if (_mobile) await _hideKeyboard();
     await _press('bottom_line', link: true);
   }
   await _at(SignInScreen.create);
@@ -398,6 +406,25 @@ Future<void> _after() async {
   _expect(find.byType(WelcomePage).evaluate().isEmpty, 'no Welcome');
   await _picture('30-next-start');
   await _ok('the app opens signed in');
+
+  // The server ends the session, as it does when the password changes on
+  // another device.
+  final account = (dependencies<AccountCubit>().state as SignedIn).account;
+  await http.post(
+    Uri.parse('$_server/admin/auth'),
+    body: jsonEncode({'forget': account.id}),
+  );
+  await account.sync.tryNow();
+  await _at(SignInScreen.signIn, 15);
+  await _wait(1800);
+  _expect(_state.safety, 'it says that the account was closed for safety');
+  await _picture('70-ended-by-server');
+  await _write('field_email', _email.replaceFirst('after', 'all'));
+  await _write('field_password', _second);
+  if (_mobile) await _hideKeyboard();
+  await _press('main_button');
+  await _in('71');
+  await _ok('an ended session, and signing in again');
 }
 
 /// A first sign-in whose data does not arrive.
@@ -560,10 +587,20 @@ Future<void> _type(String text) async {
 }
 
 Future<void> _typeCode(String code) async {
-  if (FocusManager.instance.primaryFocus?.context?.widget is! Focus ||
-      _input('field_code').evaluate().isEmpty) {
+  bool taken() {
+    final at = _input('field_code').evaluate();
+    return at.isNotEmpty &&
+        (at.first.widget as EditableText).focusNode.hasFocus;
+  }
+
+  final from = _since.elapsedMilliseconds;
+  while (!taken() && _since.elapsedMilliseconds - from < 5000) {
+    await _wait(50);
+  }
+  if (!taken()) {
+    await _say('NOTE the boxes of the code did not take the focus');
     await _press('field_code');
-    await _wait(400);
+    await _wait(900);
   }
   await _type(code);
 }

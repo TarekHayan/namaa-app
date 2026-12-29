@@ -1121,6 +1121,12 @@ abstract class NamaaStrings {
   /// **'حاجتك زي ما سبتها.'**
   String get signInText;
 
+  /// No description provided for @signInSafety.
+  ///
+  /// In ar, this message translates to:
+  /// **'خرجت من حسابك للأمان. لو كلمة السر اتغيرت، ادخل بالجديدة.'**
+  String get signInSafety;
+
   /// No description provided for @signInButton.
   ///
   /// In ar, this message translates to:

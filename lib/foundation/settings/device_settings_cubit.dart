@@ -56,6 +56,7 @@ class DeviceSettingsCubit extends Cubit<DeviceSettings> {
   static const _sidebarFolded = 'device.sidebarFolded';
   static const _welcomePassed = 'device.welcomePassed';
   static const _signedInBefore = 'device.signedInBefore';
+  static const _endedByServer = 'device.endedByServer';
   static const _language = 'device.language';
   static const _account = 'device.account';
   static final _keys = _write(const DeviceSettings()).keys.toSet();
@@ -70,6 +71,8 @@ class DeviceSettingsCubit extends Cubit<DeviceSettings> {
     _welcomePassed: settings.welcomePassed,
     _signedInBefore: settings.signedInBefore,
     _language: settings.language,
+    // Saved before the account, which is what tells that it was left.
+    _endedByServer: settings.endedByServer,
     _account: settings.accountId,
   };
 
@@ -87,6 +90,7 @@ class DeviceSettingsCubit extends Cubit<DeviceSettings> {
       sidebarFolded: read(_sidebarFolded, usual.sidebarFolded),
       welcomePassed: read(_welcomePassed, usual.welcomePassed),
       signedInBefore: read(_signedInBefore, usual.signedInBefore),
+      endedByServer: read(_endedByServer, usual.endedByServer),
       language: read(_language, usual.language),
       accountId: read(_account, usual.accountId),
     );

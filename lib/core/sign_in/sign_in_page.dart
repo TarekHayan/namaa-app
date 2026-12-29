@@ -16,6 +16,7 @@ import 'package:namaa/core/sign_in/logic/sign_in_state.dart';
 import 'package:namaa/core/sign_in/new_password_form.dart';
 import 'package:namaa/core/sign_in/pieces/email_flight.dart';
 import 'package:namaa/core/sign_in/pieces/other_ways.dart';
+import 'package:namaa/core/sign_in/pieces/take_focus.dart';
 import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/core/sign_in/sign_in_form.dart';
 import 'package:namaa/core/sign_in/sign_out.dart';
@@ -47,14 +48,18 @@ class SignInPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    // The plant of Welcome means a new person, so it begins with creating.
-    create: (context) => SignInCubit(
-      context.read<AccountCubit>(),
-      ready: context.read<AccountCubit>().state is GettingReady,
-      signIn:
-          plant == null &&
-          context.read<DeviceSettingsCubit>().state.signedInBefore,
-    ),
+    create: (context) {
+      final account = context.read<AccountCubit>();
+      final settings = context.read<DeviceSettingsCubit>().state;
+      final safety = account.state is SignedOut && settings.endedByServer;
+      return SignInCubit(
+        account,
+        ready: account.state is GettingReady,
+        // The plant of Welcome means a new person, so it begins with creating.
+        signIn: safety || plant == null && settings.signedInBefore,
+        safety: safety,
+      );
+    },
     child: _SignIn(this),
   );
 }
@@ -287,11 +292,15 @@ class _SignInState extends State<_SignIn> {
   /// To the end of what was written. A computer selects all of it with the
   /// focus, and the next letter would clear it.
   void _goBackTo(FocusNode focus, TextEditingController text) {
-    focus.requestFocus();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      text.selection = TextSelection.collapsed(offset: text.text.length);
-    });
+    final screen = _cubit.state.screen;
+    takeFocus(
+      focus,
+      wanted: () => mounted && _cubit.state.screen == screen,
+      then: () => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        text.selection = TextSelection.collapsed(offset: text.text.length);
+      }),
+    );
   }
 
   /// All of the wrong password, so that the next letter takes its place.
@@ -380,15 +389,7 @@ class _SignInState extends State<_SignIn> {
       );
       return;
     }
-    if (before == SignInScreen.ready) {
-      // Nothing of the account that left stays written.
-      for (final fields in _forms) {
-        fields.email.clear();
-        fields.password.clear();
-      }
-      _code.clear();
-      _letters = 0;
-    }
+    if (before == SignInScreen.ready) _forget();
     // Only the form that arrives changes: the one that leaves is still seen.
     fields.email.text = state.email;
     fields.password.clear();
@@ -399,6 +400,27 @@ class _SignInState extends State<_SignIn> {
     } else {
       _focusing = Timer(_soon, _focusFirst);
     }
+  }
+
+  /// Nothing of the account that left stays written.
+  void _forget() {
+    for (final fields in _forms) {
+      fields.email.clear();
+      fields.password.clear();
+    }
+    _code.clear();
+    _letters = 0;
+  }
+
+  /// To signing in, from waiting for the account or from having just got in.
+  void _signedOut() {
+    _leaving?.cancel();
+    _wait?.dispose();
+    _wait = null;
+    _forget();
+    _cubit.signedOut(
+      byServer: context.read<DeviceSettingsCubit>().state.endedByServer,
+    );
   }
 
   /// The place of the email is known once the code screen is laid out.
@@ -480,6 +502,8 @@ class _SignInState extends State<_SignIn> {
   }
 
   void _getReady(ReadyWay way) {
+    // The account may have left again while its drop was on the way.
+    if (context.read<AccountCubit>().state is SignedOut) return _signedOut();
     _focusing?.cancel();
     _wait?.dispose();
     _wait = _newWait(way, still: MediaQuery.disableAnimationsOf(context));
@@ -488,13 +512,12 @@ class _SignInState extends State<_SignIn> {
 
   void _accountChanged(AccountState account) {
     final state = _cubit.state;
+    if (account is SignedOut &&
+        (state.screen == SignInScreen.ready || state.accepted)) {
+      return _signedOut();
+    }
     if (state.screen == SignInScreen.ready) {
       if (account is SignedIn) _wait?.arrived();
-      if (account is SignedOut) {
-        _wait?.dispose();
-        _wait = null;
-        _cubit.signedOut();
-      }
       return;
     }
     // A code or a sign-in of this page goes on in its own time.

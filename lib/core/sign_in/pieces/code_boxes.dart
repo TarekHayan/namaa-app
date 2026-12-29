@@ -11,6 +11,7 @@ import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_field.dart';
 import 'package:namaa/core/sign_in/logic/sign_in_cubit.dart';
 import 'package:namaa/core/sign_in/logic/sign_in_state.dart';
+import 'package:namaa/core/sign_in/pieces/take_focus.dart';
 import 'package:namaa/core/sign_in/stage/account_plan.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 
@@ -135,7 +136,10 @@ class _CodeBoxesState extends State<CodeBoxes> with TickerProviderStateMixin {
     _written = widget.controller.text.length;
     widget.controller.addListener(_atTheEnd);
     widget.focusNode.addListener(_redraw);
-    _focusing = Timer(_opens, widget.focusNode.requestFocus);
+    _focusing = Timer(
+      _opens,
+      () => takeFocus(widget.focusNode, wanted: () => mounted),
+    );
     _wrong.addStatusListener((status) {
       if (status.isCompleted) _empty();
     });

@@ -10,17 +10,22 @@ import 'package:namaa/foundation/account/sign_in_problem.dart';
 /// Fills in the screens of the account and says what is wrong: never while
 /// typing, only on leaving a field or pressing the button.
 class SignInCubit extends Cubit<SignInState> {
-  SignInCubit(this._account, {bool signIn = false, bool ready = false})
-    : super(
-        SignInState(
-          screen: ready
-              ? SignInScreen.ready
-              : signIn
-              ? SignInScreen.signIn
-              : SignInScreen.create,
-          asleep: signIn && !ready,
-        ),
-      );
+  SignInCubit(
+    this._account, {
+    bool signIn = false,
+    bool ready = false,
+    bool safety = false,
+  }) : super(
+         SignInState(
+           screen: ready
+               ? SignInScreen.ready
+               : signIn
+               ? SignInScreen.signIn
+               : SignInScreen.create,
+           asleep: signIn && !ready,
+           safety: safety,
+         ),
+       );
 
   final AccountCubit _account;
 
@@ -240,6 +245,7 @@ class SignInCubit extends Cubit<SignInState> {
     emit(
       state.copyWith(
         busy: false,
+        safety: false,
         screen: SignInScreen.code,
         flow: CodeFlow.confirm,
         message: CodeMessage.none,
@@ -268,6 +274,7 @@ class SignInCubit extends Cubit<SignInState> {
           _ => screen != SignInScreen.create && state.fromCreate,
         },
         asleep: false,
+        safety: false,
         letters: 0,
         emailProblem: malformed ? EmailProblem.malformed : null,
         passwordProblem: null,
@@ -309,10 +316,11 @@ class SignInCubit extends Cubit<SignInState> {
   }
 
   /// To signing in, with nothing of the account that left.
-  void signedOut() => emit(
+  void signedOut({bool byServer = false}) => emit(
     SignInState(
       screen: SignInScreen.signIn,
       asleep: true,
+      safety: byServer,
       // The counts go on, so that nothing looks newly refused or sent.
       refusals: state.refusals,
       resends: state.resends,

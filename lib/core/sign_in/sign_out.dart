@@ -13,13 +13,14 @@ import 'package:namaa/core/sign_in/logic/sign_out_cubit.dart';
 import 'package:namaa/core/sign_in/plant_voyage.dart';
 import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
+import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/account/open_account.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 /// Asks before signing out of [account], with the plant in the question: the
 /// one of the page, from [pot], when it has one. Gives true when the account
-/// was left.
+/// was left, by the question or by another way while it was open.
 Future<bool> askToSignOut(
   BuildContext context,
   OpenAccount account, {
@@ -33,7 +34,13 @@ Future<bool> askToSignOut(
   final strings = NamaaStrings.of(context);
   final mobile = NamaaDevice.isMobile(context);
   final still = MediaQuery.disableAnimationsOf(context);
-  final cubit = SignOutCubit(account.sync, context.read<AccountCubit>());
+  final accounts = context.read<AccountCubit>();
+  final cubit = SignOutCubit(account.sync, accounts);
+  bool isOpen(AccountState state) => switch (state) {
+    SignedIn(account: final open) ||
+    GettingReady(account: final open) => identical(open, account),
+    AccountOpening() || AccountFailed() || SignedOut() => false,
+  };
   final voyage = PlantVoyage.begin(pot);
   late final OverlayEntry layer;
   layer = OverlayEntry(
@@ -91,6 +98,29 @@ Future<bool> askToSignOut(
     shown.value = now(state);
   });
 
+  // The account can close by another way, as when the server ends the session.
+  var taken = false;
+  void take() {
+    if (taken || cubit.state.phase == SignOutPhase.gone) return;
+    taken = true;
+    // Stops the saving and the second signing out.
+    unawaited(cubit.close());
+    voyage
+      ..sleep = 1
+      ..depart();
+    final shownNow = shown.value;
+    shown.value = NamaaDialogNow(
+      description: shownNow.description,
+      room: shownNow.room,
+      busy: shownNow.busy,
+      dropped: true,
+    );
+  }
+
+  final leaves = accounts.stream.listen((state) {
+    if (!isOpen(state)) take();
+  });
+
   NamaaHaptics.light(context);
   await showNamaaDialog(
     context,
@@ -106,7 +136,9 @@ Future<bool> askToSignOut(
             iconSize: NamaaDesktop.dialogWideIcon,
           ),
     now: shown,
-    onPress: () => cubit.confirm(still: still),
+    onPress: () {
+      if (!taken) cubit.confirm(still: still);
+    },
     onConfirmHover: (over) {
       hovered = over;
       drowse();
@@ -117,7 +149,9 @@ Future<bool> askToSignOut(
     cancelKey: const Key('sign_out_stay'),
   );
   // The page under the question may have taken it away as the account closed.
-  final left = cubit.state.phase == SignOutPhase.gone;
+  if (!isOpen(accounts.state)) take();
+  final left = taken || cubit.state.phase == SignOutPhase.gone;
+  unawaited(leaves.cancel());
   if (left) {
     voyage.depart();
   } else {

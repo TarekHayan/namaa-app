@@ -134,7 +134,14 @@ class FakeAccount extends TestAccount {
 /// What the page did to the world around it.
 class SignInHost {
   final account = FakeAccount();
+  late final DeviceSettingsCubit settings;
   int ins = 0;
+
+  /// The server signs this device out, as the real account does it.
+  void endedByServer() {
+    unawaited(settings.change((s) => s.copyWith(endedByServer: true)));
+    account.now(const SignedOut());
+  }
 
   /// Where the app opens from.
   Offset? from;
@@ -153,6 +160,7 @@ Future<SignInHost> pumpSignIn(
   Brightness brightness = Brightness.light,
   Key? boundary,
   bool signedInBefore = false,
+  bool endedByServer = false,
   AccountState? account,
 }) async {
   final page = SignInHost();
@@ -166,7 +174,12 @@ Future<SignInHost> pumpSignIn(
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   if (account != null) page.account.now(account);
-  final settings = testSettings(DeviceSettings(signedInBefore: signedInBefore));
+  final settings = page.settings = testSettings(
+    DeviceSettings(
+      signedInBefore: signedInBefore,
+      endedByServer: endedByServer,
+    ),
+  );
   addTearDown(page.account.close);
   await tester.pumpWidget(
     MultiBlocProvider(

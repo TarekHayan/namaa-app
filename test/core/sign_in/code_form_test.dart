@@ -385,6 +385,18 @@ void main() {
       }, variant: TargetPlatformVariant.only(platform));
     }
 
+    testWidgets('takes the focus when the boxes arrive after its time', (
+      tester,
+    ) async {
+      await pumpSignIn(tester, platform: mobile, still: false);
+      await pumpFor(tester, 2500);
+      await makeAccount(tester);
+      // A slow phone: the times pass before it draws again.
+      await tester.pump(const Duration(milliseconds: 700));
+      await pumpFor(tester, 300);
+      expect(_focused(tester), isTrue);
+    });
+
     testWidgets('the current box has a heavier edge, and a caret', (
       tester,
     ) async {
@@ -442,6 +454,22 @@ void main() {
       expect(byName('counter'), findsNothing);
       expect(find.text(ar.codeResendIn), findsNothing);
       expect(find.text(ar.codeResend), findsOneWidget);
+    });
+
+    testWidgets('goes on while a code is taken, which is used by then', (
+      tester,
+    ) async {
+      final page = await _toCode(tester, still: false);
+      page.account.codeHold = Completer<void>();
+      await _type(tester, '123456');
+      page.account.codes.used(CodeKind.confirm, 'nour@mail.com');
+      await tester.pump(const Duration(seconds: 1));
+      expect(byName('counter'), findsOneWidget);
+      page.account.codeHold!.complete();
+      await pumpFor(tester, 300);
+      expect(byName('counter'), findsOneWidget);
+      expect(find.text(ar.codeResend), findsNothing);
+      await pumpFor(tester, 3000);
     });
 
     testWidgets('coming back within the minute shows the rest', (tester) async {

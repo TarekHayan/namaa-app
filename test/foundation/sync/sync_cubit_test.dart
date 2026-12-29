@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:namaa/foundation/sync/sync_cubit.dart';
 import 'package:namaa/foundation/sync/sync_server.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -52,6 +53,9 @@ class _Session implements SyncSession {
 
   @override
   Stream<void> get changes => _changes.stream;
+
+  @override
+  Future<void> end() async => accountId = null;
 
   @override
   Future<void> renew() async {
@@ -125,6 +129,27 @@ void main() {
 
   Future<void> wait(int milliseconds) =>
       Future.delayed(Duration(milliseconds: milliseconds));
+
+  test('told that a session ended, it asks at once and no more', () async {
+    await device.startAndHear();
+    final before = device.count('sync_pull');
+    device.server.told.add(const SessionEnded());
+    await wait(150);
+    expect(device.count('sync_pull'), before + 1);
+    expect(device.session.accountId, me);
+    expect(device.cubit!.state.stage, SyncStage.upToDate);
+  });
+
+  test('the refusal of an ended session forgets it', () async {
+    await device.startAndHear();
+    device.line.strange = (_) =>
+        http.Response('{"code":"PT401","message":"session_ended"}', 401);
+    await device.cubit!.tryNow();
+    await pumpEventQueue();
+    expect(device.session.accountId, isNull);
+    expect(device.session.renewals, 0);
+    expect(device.heard.errors, isEmpty);
+  });
 
   test('the start sends what waits and reads what is new', () async {
     final other = TestDevice(server, me);

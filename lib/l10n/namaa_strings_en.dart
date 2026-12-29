@@ -547,6 +547,10 @@ class NamaaStringsEn extends NamaaStrings {
   String get signInText => 'Everything is where you left it.';
 
   @override
+  String get signInSafety =>
+      'You were signed out for safety. If your password changed, use the new one.';
+
+  @override
   String get signInButton => 'Sign in';
 
   @override

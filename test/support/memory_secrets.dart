@@ -4,8 +4,12 @@ import 'package:namaa/foundation/database/secret_store.dart';
 class MemorySecrets implements SecretStore {
   final Map<String, String> kept = {};
 
+  /// Names that cannot be read now.
+  final Set<String> unreadable = {};
+
   @override
-  Future<String?> read(String name) async => kept[name];
+  Future<String?> read(String name) async =>
+      unreadable.contains(name) ? throw StateError('no secrets') : kept[name];
 
   @override
   Future<void> write(String name, String value) async => kept[name] = value;

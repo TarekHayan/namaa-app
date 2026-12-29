@@ -17,8 +17,44 @@ abstract interface class TestServer {
   /// An account that is not in use by another test.
   Future<String> account();
 
+  /// Signs in another device of [account], with a session of its own.
+  Future<TestDeviceSession> signInDevice(String account);
+
   /// Asks the database with every right.
   Future<List<Map<String, dynamic>>> admin(String sql);
+}
+
+/// A signed-in device: what it asks with, and the id of its session.
+typedef TestDeviceSession = ({TestClient client, String session});
+
+/// Signs in to [environment] the way a new device does.
+Future<TestDeviceSession> signInTestDevice(
+  NamaaEnvironment environment, {
+  required String email,
+  required String password,
+}) async {
+  final signing = SupabaseClient(
+    environment.serverUrl,
+    environment.serverKey,
+    authOptions: const AuthClientOptions(autoRefreshToken: false),
+  );
+  final answer = await signing.auth.signInWithPassword(
+    email: email,
+    password: password,
+  );
+  await signing.dispose();
+  final token = answer.session!.accessToken;
+  final claims = jsonDecode(
+    utf8.decode(base64Url.decode(base64Url.normalize(token.split('.')[1]))),
+  ) as Map<String, dynamic>;
+  final client = TestClient(
+    environment.serverUrl,
+    environment.serverKey,
+    account: answer.user!.id,
+    accessToken: () async => token,
+  );
+  addTearDown(client.dispose);
+  return (client: client, session: claims['session_id'] as String);
 }
 
 /// A client that knows as whom it is signed in.
@@ -84,6 +120,13 @@ class LocalServer implements TestServer {
     addTearDown(client.dispose);
     return client;
   }
+
+  @override
+  Future<TestDeviceSession> signInDevice(String account) => signInTestDevice(
+    environment,
+    email: SigningIn.email(account),
+    password: SigningIn.password,
+  );
 
   @override
   Future<String> account() async {

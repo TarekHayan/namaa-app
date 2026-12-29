@@ -28,12 +28,24 @@ class ServerSession implements SyncSession {
   final SteadyLine _line;
 
   Future<SupabaseClient>? _starting;
+  _SavedSession? _saved;
+  final _endings = StreamController<void>.broadcast();
+  bool _ended = false;
+
+  /// Speaks up once when the server has ended the session of this device.
+  Stream<void> get endedByServer => _endings.stream;
+
+  /// Whether it is certain that this device has no session any more: the
+  /// server ended it, or the secrets answered that none is kept. Secrets that
+  /// do not answer are no such answer.
+  bool get isGone =>
+      accountId == null && (_ended || (_saved?.answeredNone ?? false));
 
   /// Takes up the saved session. It needs no internet.
   Future<SupabaseClient> start() => _starting ??= _start();
 
   Future<SupabaseClient> _start() async {
-    final keeper = _SavedSession(_secrets, _reporter);
+    final keeper = _saved = _SavedSession(_secrets, _reporter);
     final server = await Supabase.initialize(
       url: _environment.serverUrl,
       publishableKey: _environment.serverKey,
@@ -49,7 +61,16 @@ class ServerSession implements SyncSession {
       ),
       debug: false,
     );
+    // [SteadyLine] lets only the server's own refusal of a renewal through.
+    server.client.auth.onAuthStateChange.listen((change) {
+      if (change.signOutReason == SignOutReason.sessionExpired) _tellEnd();
+    }, onError: (_) {});
     return server.client;
+  }
+
+  void _tellEnd() {
+    _ended = true;
+    _endings.add(null);
   }
 
   GoTrueClient get _auth => Supabase.instance.client.auth;
@@ -138,6 +159,13 @@ class ServerSession implements SyncSession {
     await _auth.refreshSession();
   }
 
+  @override
+  Future<void> end() async {
+    if (_auth.currentSession == null) return;
+    await signOut();
+    _tellEnd();
+  }
+
   /// Ends the session of this device only. The device forgets it at once, and
   /// the server hears of it when there is internet.
   Future<void> signOut() async {
@@ -157,10 +185,16 @@ class _SavedSession extends LocalStorage implements GotrueAsyncStorage {
   String? _saved;
   bool _taken = false;
 
+  /// The secrets were read at the start and have no session.
+  bool answeredNone = false;
+
   static const _name = 'session';
 
   @override
-  Future<void> initialize() async => _saved = await getItem(key: _name);
+  Future<void> initialize() => _try(() async {
+    _saved = await _secrets.read(_name);
+    answeredNone = _saved == null;
+  });
 
   /// The client takes the session up, and right after that once more. Then it
   /// would bring back one that has ended meanwhile, so it gets it only once.

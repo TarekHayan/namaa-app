@@ -25,6 +25,10 @@ abstract class DeviceSettings with _$DeviceSettings {
     /// to make one. Signing out keeps it.
     @Default(false) bool signedInBefore,
 
+    /// The server signed this device out. Signing in says so until somebody
+    /// enters, or signs out by themself.
+    @Default(false) bool endedByServer,
+
     /// The language of the account that is open, or the one that was chosen
     /// before there was one. Null follows the device.
     String? language,

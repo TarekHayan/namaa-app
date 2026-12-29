@@ -70,6 +70,7 @@ class CodeForm {
           kind: state.codeKind,
           email: state.email,
           expired: state.message == CodeMessage.expired,
+          held: state.codeHeld,
           onResend: state.resending || state.codeHeld ? null : onResend,
         ),
       ),
@@ -193,6 +194,7 @@ class _CodeFoot extends StatefulWidget {
     required this.kind,
     required this.email,
     required this.expired,
+    required this.held,
     required this.onResend,
   });
 
@@ -201,6 +203,10 @@ class _CodeFoot extends StatefulWidget {
 
   /// An old code is not waited for.
   final bool expired;
+
+  /// The code is being looked at, or was taken: the wait goes on as it was, and
+  /// does not end because the code is used.
+  final bool held;
   final VoidCallback? onResend;
 
   @override
@@ -209,6 +215,7 @@ class _CodeFoot extends StatefulWidget {
 
 class _CodeFootState extends State<_CodeFoot> {
   Timer? _second;
+  DateTime? _ends;
 
   @override
   void dispose() {
@@ -219,10 +226,12 @@ class _CodeFootState extends State<_CodeFoot> {
   @override
   Widget build(BuildContext context) {
     final strings = NamaaStrings.of(context);
-    final left = context.read<AccountCubit>().codes.untilNext(
-      widget.kind,
-      widget.email,
-    );
+    final codes = context.read<AccountCubit>().codes;
+    final now = codes.now();
+    if (!widget.held || _ends == null) {
+      _ends = now.add(codes.untilNext(widget.kind, widget.email));
+    }
+    final left = _ends!.difference(now);
     final waits = !widget.expired && left > Duration.zero;
     if (!waits) {
       _second?.cancel();

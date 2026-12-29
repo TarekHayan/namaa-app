@@ -545,6 +545,10 @@ class NamaaStringsAr extends NamaaStrings {
   String get signInText => 'حاجتك زي ما سبتها.';
 
   @override
+  String get signInSafety =>
+      'خرجت من حسابك للأمان. لو كلمة السر اتغيرت، ادخل بالجديدة.';
+
+  @override
   String get signInButton => 'ادخل';
 
   @override

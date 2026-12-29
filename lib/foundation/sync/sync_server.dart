@@ -55,6 +55,10 @@ class SyncServer {
             event: 'changed',
             callback: (message) => news.add(ScopeChanged._(message['payload'])),
           )
+          .onBroadcast(
+            event: 'session_ended',
+            callback: (_) => news.add(const SessionEnded()),
+          )
           .subscribe((status, _) {
             if (news.isClosed) return;
             news.add(
@@ -81,6 +85,11 @@ final class Connected extends ServerNews {
 /// Changes go unheard until the next [Connected].
 final class Disconnected extends ServerNews {
   const Disconnected();
+}
+
+/// A session of the account has ended, perhaps the one of this device.
+final class SessionEnded extends ServerNews {
+  const SessionEnded();
 }
 
 final class ScopeChanged extends ServerNews {
