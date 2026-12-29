@@ -4,7 +4,7 @@ name: Trial of the apps
 # iPhone's on Windows with Sideloadly. Beside them, a simulator, a Mac and Linux
 # open the app and press Google, to see its window or the browser. A commit with
 # [try] in its message does only that, and
-# one with [only android] tries only that.
+# one with [only android] or [only linux] takes only that system.
 #
 # Anyone can download what a public repository builds, so the app, the pictures
 # and the address of the server are locked with BUILD_PASSWORD. To open one:
@@ -21,7 +21,7 @@ env:
 
 jobs:
   phone:
-    if: ${{ !contains(github.event.head_commit.message, '[try]') && !contains(github.event.head_commit.message, '[only android]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[try]') && !contains(github.event.head_commit.message, '[only android]') && !contains(github.event.head_commit.message, '[only linux]') }}
     name: The app
     # The other pool has no free runners.
     runs-on: macos-26-intel
@@ -70,7 +70,7 @@ jobs:
           retention-days: 7
 
   window:
-    if: ${{ !contains(github.event.head_commit.message, '[only android]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[only android]') && !contains(github.event.head_commit.message, '[only linux]') }}
     name: The window of Google
     runs-on: macos-26-intel
     timeout-minutes: 45
@@ -111,7 +111,7 @@ jobs:
           retention-days: 3
 
   mac:
-    if: ${{ !contains(github.event.head_commit.message, '[only android]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[only android]') && !contains(github.event.head_commit.message, '[only linux]') }}
     name: Mac
     runs-on: macos-26-intel
     timeout-minutes: 60
@@ -170,6 +170,18 @@ jobs:
       - *flutter
       - *fonts
       - *server
+      - name: Build the app
+        run: |
+          flutter build linux --release --dart-define-from-file=server.json
+          mkdir -p out
+          cp -R build/linux/x64/release/bundle Namaa-Linux
+          tar -czf Namaa-Linux.tar.gz Namaa-Linux
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in Namaa-Linux.tar.gz -out out/Namaa-Linux.tar.gz.enc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Namaa-Linux
+          path: out/Namaa-Linux.tar.gz.enc
+          retention-days: 7
       - name: Build the check
         run: flutter build linux --release -t check/google_check.dart --dart-define-from-file=server.json
       - name: Press Google
@@ -206,6 +218,7 @@ jobs:
           retention-days: 3
 
   android:
+    if: ${{ !contains(github.event.head_commit.message, '[only linux]') }}
     name: Android
     runs-on: ubuntu-24.04
     timeout-minutes: 45
