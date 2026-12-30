@@ -1,4 +1,5 @@
 import 'package:injectable/injectable.dart';
+import 'package:namaa/foundation/account/plain_email.dart';
 
 /// What a code is for.
 enum CodeKind { confirm, recover }
@@ -19,19 +20,17 @@ class SentCodes {
   final DateTime Function() now;
   final Map<(CodeKind, String), DateTime> _sent = {};
 
-  /// One email, however it was typed.
-  static String same(String email) => email.trim().toLowerCase();
-
   /// With [left] of the wait to go, the code was sent some time before now.
   void sent(CodeKind kind, String email, {Duration left = wait}) =>
-      _sent[(kind, same(email))] = now().subtract(wait - left);
+      _sent[(kind, plainEmail(email))] = now().subtract(wait - left);
 
   /// A code works once, so there is nothing on its way any more.
-  void used(CodeKind kind, String email) => _sent.remove((kind, same(email)));
+  void used(CodeKind kind, String email) =>
+      _sent.remove((kind, plainEmail(email)));
 
   /// Zero when another code may be sent.
   Duration untilNext(CodeKind kind, String email) {
-    final at = _sent[(kind, same(email))];
+    final at = _sent[(kind, plainEmail(email))];
     if (at == null) return Duration.zero;
     final left = wait - now().difference(at);
     return left.isNegative ? Duration.zero : left;
@@ -39,7 +38,7 @@ class SentCodes {
 
   /// True only when we know that the code was sent too long ago.
   bool isOld(CodeKind kind, String email) {
-    final at = _sent[(kind, same(email))];
+    final at = _sent[(kind, plainEmail(email))];
     return at != null && now().difference(at) > lasts;
   }
 }

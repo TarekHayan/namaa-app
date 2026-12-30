@@ -253,13 +253,9 @@ void main() {
       tester,
     ) async {
       final account = TestAccount(someone);
-      final router = await pumpApp(
-        tester,
-        account: account,
-        settings: testSettings(const DeviceSettings(signedInBefore: true)),
-      );
+      final router = await pumpApp(tester, account: account);
       await finishLaunch(tester);
-      account.now(const SignedOut());
+      account.now(const SignedOut(usedBefore: true));
       await settle(tester);
       expect(placeOf(router), NamaaRoutes.signIn);
       expect(find.text('Everything is where you left it.'), findsOneWidget);
@@ -373,11 +369,7 @@ void main() {
     tester,
   ) async {
     final account = TestAccount(someone);
-    final router = await pumpApp(
-      tester,
-      account: account,
-      settings: testSettings(const DeviceSettings(signedInBefore: true)),
-    );
+    final router = await pumpApp(tester, account: account);
     await finishLaunch(tester);
     await tester.tap(find.byKey(const Key('placeholder_out')));
     await settle(tester);

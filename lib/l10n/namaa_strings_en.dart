@@ -602,6 +602,25 @@ class NamaaStringsEn extends NamaaStrings {
       'If this email has an account, you will get a code.';
 
   @override
+  String get googleTitle => 'Continue in your browser';
+
+  @override
+  String get googleText =>
+      'We opened the sign-in page. When you finish, Namaa goes on by itself.';
+
+  @override
+  String get googleAgain => 'Open the browser again';
+
+  @override
+  String get googleCancel => 'Cancel';
+
+  @override
+  String get googleDoneTitle => 'Go back to Namaa';
+
+  @override
+  String get googleDoneText => 'You can close this page.';
+
+  @override
   String get forgotTitle => 'Forgot your password?';
 
   @override

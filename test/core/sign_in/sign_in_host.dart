@@ -11,9 +11,9 @@ import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/core/sign_in/sign_in_page.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/account/account_state.dart';
+import 'package:namaa/foundation/account/browser_return.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
-import 'package:namaa/foundation/settings/device_settings.dart';
 import 'package:namaa/foundation/settings/device_settings_cubit.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 
@@ -70,6 +70,55 @@ class FakeAccount extends TestAccount {
       await Future<void>.delayed(Duration.zero);
     }
     return signInAnswer;
+  }
+
+  /// Each page that the browser would come back to.
+  final googled = <ReturnPage>[];
+
+  /// The trip to Google that is waited for.
+  Completer<GoogleAnswer>? google;
+  int agains = 0, cancels = 0;
+
+  /// The browser opens once more.
+  bool againOpens = true;
+
+  /// The account is opening, so it cannot be cancelled.
+  bool entering = false;
+
+  /// How often Google's window was opened, and the try that is waited for.
+  int windows = 0;
+  Completer<GoogleAnswer>? window;
+
+  /// Says that an account was chosen in the window.
+  void Function()? accountChosen;
+
+  @override
+  Future<GoogleAnswer> signInWithGoogleInWindow({void Function()? onChosen}) {
+    windows++;
+    accountChosen = onChosen;
+    return (window = Completer()).future;
+  }
+
+  @override
+  Future<GoogleAnswer> signInWithGoogleInBrowser(ReturnPage page) {
+    googled.add(page);
+    return (google = Completer()).future;
+  }
+
+  @override
+  Future<bool> openGoogleAgain() async {
+    agains++;
+    return againOpens;
+  }
+
+  @override
+  bool cancelGoogle() {
+    if (entering) return false;
+    cancels++;
+    if (google case final trip? when !trip.isCompleted) {
+      trip.complete(const GoogleCancelled());
+    }
+    return true;
   }
 
   @override
@@ -139,8 +188,7 @@ class SignInHost {
 
   /// The server signs this device out, as the real account does it.
   void endedByServer() {
-    unawaited(settings.change((s) => s.copyWith(endedByServer: true)));
-    account.now(const SignedOut());
+    account.now(const SignedOut(byServer: true, usedBefore: true));
   }
 
   /// Where the app opens from.
@@ -173,13 +221,11 @@ Future<SignInHost> pumpSignIn(
             : const Size(1280, 800))
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  if (account != null) page.account.now(account);
-  final settings = page.settings = testSettings(
-    DeviceSettings(
-      signedInBefore: signedInBefore,
-      endedByServer: endedByServer,
-    ),
+  page.account.now(
+    account ?? SignedOut(byServer: endedByServer, usedBefore: signedInBefore),
   );
+  final settings = page.settings = testSettings();
+  page.account.settings = settings;
   addTearDown(page.account.close);
   await tester.pumpWidget(
     MultiBlocProvider(

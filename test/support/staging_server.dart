@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:namaa/foundation/account/plain_email.dart';
 import 'package:namaa/foundation/environment.dart';
 import 'package:namaa/foundation/sync/sync_server.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -42,7 +43,7 @@ class StagingServer implements TestServer {
     );
     final signIns = <String, ({String email, String password, String token})>{};
     for (final user in ['TEST_USER_A', 'TEST_USER_B']) {
-      final email = setting('${user}_EMAIL');
+      final email = plainEmail(setting('${user}_EMAIL'));
       final password = setting('${user}_PASSWORD');
       final answer = await client.auth.signInWithPassword(
         email: email,

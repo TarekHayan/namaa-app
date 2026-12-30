@@ -1,7 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// The key that signs every build which leaves this computer. Google knows the app
+// by it. A computer without it signs with its own debug key, and there signing in
+// with Google does not work.
+val signing = Properties().apply {
+    val file = rootProject.file("../.secrets/android-signing.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -25,11 +35,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (!signing.isEmpty) {
+            create("namaa") {
+                storeFile = rootProject.file("../.secrets/android-signing.jks")
+                storePassword = signing.getProperty("password")
+                keyAlias = "namaa"
+                keyPassword = signing.getProperty("password")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (signing.isEmpty) "debug" else "namaa")
         }
     }
 }

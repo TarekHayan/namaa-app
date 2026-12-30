@@ -22,7 +22,6 @@ class WelcomeMobile extends StatelessWidget {
     super.key,
     required this.state,
     required this.asked,
-    required this.onLanguage,
     required this.onStart,
   });
 
@@ -30,7 +29,6 @@ class WelcomeMobile extends StatelessWidget {
 
   /// Grows each time the user goes on too early.
   final int asked;
-  final VoidCallback onLanguage;
   final VoidCallback onStart;
 
   static const double _side = NamaaSpace.s4;
@@ -44,7 +42,6 @@ class WelcomeMobile extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = NamaaStrings.of(context);
     final safe = MediaQuery.paddingOf(context);
-    final shown = !state.opening && !state.leaving;
     return LayoutBuilder(
       builder: (context, box) {
         final short = box.maxHeight <= _shortBelow;
@@ -90,17 +87,8 @@ class WelcomeMobile extends StatelessWidget {
             bottom;
         final stage = math.max(_leastStage, box.maxHeight - fixed);
         final scrolls = fixed + stage > box.maxHeight + 0.5;
-        Widget appear(Widget child) => IgnorePointer(
-          ignoring: !shown,
-          child: AnimatedOpacity(
-            opacity: shown ? 1 : 0,
-            duration: NamaaMotion.of(
-              context,
-              state.leaving ? NamaaMotion.fastExit : NamaaMotion.calmEnter,
-            ),
-            child: child,
-          ),
-        );
+        Widget appear(Widget child) =>
+            WelcomeAround(state: state, child: child);
         Widget play = WelcomeAsks(
           asked: asked,
           length: NamaaMotion.baseEnter,
@@ -126,7 +114,7 @@ class WelcomeMobile extends StatelessWidget {
                   child: Align(
                     alignment: AlignmentDirectional.centerEnd,
                     heightFactor: 1,
-                    child: WelcomeLanguage(onSwitch: onLanguage),
+                    child: const WelcomeLanguage(),
                   ),
                 ),
               ),
@@ -203,24 +191,14 @@ class WelcomeMobile extends StatelessWidget {
         ),
         Align(
           alignment: Alignment.bottomCenter,
-          child: IgnorePointer(
-            ignoring: !goes,
-            child: ExcludeSemantics(
-              excluding: !goes,
-              child: ExcludeFocus(
-                excluding: !goes,
-                child: WelcomeRise(
-                  shown: goes,
-                  by: 8,
-                  from: 0.96,
-                  child: NamaaButton(
-                    label: strings.welcomeContinue,
-                    kind: NamaaButtonKind.secondary,
-                    style: const NamaaStyle(width: 160),
-                    onPressed: () => parts.cubit.go(1),
-                  ),
-                ),
-              ),
+          child: WelcomeShows(
+            shown: goes,
+            from: 0.96,
+            child: NamaaButton(
+              label: strings.welcomeContinue,
+              kind: NamaaButtonKind.secondary,
+              style: const NamaaStyle(width: 160),
+              onPressed: () => parts.cubit.go(1),
             ),
           ),
         ),
@@ -261,20 +239,13 @@ class _Caption extends StatelessWidget {
   final Widget says;
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    ignoring: !shown,
-    child: ExcludeSemantics(
-      excluding: !shown,
-      child: WelcomeRise(
-        shown: shown,
-        by: 8,
-        wait: 180,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: NamaaSpace.s1,
-          children: [title, says],
-        ),
-      ),
+  Widget build(BuildContext context) => WelcomeShows(
+    shown: shown,
+    wait: 180,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: NamaaSpace.s1,
+      children: [title, says],
     ),
   );
 }

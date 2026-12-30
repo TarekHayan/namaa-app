@@ -146,6 +146,8 @@ List<AccountPart> otherWays(
   BuildContext context,
   AccountPlan plan, {
   required bool apple,
+  required VoidCallback onGoogle,
+  required bool googleBusy,
 }) {
   final strings = NamaaStrings.of(context);
   return [
@@ -160,11 +162,12 @@ List<AccountPart> otherWays(
       folds: true,
     ),
     AccountPart(
-      // Signing in with them comes later.
       OtherWays(
-        onGoogle: () {},
+        onGoogle: onGoogle,
+        // Signing in with Apple comes later.
         onApple: () {},
         apple: apple,
+        googleBusy: googleBusy,
         style: plan.social,
       ),
       gap: plan.aroundOr,

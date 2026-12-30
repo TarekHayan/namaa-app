@@ -954,7 +954,8 @@ void main() {
       await pumpSignIn(tester);
       expect(byName('apple'), findsNothing);
       expect(rectOf(tester, 'google').width, 342);
-      expect(find.text(ar.accountGoogle), findsOneWidget);
+      // Written twice: the second waits unseen for the loader.
+      expect(find.text(ar.accountGoogle), findsNWidgets(2));
       expect(find.text(ar.accountOr), findsOneWidget);
     });
 

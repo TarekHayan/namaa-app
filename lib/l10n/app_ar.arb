@@ -287,6 +287,21 @@
   "@codeTextForgot": {
     "description": "في نسيت كلمة السر"
   },
+  "googleTitle": "كمّل في المتصفح",
+  "@googleTitle": {
+    "description": "الكمبيوتر بس"
+  },
+  "googleText": "فتحنا لك صفحة الدخول. لما تخلّص، نماء هيكمّل لوحده.",
+  "googleAgain": "افتح المتصفح تاني",
+  "googleCancel": "إلغاء",
+  "googleDoneTitle": "ارجع لنماء",
+  "@googleDoneTitle": {
+    "description": "في المتصفح، بعد ما يخلّص"
+  },
+  "googleDoneText": "تقدر تقفل الصفحة دي.",
+  "@googleDoneText": {
+    "description": "تحت العنوان في المتصفح"
+  },
   "forgotTitle": "نسيت كلمة السر؟",
   "forgotText": "اكتب إيميلك، ونبعت لك كود.",
   "forgotButton": "ابعت الكود",

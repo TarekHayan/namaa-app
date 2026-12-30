@@ -226,6 +226,48 @@ void main() {
     });
   }
 
+  for (final closed in [false, true]) {
+    final between = closed ? ', also closed in between' : '';
+    test('a language chosen while getting ready stays$between', () async {
+      await onServer(language: 'ar', records: 600);
+      await device.start();
+      await enterAndLose();
+      await device.account.chooseLanguage('en');
+      expect(device.settings.state.language, 'en');
+      if (closed) {
+        await device.start(offline: true);
+        expect(device.account.state, isA<GettingReady>());
+      }
+
+      mend();
+      await device.ready();
+      expect(device.settings.state.language, 'en');
+      await device.opened.sync.tryNow();
+      expect(await accountLanguage(), 'en');
+      expect(await serverLanguage(), [
+        {'language': 'en'},
+      ]);
+      expect(device.settings.state.language, 'en');
+      expect(device.heard.errors, isEmpty);
+    });
+  }
+
+  test('what is chosen as the data ends to arrive is not waited for', () async {
+    await device.start();
+    await enterAndLose();
+    mend();
+    device.line.meanwhile = () async {
+      await device.account.chooseLanguage('en');
+      await pumpEventQueue();
+    };
+    // Nothing more can be sent.
+    cutAfter('sync_pull');
+    await device.waiting.sync.tryNow();
+    await device.ready();
+    expect(device.opened.sync.state.unsent, 1);
+    expect(device.settings.state.language, 'en');
+  });
+
   test('no internet is told from a server that fails', () async {
     await device.start();
     device.line.onAnswer = () {

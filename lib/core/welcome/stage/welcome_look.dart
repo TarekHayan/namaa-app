@@ -42,7 +42,22 @@ abstract final class WelcomeCurves {
   static const Curve falls = Cubic(0.55, 0, 0.9, 0.5);
 }
 
+/// The light that the mouse leaves on a piece.
+abstract final class WelcomeLight {
+  static const Color light = Color(0xFFFFFFFF);
+  static const Color dark = Color(0x1AFFFFFF);
+  static const Color lightChosen = Color(0x33FFFFFF);
+  static const Color darkChosen = Color(0xE6FFFFFF);
+}
+
 abstract final class WelcomeShadows {
+  /// Under the arrow that shows how, on the computer.
+  static const Shadow arrow = Shadow(
+    color: Color(0x47000000),
+    offset: Offset(0, 3),
+    blurRadius: 6,
+  );
+
   static const List<BoxShadow> loose = [
     BoxShadow(
       color: Color.fromRGBO(0, 0, 0, 0.05),

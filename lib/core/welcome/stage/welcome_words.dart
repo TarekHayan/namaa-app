@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
@@ -16,6 +18,7 @@ import 'package:namaa/core/welcome/logic/welcome_state.dart';
 import 'package:namaa/core/welcome/stage/welcome_look.dart';
 import 'package:namaa/core/welcome/stage/welcome_scope.dart';
 import 'package:namaa/core/welcome/stage/welcome_warm_up.dart';
+import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -348,6 +351,68 @@ class WelcomeRise extends StatelessWidget {
   }
 }
 
+/// Rises by 8 as it shows. While it does not, no touch, key or screen reader
+/// finds it.
+class WelcomeShows extends StatelessWidget {
+  const WelcomeShows({
+    super.key,
+    required this.shown,
+    this.wait = 0,
+    this.from = 1,
+    required this.child,
+  });
+
+  final bool shown;
+  final int wait;
+
+  /// The size it grows from.
+  final double from;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !shown,
+    child: ExcludeSemantics(
+      excluding: !shown,
+      child: ExcludeFocus(
+        excluding: !shown,
+        child: WelcomeRise(
+          shown: shown,
+          by: 8,
+          wait: wait,
+          from: from,
+          child: child,
+        ),
+      ),
+    ),
+  );
+}
+
+/// What is around the stage. It comes once the plant has grown, and goes when
+/// the story is left.
+class WelcomeAround extends StatelessWidget {
+  const WelcomeAround({super.key, required this.state, required this.child});
+
+  final WelcomeState state;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = !state.opening && !state.leaving;
+    return IgnorePointer(
+      ignoring: !shown,
+      child: AnimatedOpacity(
+        opacity: shown ? 1 : 0,
+        duration: NamaaMotion.of(
+          context,
+          state.leaving ? NamaaMotion.fastExit : NamaaMotion.calmEnter,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
 /// A key of the keyboard, which goes down with the real one.
 class WelcomeKeycap extends StatelessWidget {
   const WelcomeKeycap(
@@ -426,16 +491,21 @@ class _KeyFace extends CustomPainter {
 
 /// Changes the language of the whole app. It names the other one.
 class WelcomeLanguage extends StatelessWidget {
-  const WelcomeLanguage({super.key, required this.onSwitch});
+  const WelcomeLanguage({super.key});
 
-  final VoidCallback onSwitch;
+  void _switch(BuildContext context) {
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    unawaited(
+      context.read<AccountCubit>().chooseLanguage(arabic ? 'en' : 'ar'),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
     final colors = NamaaColors.of(context);
     return NamaaPressable(
-      onTap: onSwitch,
+      onTap: () => _switch(context),
       builder: (context, press) => NamaaGlass(
         kind: NamaaGlassKind.bar,
         radius: NamaaRadius.md,
@@ -458,7 +528,10 @@ class WelcomeLanguage extends StatelessWidget {
                 ),
                 Text(
                   NamaaStrings.of(context).welcomeLanguageSwitch,
-                  style: NamaaText.label.copyWith(color: colors.text),
+                  style: NamaaText.label.copyWith(
+                    color: colors.text,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               ],
             ),
@@ -505,23 +578,13 @@ class WelcomeHints extends StatelessWidget {
     alignment: Alignment.center,
     children: [
       for (final hint in WelcomeHint.values)
-        IgnorePointer(
-          ignoring: state.hint != hint,
-          child: ExcludeSemantics(
-            excluding: state.hint != hint,
-            child: ExcludeFocus(
-              excluding: state.hint != hint,
-              child: WelcomeRise(
-                shown: state.hint == hint,
-                by: 8,
-                child: _Hint(
-                  hint,
-                  shown: state.hint == hint,
-                  held: state.handOnSpace,
-                  narrow: narrow,
-                ),
-              ),
-            ),
+        WelcomeShows(
+          shown: state.hint == hint,
+          child: _Hint(
+            hint,
+            shown: state.hint == hint,
+            held: state.handOnSpace,
+            narrow: narrow,
           ),
         ),
     ],

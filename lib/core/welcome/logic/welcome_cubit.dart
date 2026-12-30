@@ -33,6 +33,7 @@ class WelcomeCubit extends Cubit<WelcomeState> {
   bool _goesOn = true;
   WelcomeScene? _askedIn;
 
+  static final _hand = WelcomeTimes.hand.inMilliseconds;
   static const _step = 0.072;
   static const _all = [true, true, true];
   static const _none = [false, false, false];
@@ -141,7 +142,12 @@ class WelcomeCubit extends Cubit<WelcomeState> {
   });
 
   /// The hand goes to [spot] and presses it [wait] later.
-  void _show(int ms, Object spot, void Function() run, {int wait = 520}) {
+  void _show(
+    int ms,
+    WelcomeTarget spot,
+    void Function() run, {
+    int wait = 520,
+  }) {
     _alone(ms, () => _handTo(spot));
     _alone(ms + wait, () {
       _press();
@@ -149,15 +155,16 @@ class WelcomeCubit extends Cubit<WelcomeState> {
     });
   }
 
-  void _handTo(Object spot, {int glide = 480, bool pressed = false}) => emit(
-    state.copyWith(
-      hand: WelcomeHand(
-        spot,
-        glide: Duration(milliseconds: glide),
-        pressed: pressed,
-      ),
-    ),
-  );
+  void _handTo(WelcomeTarget spot, {int glide = 480, bool pressed = false}) =>
+      emit(
+        state.copyWith(
+          hand: WelcomeHand(
+            spot,
+            glide: Duration(milliseconds: glide),
+            pressed: pressed,
+          ),
+        ),
+      );
 
   void _press() {
     emit(state.copyWith(hand: state.hand?.copyWith(pressed: true)));
@@ -330,34 +337,34 @@ class WelcomeCubit extends Cubit<WelcomeState> {
     emit(state.copyWith(loose: WelcomePiece.values.toSet()));
     _hint(WelcomeTimes.piecesHint, WelcomeHint.pieces);
     if (mobile) {
-      _alone(6000, () => _handTo(_handOrder.first, pressed: true));
+      _alone(_hand, () => _handTo(_handOrder.first, pressed: true));
       for (final (i, piece) in _handOrder.indexed) {
-        _alone(6400 + i * 230, () {
+        _alone(_hand + 400 + i * 230, () {
           _handTo(piece, glide: 220, pressed: true);
         });
-        _alone(6580 + i * 230, () => _place(piece, byHand: false));
+        _alone(_hand + 580 + i * 230, () => _place(piece, byHand: false));
       }
-      _alone(8500, _noHand);
+      _alone(_hand + 2500, _noHand);
     } else {
       final piece = _handOrder.first;
-      _alone(6000, () => _handTo(piece));
-      _alone(6550, () {
+      _alone(_hand, () => _handTo(piece));
+      _alone(_hand + 550, () {
         emit(
           state.copyWith(
             hand: state.hand?.copyWith(pressed: true, pulls: true),
           ),
         );
       });
-      _alone(7350, () {
+      _alone(_hand + 1350, () {
         emit(state.copyWith(hand: WelcomeHand(piece)));
         _place(piece, byHand: false);
       });
-      _alone(7900, _noHand);
-      _alone(8300, () {
+      _alone(_hand + 1900, _noHand);
+      _alone(_hand + 2300, () {
         emit(state.copyWith(handOnSpace: true));
         _gather(byHand: false);
       });
-      _alone(8500, () => emit(state.copyWith(handOnSpace: false)));
+      _alone(_hand + 2500, () => emit(state.copyWith(handOnSpace: false)));
     }
   }
 
@@ -426,12 +433,12 @@ class WelcomeCubit extends Cubit<WelcomeState> {
       WelcomePiece.training,
     ];
     for (final (i, piece) in shown.indexed) {
-      _show(6000 + i * 760, piece, () {
+      _show(_hand + i * 760, piece, () {
         emit(state.copyWith(chosen: {...state.chosen, piece}));
       });
     }
-    _alone(9000, _noHand);
-    _alone(9400, () {
+    _alone(_hand + 3000, _noHand);
+    _alone(_hand + 3400, () {
       emit(state.copyWith(onlyChosen: true));
       _finish();
     });
@@ -487,10 +494,10 @@ class WelcomeCubit extends Cubit<WelcomeState> {
   void _friends() {
     emit(state.copyWith(project: _first));
     _hint(WelcomeTimes.hint, WelcomeHint.friends);
-    _show(6000, WelcomeRacer.sara, () => _befriend(WelcomeRacer.sara));
-    _alone(7400, () => _handTo(WelcomePiece.training));
+    _show(_hand, WelcomeRacer.sara, () => _befriend(WelcomeRacer.sara));
+    _alone(_hand + 1400, () => _handTo(WelcomePiece.training));
     for (var i = 0; i < 14; i++) {
-      _alone(7900 + i * 250, () {
+      _alone(_hand + 1900 + i * 250, () {
         _press();
         if (!mobile) {
           emit(state.copyWith(handOnSpace: true));
@@ -499,7 +506,7 @@ class WelcomeCubit extends Cubit<WelcomeState> {
         _run();
       });
     }
-    _alone(11500, _noHand);
+    _alone(_hand + 5500, _noHand);
   }
 
   /// Takes a friend into the race, or out of it. A third takes the place of the
@@ -603,9 +610,14 @@ class WelcomeCubit extends Cubit<WelcomeState> {
   void _offline() {
     emit(state.copyWith(here: _first, there: _first));
     _hint(WelcomeTimes.hint, WelcomeHint.tick);
-    _show(6000, 1, () => _tick(1));
-    _show(7800, WelcomeSpot.internet, () => _setOnline(true), wait: 700);
-    _alone(9600, _noHand);
+    _show(_hand, WelcomeSpot.task, () => _tick(1));
+    _show(
+      _hand + 1800,
+      WelcomeSpot.internet,
+      () => _setOnline(true),
+      wait: 700,
+    );
+    _alone(_hand + 3600, _noHand);
   }
 
   /// Marks a task on the device of the user, or takes the mark back.

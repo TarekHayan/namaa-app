@@ -4,11 +4,12 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' show Response;
+import 'package:http/http.dart' show Response, get;
 import 'package:http/testing.dart';
 import 'package:namaa/app/namaa_database.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/account/account_state.dart';
+import 'package:namaa/foundation/account/google_window.dart';
 import 'package:namaa/foundation/account/leaked_passwords.dart';
 import 'package:namaa/foundation/account/open_account.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
@@ -51,8 +52,24 @@ class AccountDevice {
   /// The passwords that the list of leaked passwords knows.
   final leaked = <String>{};
 
+  /// What the browser of the device does with a page. It follows it, all the
+  /// way back to the app.
+  Future<bool> Function(Uri page) browser = (page) async {
+    await get(page);
+    return true;
+  };
+
+  /// The pages that the browser was asked to open.
+  final pages = <Uri>[];
+
   /// What the device takes for now, when it counts the wait for a code.
   DateTime now = DateTime(2030);
+
+  /// What Google's window gives. Closed by the person until a test says other.
+  AskGoogle window = () async => null;
+
+  /// How often the window was asked to open.
+  int windows = 0;
 
   late TestLine line;
   late DeviceSettingsCubit settings;
@@ -78,6 +95,14 @@ class AccountDevice {
       reporter: heard,
       leaked: LeakedPasswords(line: _leakedList()),
       codes: SentCodes(now: () => now),
+      openBrowser: (page) {
+        pages.add(page);
+        return browser(page);
+      },
+      askGoogle: () {
+        windows++;
+        return window();
+      },
     );
     await account.open();
   }

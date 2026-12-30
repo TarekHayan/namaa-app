@@ -34,6 +34,37 @@ void main() {
     await expectLater(pull(device.client), sessionEnded);
   });
 
+  test('only the server of signing in ties Google to an account', () async {
+    for (final role in ['anon', 'authenticated']) {
+      final may = await server.admin(
+        'select proname from pg_proc where proname in '
+        "('plain_email', 'keep_plain_email', 'before_user_created') "
+        "and has_function_privilege('$role', oid, 'execute')",
+      );
+      expect(may, isEmpty, reason: role);
+    }
+  });
+
+  test('a sign up that claims a verified email links nothing', () async {
+    Future<int> signUp(String email, String claimed) async {
+      final answer = await http.post(
+        Uri.parse('${server.environment.serverUrl}/auth/v1/signup'),
+        body: jsonEncode({
+          'email': email,
+          'password': 'a good password',
+          'data': {'sub': email, 'email': claimed, 'email_verified': true},
+        }),
+      );
+      return answer.statusCode;
+    }
+
+    expect(await signUp('victim@gmail.com', 'victim@gmail.com'), 200);
+    expect(await signUp('other@gmail.com', 'vic.tim@gmail.com'), 200);
+    // The same mailbox cannot get a second account.
+    expect(await signUp('vic.tim@gmail.com', 'victim@gmail.com'), isNot(200));
+    expect(await server.admin('select from auth.identities'), isEmpty);
+  });
+
   test('a pass that names no session is refused', () async {
     final me = await server.account();
     final answer = await http.post(

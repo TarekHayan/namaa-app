@@ -132,6 +132,14 @@ const _layout = [
 void main() {
   setUpAll(loadRealFonts);
 
+  testWidgets('the language button asks the account', (tester) async {
+    final (page, _) = await _open(tester);
+    await pumpFor(tester, 600);
+    await tester.tap(byName('language_button'));
+    await tester.pump();
+    expect(page.account.languages, ['en']);
+  });
+
   group('the places', () {
     Future<void> check(
       WidgetTester tester,
@@ -257,6 +265,7 @@ void main() {
         (SyncStage.failing, 'failed'),
         (SyncStage.working, 'ready'),
         (SyncStage.signInAgain, 'failed'),
+        (SyncStage.refused, 'ready'),
       ]) {
         account.sync.at(stage);
         await pumpFor(tester, 100);

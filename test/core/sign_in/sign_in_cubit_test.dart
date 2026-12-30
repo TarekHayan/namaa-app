@@ -1,13 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Color, FontWeight;
+import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/core/sign_in/logic/sign_in_cubit.dart';
 import 'package:namaa/core/sign_in/logic/sign_in_state.dart';
+import 'package:namaa/foundation/account/account_cubit.dart';
+import 'package:namaa/foundation/account/account_state.dart';
+import 'package:namaa/foundation/account/browser_return.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../support/account_device.dart';
+import '../../support/app_host.dart';
 import '../../support/test_server.dart';
 import 'sign_in_host.dart';
 
@@ -302,7 +308,7 @@ void main() {
       }
     });
 
-    test('another one is told, until it has been read', () async {
+    testWidgets('another one is told, until it has been read', (tester) async {
       await toCode();
       account.sendHold = Completer();
       final first = cubit.resend();
@@ -314,7 +320,9 @@ void main() {
       expect(state().resending, isFalse);
       expect(state().message, CodeMessage.resent);
       expect(state().resends, 1);
-      cubit.resentSeen();
+      await tester.pump(NamaaTiming.toast - const Duration(milliseconds: 1));
+      expect(state().message, CodeMessage.resent);
+      await tester.pump(const Duration(milliseconds: 1));
       expect(state().message, CodeMessage.none);
 
       account.sendAnswer = SignInProblem.offline;
@@ -426,7 +434,8 @@ void main() {
       await cubit.check('123456');
       expect(account.confirmed.single.$3, 'a secret password 1!');
 
-      final other = SignInCubit(account, signIn: true)
+      account.now(const SignedOut(usedBefore: true));
+      final other = SignInCubit(account)
         ..emailChanged('sara@mail.com')
         ..passwordChanged('1');
       addTearDown(other.close);
@@ -470,7 +479,8 @@ void main() {
     });
 
     test('a plant that sleeps wakes with five letters, for good', () {
-      final asleep = SignInCubit(account, signIn: true);
+      account.now(const SignedOut(usedBefore: true));
+      final asleep = SignInCubit(account);
       addTearDown(asleep.close);
       expect(asleep.state.sleep, 1);
       asleep
@@ -489,7 +499,8 @@ void main() {
   group('a forgotten password', () {
     setUp(() async {
       await cubit.close();
-      cubit = SignInCubit(account, signIn: true);
+      account.now(const SignedOut(usedBefore: true));
+      cubit = SignInCubit(account);
       write('nour@mail.com', 'old password');
       cubit.moveTo(SignInScreen.forgot);
     });
@@ -497,7 +508,7 @@ void main() {
     Future<void> toNewPassword() async {
       await cubit.sendRecovery();
       await cubit.check('123456');
-      cubit.askNewPassword();
+      cubit.settled(still: false);
     }
 
     test('takes the email along, and not the password', () {
@@ -574,7 +585,7 @@ void main() {
       expect(account.recovered, [('nour@mail.com', '123456')]);
       expect(account.confirmed, isEmpty);
       expect(state().accepted, isTrue);
-      cubit.askNewPassword();
+      cubit.settled(still: false);
       expect(state().screen, SignInScreen.newPassword);
       expect(state().accepted, isFalse);
     });
@@ -584,7 +595,7 @@ void main() {
       await cubit.sendRecovery();
       expect(state().thirst, 0.72);
       await cubit.check('123456');
-      cubit.askNewPassword();
+      cubit.settled(still: false);
       expect(state().thirst, 0.42);
       expect(state().metRules, isEmpty);
       cubit.passwordChanged('nam4');
@@ -659,6 +670,430 @@ void main() {
       expect(state().screen, SignInScreen.signIn);
       expect(state().email, 'nour@mail.com');
     });
+  });
+
+  group('getting in', () {
+    // The connection is asked about before Google.
+    setUpAll(TestWidgetsFlutterBinding.ensureInitialized);
+
+    final open = SignedIn(SomeAccount());
+    final arriving = GettingReady(SomeAccount());
+    const left = SignedOut(usedBefore: true);
+
+    const colors = (
+      background: Color(0xFF000000),
+      title: Color(0xFF000000),
+      text: Color(0xFF000000),
+    );
+    const font = (size: 14.0, height: 1.2, weight: FontWeight.w400);
+    const page = ReturnPage(
+      title: '',
+      text: '',
+      language: 'ar',
+      rightToLeft: true,
+      light: colors,
+      dark: colors,
+      titleFont: font,
+      textFont: font,
+    );
+
+    Future<void> told(AccountState who) async {
+      account.now(who);
+      await pumpEventQueue();
+    }
+
+    void toSignIn() => cubit.moveTo(SignInScreen.signIn);
+
+    Future<void> toForgot() async {
+      toSignIn();
+      cubit
+        ..emailChanged('nour@mail.com')
+        ..moveTo(SignInScreen.forgot);
+    }
+
+    Future<void> toNewPassword() async {
+      await toForgot();
+      await cubit.sendRecovery();
+      await cubit.check('123456');
+      cubit
+        ..settled(still: false)
+        ..passwordChanged('namaa#2026');
+    }
+
+    Future<void> toCode() async {
+      write();
+      await cubit.create();
+    }
+
+    /// Starts a try and leaves it under way. Gives what answers it.
+    final tries = <String, Future<Future<void> Function()> Function()>{
+      'signing in': () async {
+        toSignIn();
+        write();
+        account.signInHold = Completer();
+        final done = cubit.signIn();
+        return () {
+          account.signInHold!.complete();
+          return done;
+        };
+      },
+      'a code': () async {
+        await toCode();
+        account
+          ..codeOpens = null
+          ..codeHold = Completer();
+        final done = cubit.check('123456');
+        return () {
+          account.codeHold!.complete();
+          return done;
+        };
+      },
+      'a new password': () async {
+        await toNewPassword();
+        account.chooseHold = Completer();
+        final done = cubit.choosePassword();
+        return () {
+          account.chooseHold!.complete();
+          return done;
+        };
+      },
+      'the browser': () async {
+        final done = cubit.googleInBrowser(page);
+        await pumpEventQueue();
+        return () {
+          account.google!.complete(const GoogleWorked());
+          return done;
+        };
+      },
+      'the window': () async {
+        final done = cubit.googleInWindow();
+        await pumpEventQueue();
+        return () {
+          account.window!.complete(const GoogleWorked());
+          return done;
+        };
+      },
+    };
+
+    /// Takes a try to where the server has said yes, with the account [who].
+    Future<void> accepted(String way, AccountState who) async {
+      // A new password makes the account itself.
+      if (way == 'a new password') account.chooseOpens = who;
+      final answer = await tries[way]!();
+      if (way != 'a new password') await told(who);
+      await answer();
+      await pumpEventQueue();
+    }
+
+    (SignInScreen, bool, bool) shown() =>
+        (state().screen, state().accepted, state().entered);
+
+    for (final (way, screen) in const [
+      ('signing in', SignInScreen.signIn),
+      ('a new password', SignInScreen.newPassword),
+      ('the browser', SignInScreen.browser),
+      ('the window', SignInScreen.create),
+    ]) {
+      test('$way with the account open is in once settled', () async {
+        await accepted(way, open);
+        expect(shown(), (screen, true, false));
+        cubit.settled(still: false);
+        expect(shown(), (screen, true, true));
+      });
+
+      test('$way with the data on its way goes to wait by itself', () async {
+        final states = <(SignInScreen, bool)>[];
+        cubit.stream.listen((s) => states.add((s.screen, s.accepted)));
+        await accepted(way, arriving);
+        expect(states.sublist(states.length - 2), [
+          (screen, true),
+          (SignInScreen.ready, false),
+        ]);
+        expect((state().way, state().arrived), (ReadyWay.signIn, false));
+        cubit.settled(still: false);
+        expect(shown(), (SignInScreen.ready, false, false));
+      });
+
+      test('$way whose account has left goes to signing in', () async {
+        await accepted(way, open);
+        await told(left);
+        expect(shown(), (SignInScreen.signIn, false, false));
+        expect(state().departures, 1);
+        cubit.settled(still: false);
+        expect(shown(), (SignInScreen.signIn, false, false));
+      });
+    }
+
+    for (final (name, who, still, screen, arrived, entered) in [
+      ('open', open, false, SignInScreen.ready, true, false),
+      ('open, without motion', open, true, SignInScreen.code, false, true),
+      ('getting ready', arriving, false, SignInScreen.ready, false, false),
+      (
+        'getting ready, without motion',
+        arriving,
+        true,
+        SignInScreen.ready,
+        false,
+        false,
+      ),
+      ('left', left, false, SignInScreen.signIn, false, false),
+    ]) {
+      test('a code waits to be settled, the account $name', () async {
+        await accepted('a code', who);
+        expect(shown(), (SignInScreen.code, true, false));
+        cubit.settled(still: still);
+        expect(state().screen, screen);
+        expect((state().arrived, state().entered), (arrived, entered));
+        if (screen == SignInScreen.ready) expect(state().way, ReadyWay.code);
+      });
+    }
+
+    for (final (name, who) in [('open', open), ('getting ready', arriving)]) {
+      test('a forgotten code leads to the new password, $name', () async {
+        await toForgot();
+        await cubit.sendRecovery();
+        await cubit.check('123456');
+        await told(who);
+        expect(shown(), (SignInScreen.code, true, false));
+        cubit.settled(still: false);
+        expect(shown(), (SignInScreen.newPassword, false, false));
+      });
+    }
+
+    test('a forgotten code whose account has left starts over', () async {
+      await toForgot();
+      await cubit.sendRecovery();
+      await cubit.check('123456');
+      await told(left);
+      cubit.settled(still: false);
+      expect(shown(), (SignInScreen.signIn, false, false));
+    });
+
+    test('the data arriving is told while it is waited for', () async {
+      await told(arriving);
+      expect(state().arrived, isFalse);
+      await told(open);
+      expect((state().screen, state().arrived), (SignInScreen.ready, true));
+      expect(state().entered, isFalse);
+      cubit.enter();
+      expect(state().entered, isTrue);
+    });
+
+    final screens = <String, Future<void> Function()>{
+      'creating': () async {},
+      'signing in': () async => toSignIn(),
+      'forgot': toForgot,
+      'the new password': toNewPassword,
+      'the code': toCode,
+    };
+    for (final MapEntry(key: name, value: go) in screens.entries) {
+      test('an account opening by another way on $name lets in', () async {
+        await go();
+        await told(open);
+        expect(state().entered, isTrue);
+      });
+
+      test('an account getting ready on $name is waited for', () async {
+        await go();
+        await told(arriving);
+        expect(state().screen, SignInScreen.ready);
+        expect((state().way, state().entered), (ReadyWay.signIn, false));
+      });
+    }
+
+    for (final way in tries.keys) {
+      test('an account opening while $way is under way is left', () async {
+        account.chooseAnswer = SignInProblem.offline;
+        await tries[way]!();
+        final before = state();
+        await told(open);
+        await told(arriving);
+        expect(state(), before);
+      });
+    }
+
+    for (final (name, answer) in const [
+      ('is closed', GoogleCancelled()),
+      ('fails', GoogleFailed(SignInProblem.offline)),
+    ]) {
+      for (final who in [open, arriving]) {
+        test('a window that $name looks again, $who', () async {
+          final done = cubit.googleInWindow();
+          await pumpEventQueue();
+          await told(who);
+          account.window!.complete(answer);
+          await done;
+          if (who == open) {
+            expect(state().entered, isTrue);
+          } else {
+            expect(state().screen, SignInScreen.ready);
+          }
+        });
+      }
+    }
+
+    for (final stays in [true, false]) {
+      test('an open question holds, and then who '
+          '${stays ? 'stays' : 'left'}', () async {
+        await accepted('signing in', open);
+        cubit
+          ..questionOpened()
+          ..settled(still: false);
+        expect(state().entered, isFalse);
+        cubit.questionClosed(left: !stays);
+        expect(state().entered, stays);
+      });
+    }
+
+    test('nothing enters when the account leaves under a question', () async {
+      await told(arriving);
+      await told(open);
+      cubit
+        ..questionOpened()
+        ..enter();
+      await told(left);
+      cubit.questionClosed(left: false);
+      expect(shown(), (SignInScreen.signIn, false, false));
+    });
+
+    test('the password of an account that left is forgotten', () async {
+      await accepted('signing in', open);
+      await told(left);
+      cubit.emailChanged('sara@mail.com');
+      await cubit.signIn();
+      expect(state().passwordProblem, PasswordProblem.empty);
+      expect(account.entered, hasLength(1));
+    });
+
+    test('after getting in and leaving, one gets in again', () async {
+      await told(arriving);
+      await told(open);
+      cubit.enter();
+      await told(left);
+      expect(shown(), (SignInScreen.signIn, false, false));
+      await told(arriving);
+      await told(open);
+      cubit.enter();
+      expect(state().entered, isTrue);
+    });
+
+    test('also after getting in by another way', () async {
+      await told(open);
+      expect(state().entered, isTrue);
+      await told(left);
+      expect((state().entered, state().departures), (false, 0));
+      await told(open);
+      expect(state().entered, isTrue);
+    });
+
+    const server = SignedOut(byServer: true, usedBefore: true);
+    for (final (name, who, newHere, screen, asleep, safety, entered) in [
+      (
+        'opening',
+        const AccountOpening(),
+        false,
+        SignInScreen.create,
+        false,
+        false,
+        false,
+      ),
+      (
+        'opening',
+        const AccountOpening(),
+        true,
+        SignInScreen.create,
+        false,
+        false,
+        false,
+      ),
+      (
+        'failed',
+        const AccountFailed(),
+        false,
+        SignInScreen.create,
+        false,
+        false,
+        false,
+      ),
+      (
+        'failed',
+        const AccountFailed(),
+        true,
+        SignInScreen.create,
+        false,
+        false,
+        false,
+      ),
+      (
+        'a new device',
+        const SignedOut(),
+        false,
+        SignInScreen.create,
+        false,
+        false,
+        false,
+      ),
+      (
+        'a new device',
+        const SignedOut(),
+        true,
+        SignInScreen.create,
+        false,
+        false,
+        false,
+      ),
+      ('left', left, false, SignInScreen.signIn, true, false, false),
+      ('left', left, true, SignInScreen.create, false, false, false),
+      (
+        'signed out by the server',
+        server,
+        false,
+        SignInScreen.signIn,
+        true,
+        true,
+        false,
+      ),
+      (
+        'signed out by the server',
+        server,
+        true,
+        SignInScreen.signIn,
+        true,
+        true,
+        false,
+      ),
+      (
+        'getting ready',
+        arriving,
+        false,
+        SignInScreen.ready,
+        false,
+        false,
+        false,
+      ),
+      (
+        'getting ready',
+        arriving,
+        true,
+        SignInScreen.ready,
+        false,
+        false,
+        false,
+      ),
+      ('open', open, false, SignInScreen.signIn, true, false, true),
+      ('open', open, true, SignInScreen.create, false, false, true),
+    ]) {
+      test('begins on ${screen.name}: $name, new here: $newHere', () async {
+        await told(who);
+        final first = SignInCubit(account, newHere: newHere);
+        addTearDown(first.close);
+        final s = first.state;
+        expect(
+          (s.screen, s.asleep, s.safety, s.entered),
+          (screen, asleep, safety, entered),
+        );
+      });
+    }
   });
 
   group('the code on the server', () {

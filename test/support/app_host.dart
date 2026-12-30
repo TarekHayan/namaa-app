@@ -31,7 +31,19 @@ class TestAccount extends Cubit<AccountState> implements AccountCubit {
   @override
   Future<void> signOut() async {
     outs++;
-    now(const SignedOut());
+    now(const SignedOut(usedBefore: true));
+  }
+
+  /// Where the app of the test keeps the language it shows.
+  DeviceSettingsCubit? settings;
+
+  /// Each language that was chosen.
+  final languages = <String>[];
+
+  @override
+  Future<void> chooseLanguage(String language) async {
+    languages.add(language);
+    await settings?.change((s) => s.copyWith(language: language));
   }
 
   /// What the next try to open it comes to.
@@ -64,15 +76,17 @@ class FakeSync extends Cubit<SyncState> implements SyncCubit {
 
   int tries = 0;
 
-  /// What is unsent was refused by the server.
-  bool refused = false;
+  void at(SyncStage stage) => _tell(stage, state.unsent);
 
-  void at(SyncStage stage) => emit((stage: stage, unsent: state.unsent));
+  void left(int unsent) => _tell(state.stage, unsent);
 
-  void left(int unsent) => emit((stage: state.stage, unsent: unsent));
-
-  @override
-  Future<bool> isRefused() async => refused && state.unsent > 0;
+  /// With something unsent it is never up to date, like the real one.
+  void _tell(SyncStage stage, int unsent) => emit((
+    stage: stage == SyncStage.upToDate && unsent > 0
+        ? SyncStage.working
+        : stage,
+    unsent: unsent,
+  ));
 
   @override
   Future<void> tryNow() async {
@@ -107,6 +121,7 @@ Future<GoRouter> pumpApp(
   senses ?? TestSenses(tester);
   final who = account ?? TestAccount();
   final kept = settings ?? testSettings();
+  who.settings = kept;
   final router = namaaRouter(who, kept);
   addTearDown(() async {
     router.dispose();
