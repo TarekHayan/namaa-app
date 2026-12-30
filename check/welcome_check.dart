@@ -237,7 +237,7 @@ Future<void> _thePlant() async {
   if (_mobile) {
     await _hand('tilt 6 7 4');
     await _wait(500);
-    await _picture('06-tilted');
+    if (fast) await _picture('06-tilted');
     await _hand('tilt 0 7 7');
   } else {
     await _hand('move ${_xy(_plant + const Offset(130, 40))}');
@@ -247,7 +247,7 @@ Future<void> _thePlant() async {
   await _tap(_plant - const Offset(20, 0));
   await _until(() => _now.done, 'the plant is done');
   await _wait(700);
-  await _picture('07-plant-done');
+  if (fast) await _picture('07-plant-done');
   await _press(_strings.welcomeContinue);
   await _scene(WelcomeScene.pieces);
   await _ok('the plant');
