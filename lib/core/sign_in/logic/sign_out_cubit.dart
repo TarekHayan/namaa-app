@@ -70,14 +70,16 @@ class SignOutCubit extends Cubit<SignOutState> {
   /// A saving has given up: from here on it leaves at once.
   bool _gaveUp = false;
 
-  static bool _reaches(SyncStage stage) =>
-      stage == SyncStage.working || stage == SyncStage.upToDate;
-
   static SignOutLine _lineOf(SyncState sync) => sync.unsent == 0
       ? SignOutLine.allHere
-      : _reaches(sync.stage)
-      ? SignOutLine.savesFirst
-      : SignOutLine.offline;
+      : switch (sync.stage) {
+          SyncStage.upToDate || SyncStage.working => SignOutLine.savesFirst,
+          SyncStage.waiting ||
+          SyncStage.failing ||
+          // Trying again would change nothing.
+          SyncStage.refused ||
+          SyncStage.signInAgain => SignOutLine.offline,
+        };
 
   /// "Sign out" was pressed. [still] without motion.
   void confirm({required bool still}) {
@@ -140,22 +142,16 @@ class SignOutCubit extends Cubit<SignOutState> {
           sync.unsent,
         );
       case SignOutPhase.saving:
-        if (!_reaches(sync.stage)) _failed = true;
+        _failed |= switch (sync.stage) {
+          SyncStage.upToDate || SyncStage.working => false,
+          SyncStage.waiting ||
+          SyncStage.failing ||
+          SyncStage.refused ||
+          SyncStage.signInAgain => true,
+        };
         _step();
-        if (sync.stage == SyncStage.upToDate && sync.unsent > 0) {
-          unawaited(_lookRefused());
-        }
       case SignOutPhase.saved || SignOutPhase.leaving || SignOutPhase.gone:
     }
-  }
-
-  /// A round has ended and something is left: the count may be on its way, or
-  /// the server did not take it.
-  Future<void> _lookRefused() async {
-    final refused = await _sync.isRefused();
-    if (!refused || isClosed || state.phase != SignOutPhase.saving) return;
-    _failed = true;
-    _step();
   }
 
   /// Brings what is shown closer to what is left.

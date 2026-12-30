@@ -111,7 +111,13 @@ class CreateAccountForm {
         onPressed: onCreate,
       ),
       if (terms) AccountPart(const _Terms(), folds: true),
-      ...otherWays(context, plan, apple: apple, onGoogle: onGoogle),
+      ...otherWays(
+        context,
+        plan,
+        apple: apple,
+        onGoogle: onGoogle,
+        googleBusy: state.googleChosen,
+      ),
     ];
   }
 }

@@ -486,7 +486,7 @@ void main() {
         ..moveTo(SignInScreen.forgot);
       await cubit.sendRecovery();
       await cubit.check(await server.latestCode(email, CodeKind.recover));
-      cubit.askNewPassword();
+      cubit.settled(still: false);
       expect(cubit.state.screen, SignInScreen.newPassword);
       return cubit;
     }
@@ -501,7 +501,8 @@ void main() {
       final cubit = await recover(device, email);
       cubit.passwordChanged(password);
       await cubit.choosePassword();
-      expect(cubit.state.accepted, isTrue);
+      // The data is on its way.
+      expect(cubit.state.screen, SignInScreen.ready);
       await device.ready();
       expect(device.opened.id, id);
       expect(await server.sessionsOf(id), 1);
@@ -520,9 +521,10 @@ void main() {
       await pumpEventQueue();
       expect(device.account.state, isA<SignedOut>());
       expect(device.session.accountId, isNull);
-      final again = SignInCubit(device.account, signIn: true);
+      final again = SignInCubit(device.account);
       addTearDown(again.close);
-      expect(again.state.screen, SignInScreen.signIn);
+      // No account was ever open on this device.
+      expect(again.state.screen, SignInScreen.create);
     });
   });
 }

@@ -19,11 +19,11 @@ mixin _$DeviceSettings {
  bool get sidebarFolded;/// The start button of Welcome was pressed. Welcome never shows again on
 /// this device, also not after signing out.
  bool get welcomePassed;/// An account was open here once, so the app asks to sign in and no longer
-/// to make one. Signing out keeps it.
+/// to make one. Signing out keeps it. The account tells it to the pages.
  bool get signedInBefore;/// The server signed this device out. Signing in says so until somebody
-/// enters, or signs out by themself.
- bool get endedByServer;/// The language of the account that is open, or the one that was chosen
-/// before there was one. Null follows the device.
+/// enters, or signs out by themself. The account tells it to the pages.
+ bool get endedByServer;/// The language of the account that is open, or the last one that was used
+/// here. Null follows the device.
  String? get language;/// The account that opens with the app.
  String? get accountId;
 /// Create a copy of DeviceSettings
@@ -244,13 +244,13 @@ class _DeviceSettings implements DeviceSettings {
 /// this device, also not after signing out.
 @override@JsonKey() final  bool welcomePassed;
 /// An account was open here once, so the app asks to sign in and no longer
-/// to make one. Signing out keeps it.
+/// to make one. Signing out keeps it. The account tells it to the pages.
 @override@JsonKey() final  bool signedInBefore;
 /// The server signed this device out. Signing in says so until somebody
-/// enters, or signs out by themself.
+/// enters, or signs out by themself. The account tells it to the pages.
 @override@JsonKey() final  bool endedByServer;
-/// The language of the account that is open, or the one that was chosen
-/// before there was one. Null follows the device.
+/// The language of the account that is open, or the last one that was used
+/// here. Null follows the device.
 @override final  String? language;
 /// The account that opens with the app.
 @override final  String? accountId;

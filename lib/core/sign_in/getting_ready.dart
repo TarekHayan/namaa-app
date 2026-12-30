@@ -5,6 +5,7 @@ import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_dimens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
+import 'package:namaa/core/sign_in/logic/sign_in_state.dart';
 import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/core/sign_in/stage/account_plan.dart';
 import 'package:namaa/core/welcome/stage/welcome_words.dart';
@@ -12,18 +13,6 @@ import 'package:namaa/foundation/account/open_account.dart';
 import 'package:namaa/foundation/connection_watch.dart';
 import 'package:namaa/foundation/sync/sync_cubit.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
-
-/// How the page came to wait for the account.
-enum ReadyWay {
-  /// The app started here.
-  start,
-
-  /// The drop of a code flies into the pot.
-  code,
-
-  /// The pot travels here from signing in.
-  signIn,
-}
 
 /// What is said under the plant.
 enum ReadyGroup { ready, offline, failed }
@@ -127,7 +116,9 @@ class ReadyWait extends ChangeNotifier {
   void _say() {
     if (!_speaks) return;
     var next = switch (_stage) {
-      SyncStage.working || SyncStage.upToDate => ReadyGroup.ready,
+      SyncStage.working ||
+      SyncStage.upToDate ||
+      SyncStage.refused => ReadyGroup.ready,
       SyncStage.waiting => ReadyGroup.offline,
       // An account that the server has closed is closed by the sign out.
       SyncStage.failing || SyncStage.signInAgain => ReadyGroup.failed,

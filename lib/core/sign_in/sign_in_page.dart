@@ -5,7 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
-import 'package:namaa/app/theme/namaa_motion.dart';
+import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_plant.dart';
 import 'package:namaa/core/sign_in/browser_form.dart';
@@ -24,10 +24,7 @@ import 'package:namaa/core/sign_in/sign_in_form.dart';
 import 'package:namaa/core/sign_in/sign_out.dart';
 import 'package:namaa/core/sign_in/stage/account_stage.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
-import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/account/browser_return.dart';
-import 'package:namaa/foundation/account/open_account.dart';
-import 'package:namaa/foundation/settings/device_settings_cubit.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 
 /// The screens of getting in. They are one page, since the plant, the language
@@ -52,18 +49,9 @@ class SignInPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (context) {
-      final account = context.read<AccountCubit>();
-      final settings = context.read<DeviceSettingsCubit>().state;
-      final safety = account.state is SignedOut && settings.endedByServer;
-      return SignInCubit(
-        account,
-        ready: account.state is GettingReady,
-        // The plant of Welcome means a new person, so it begins with creating.
-        signIn: safety || plant == null && settings.signedInBefore,
-        safety: safety,
-      );
-    },
+    // The plant of Welcome means a new person.
+    create: (context) =>
+        SignInCubit(context.read<AccountCubit>(), newHere: plant != null),
     child: _SignIn(this),
   );
 }
@@ -136,12 +124,6 @@ class _SignInState extends State<_SignIn> {
   /// The check has taken long enough to be told.
   bool _slow = false;
 
-  bool _in = false;
-
-  /// The question before signing out is open, and the app waits for it.
-  bool _asking = false;
-  bool _held = false;
-
   /// The wait for the data of the account, while its screen shows.
   ReadyWait? _wait;
 
@@ -156,6 +138,7 @@ class _SignInState extends State<_SignIn> {
     if (_cubit.state.screen == SignInScreen.ready) {
       _wait = _newWait(
         ReadyWay.start,
+        arrived: _cubit.state.arrived,
         // Read here, since the media is not to be asked yet.
         still: WidgetsBinding
             .instance
@@ -184,9 +167,11 @@ class _SignInState extends State<_SignIn> {
       });
     }
     // It may have been open before the page.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _accountChanged(context.read<AccountCubit>().state);
-    });
+    if (_cubit.state.entered) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _cubit.state.entered) _enter();
+      });
+    }
   }
 
   @override
@@ -196,13 +181,15 @@ class _SignInState extends State<_SignIn> {
     _began = true;
     // A phone would open its keyboard over the page.
     if (NamaaDevice.isMobile(context)) return;
+    _focusFirstAfter(widget.page.plant == null ? _soon : _fromWelcome);
+  }
+
+  /// With animations off nothing is waited for but the frame.
+  void _focusFirstAfter(Duration delay) {
     if (MediaQuery.disableAnimationsOf(context)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _focusFirst());
     } else {
-      _focusing = Timer(
-        widget.page.plant == null ? _soon : _fromWelcome,
-        _focusFirst,
-      );
+      _focusing = Timer(delay, _focusFirst);
     }
   }
 
@@ -303,6 +290,11 @@ class _SignInState extends State<_SignIn> {
     final strings = NamaaStrings.of(context);
     ReturnColors of(NamaaColors colors) =>
         (background: colors.bg, title: colors.text, text: colors.text2);
+    ReturnFont font(TextStyle style) => (
+      size: style.fontSize!,
+      height: style.height!,
+      weight: style.fontWeight!,
+    );
     unawaited(
       _cubit.googleInBrowser(
         ReturnPage(
@@ -312,6 +304,8 @@ class _SignInState extends State<_SignIn> {
           rightToLeft: Directionality.of(context) == TextDirection.rtl,
           light: of(NamaaColors.light),
           dark: of(NamaaColors.dark),
+          titleFont: font(NamaaText.title1),
+          textFont: font(NamaaText.body),
         ),
       ),
     );
@@ -385,6 +379,12 @@ class _SignInState extends State<_SignIn> {
     final before = _shown;
     _shown = state.screen;
     if (state.screen == SignInScreen.ready) {
+      _wait?.dispose();
+      _wait = _newWait(
+        state.way,
+        arrived: state.arrived,
+        still: MediaQuery.disableAnimationsOf(context),
+      );
       FocusManager.instance.primaryFocus?.unfocus();
       setState(() => _flightFrom = null);
       return;
@@ -416,11 +416,7 @@ class _SignInState extends State<_SignIn> {
     }
     // The form is as it was left.
     if (before == SignInScreen.browser) {
-      if (MediaQuery.disableAnimationsOf(context)) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _focusFirst());
-      } else {
-        _focusing = Timer(_soon, _focusFirst);
-      }
+      _focusFirstAfter(_soon);
       return;
     }
     if (state.screen == SignInScreen.newPassword) {
@@ -447,11 +443,7 @@ class _SignInState extends State<_SignIn> {
     fields.password.clear();
     // A phone opens its keyboard only when the email came along.
     if (NamaaDevice.isMobile(context) && state.email.isEmpty) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _focusFirst());
-    } else {
-      _focusing = Timer(_soon, _focusFirst);
-    }
+    _focusFirstAfter(_soon);
   }
 
   /// Nothing of the account that left stays written.
@@ -463,15 +455,12 @@ class _SignInState extends State<_SignIn> {
     _code.clear();
   }
 
-  /// To signing in, from waiting for the account or from having just got in.
-  void _signedOut() {
+  /// The account has left, from waiting for it or from having just got in.
+  void _left(BuildContext context, SignInState state) {
     _leaving?.cancel();
     _wait?.dispose();
     _wait = null;
     _forget();
-    _cubit.signedOut(
-      byServer: context.read<DeviceSettingsCubit>().state.endedByServer,
-    );
   }
 
   /// The place of the email is known once the code screen is laid out.
@@ -487,9 +476,10 @@ class _SignInState extends State<_SignIn> {
     switch (state.message) {
       case CodeMessage.checking:
         _telling = Timer(_patience, () => setState(() => _slow = true));
-      case CodeMessage.resent:
-        _telling = Timer(NamaaTiming.toast, _cubit.resentSeen);
-      case CodeMessage.none || CodeMessage.wrong || CodeMessage.expired:
+      case CodeMessage.none ||
+          CodeMessage.wrong ||
+          CodeMessage.expired ||
+          CodeMessage.resent:
     }
   }
 
@@ -506,10 +496,9 @@ class _SignInState extends State<_SignIn> {
     NamaaHaptics.success(context);
     FocusManager.instance.primaryFocus?.unfocus();
     final still = MediaQuery.disableAnimationsOf(context);
-    final arriving = context.read<AccountCubit>().state is GettingReady;
     if (state.screen == SignInScreen.code && state.flow == CodeFlow.forgot) {
       // The drop waters the plant of the next screen, when there is one.
-      if (still) _cubit.askNewPassword();
+      if (still) _cubit.settled(still: true);
       return;
     }
     final byGoogle = state.withGoogle || state.screen == SignInScreen.browser;
@@ -518,101 +507,66 @@ class _SignInState extends State<_SignIn> {
         state.screen == SignInScreen.newPassword) {
       // What was written is not how Google let the person in.
       TextInput.finishAutofillContext(shouldSave: !byGoogle);
-      if (arriving) return _getReady(ReadyWay.signIn);
+      // The data is on its way, and the page has gone to wait for it.
+      if (_cubit.state.screen == SignInScreen.ready) return;
       _pot.bloom();
-      if (!still) _leaving = Timer(_soon, _enter);
+      if (!still) {
+        _leaving = Timer(_soon, () => _cubit.settled(still: false));
+      }
     }
     // The code waits for its drop instead.
-    if (still) arriving ? _getReady(ReadyWay.code) : _enter();
+    if (still) _cubit.settled(still: true);
   }
 
   /// The boxes became one drop, which flies into the pot.
   void _gathered(Offset middle) {
     if (!mounted) return;
     _pot.drop(middle);
-    if (_cubit.state.flow == CodeFlow.forgot) {
-      _cubit.askNewPassword();
-    } else {
-      _getReady(ReadyWay.code);
-    }
+    _cubit.settled(still: false);
   }
 
-  ReadyWait _newWait(ReadyWay way, {required bool still}) {
-    final account = context.read<AccountCubit>().state;
+  ReadyWait _newWait(
+    ReadyWay way, {
+    required bool arrived,
+    required bool still,
+  }) {
     final wait = ReadyWait(
       way,
-      account: account is GettingReady ? account.account : null,
+      account: arrived ? null : _cubit.account,
       still: still,
       onStopped: () => NamaaHaptics.error(context),
       onOpen: () {
         NamaaHaptics.success(context);
-        _enter();
+        _cubit.enter();
       },
     );
     // The plant follows it too.
     wait.addListener(() => setState(() {}));
-    if (account is SignedIn) wait.arrived();
+    if (arrived) wait.arrived();
     return wait;
   }
 
-  void _getReady(ReadyWay way) {
-    // The account may have left again while its drop was on the way.
-    if (context.read<AccountCubit>().state is SignedOut) return _signedOut();
-    _focusing?.cancel();
-    _wait?.dispose();
-    _wait = _newWait(way, still: MediaQuery.disableAnimationsOf(context));
-    _cubit.getReady();
-  }
-
-  void _accountChanged(AccountState account) {
-    final state = _cubit.state;
-    if (account is SignedOut &&
-        (state.screen == SignInScreen.ready || state.accepted)) {
-      return _signedOut();
-    }
-    if (state.screen == SignInScreen.ready) {
-      if (account is SignedIn) _wait?.arrived();
-      return;
-    }
-    // A code or a sign-in of this page goes on in its own time.
-    final ours =
-        state.codeHeld ||
-        state.withGoogle ||
-        state.screen == SignInScreen.browser ||
-        state.busy &&
-            (state.screen == SignInScreen.signIn ||
-                state.screen == SignInScreen.newPassword);
-    if (ours) return;
-    // An account that opened by another way.
-    if (account is SignedIn) _enter();
-    if (account is GettingReady) _getReady(ReadyWay.signIn);
-  }
-
-  void _enter() {
-    if (_asking) {
-      _held = true;
-      return;
-    }
-    if (_in) return;
-    _in = true;
-    widget.page.onIn(_pot.middle);
-  }
+  void _enter() => widget.page.onIn(_pot.middle);
 
   @override
   Widget build(BuildContext context) => MultiBlocListener(
     listeners: [
-      BlocListener<AccountCubit, AccountState>(
-        listener: (context, account) => _accountChanged(account),
+      // First, so that nothing is left when the new screen arrives.
+      BlocListener<SignInCubit, SignInState>(
+        listenWhen: (before, now) => before.departures != now.departures,
+        listener: _left,
       ),
-      // An account may have opened by another way while Google's window was
-      // open.
+      BlocListener<SignInCubit, SignInState>(
+        listenWhen: (before, now) => !before.entered && now.entered,
+        listener: (context, state) => _enter(),
+      ),
       BlocListener<SignInCubit, SignInState>(
         listenWhen: (before, now) =>
-            before.withGoogle &&
-            !now.withGoogle &&
-            now.screen != SignInScreen.ready,
-        listener: (context, state) =>
-            _accountChanged(context.read<AccountCubit>().state),
+            before.screen == SignInScreen.ready &&
+            now.screen == SignInScreen.ready &&
+            !before.arrived &&
+            now.arrived,
+        listener: (context, state) => _wait?.arrived(),
       ),
       BlocListener<SignInCubit, SignInState>(
         listenWhen: (before, now) => before.screen != now.screen,
@@ -668,7 +622,8 @@ class _SignInState extends State<_SignIn> {
         onPopInvokedWithResult: (popped, _) {
           if (!popped) _cubit.goBack();
         },
-        // Nothing is pressed under Google's window, and nothing looks other.
+        // Nothing is pressed under Google's window, nor while the server is
+        // asked about the account chosen there.
         child: IgnorePointer(
           ignoring: state.withGoogle,
           child: AutofillGroup(
@@ -705,19 +660,11 @@ class _SignInState extends State<_SignIn> {
   );
 
   Future<void> _askToSignOut() async {
-    final OpenAccount account;
-    switch (context.read<AccountCubit>().state) {
-      case GettingReady(account: final open) || SignedIn(account: final open):
-        account = open;
-      case AccountOpening() || AccountFailed() || SignedOut():
-        return;
-    }
-    _asking = true;
+    final account = _cubit.account;
+    if (account == null) return;
+    _cubit.questionOpened();
     final left = await askToSignOut(context, account, pot: _pot);
-    _asking = false;
-    final held = _held;
-    _held = false;
-    if (mounted && held && !left) _enter();
+    _cubit.questionClosed(left: left);
   }
 
   AccountContent _readyContent() {

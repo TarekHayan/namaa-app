@@ -18,8 +18,11 @@ enum WelcomeScene {
   }
 }
 
+/// What the hand can touch.
+sealed class WelcomeTarget {}
+
 /// The eight parts of a life that Welcome shows.
-enum WelcomePiece {
+enum WelcomePiece implements WelcomeTarget {
   tasks,
   worship,
   money,
@@ -43,7 +46,7 @@ enum WelcomePiece {
 }
 
 /// Who runs in the race. They are examples, not Friends of the user.
-enum WelcomeRacer {
+enum WelcomeRacer implements WelcomeTarget {
   me,
   sara,
   marwan,
@@ -55,15 +58,15 @@ enum WelcomeRacer {
 /// What a scene asks for. It goes once it is done.
 enum WelcomeHint { plant, pieces, choose, friends, race, tick, internet }
 
-/// What the hand can touch, beside a [WelcomePiece], a [WelcomeRacer], and the
-/// number of a task on the device of the user.
-enum WelcomeSpot { plant, internet }
+/// The rest of what the hand touches. The task is the second one on the device
+/// of the user.
+enum WelcomeSpot implements WelcomeTarget { plant, internet, task }
 
 /// The hand that does the scene for a person who has not tried anything.
 @freezed
 abstract class WelcomeHand with _$WelcomeHand {
   const factory WelcomeHand(
-    Object spot, {
+    WelcomeTarget spot, {
     @Default(Duration(milliseconds: 480)) Duration glide,
     @Default(false) bool pressed,
 

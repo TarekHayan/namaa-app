@@ -27,7 +27,6 @@ class WelcomeDesktop extends StatelessWidget {
     super.key,
     required this.state,
     required this.asked,
-    required this.onLanguage,
     required this.onStart,
   });
 
@@ -35,7 +34,6 @@ class WelcomeDesktop extends StatelessWidget {
 
   /// Grows each time the user goes on too early.
   final int asked;
-  final VoidCallback onLanguage;
   final VoidCallback onStart;
 
   static const double _narrow = 1040, _low = 680;
@@ -50,19 +48,6 @@ class WelcomeDesktop extends StatelessWidget {
     builder: (context, box) {
       final narrow = box.maxWidth <= _narrow;
       final words = math.max(_leastWords, box.maxWidth * 5 / 12);
-      final shown = !state.opening && !state.leaving;
-      final fade = NamaaMotion.of(
-        context,
-        state.leaving ? NamaaMotion.fastExit : NamaaMotion.calmEnter,
-      );
-      Widget appear(Widget child) => IgnorePointer(
-        ignoring: !shown,
-        child: AnimatedOpacity(
-          opacity: shown ? 1 : 0,
-          duration: fade,
-          child: child,
-        ),
-      );
       return Stack(
         children: [
           Row(
@@ -70,8 +55,9 @@ class WelcomeDesktop extends StatelessWidget {
             children: [
               SizedBox(
                 width: words,
-                child: appear(
-                  _Words(
+                child: WelcomeAround(
+                  state: state,
+                  child: _Words(
                     state: state,
                     narrow: narrow,
                     page: box.biggest,
@@ -110,8 +96,9 @@ class WelcomeDesktop extends StatelessWidget {
                       right: 0,
                       bottom: _below,
                       height: _hints,
-                      child: appear(
-                        WelcomeAsks(
+                      child: WelcomeAround(
+                        state: state,
+                        child: WelcomeAsks(
                           asked: asked,
                           length: NamaaMotion.calmEnter,
                           move: WelcomeAsks.beg,
@@ -125,14 +112,14 @@ class WelcomeDesktop extends StatelessWidget {
             ],
           ),
           const Positioned(top: 0, left: 0, right: 0, child: NamaaWindowBar()),
-          _language(context, appear),
+          _language(context),
         ],
       );
     },
   );
 
   /// Beside the buttons of the window, on their line.
-  Widget _language(BuildContext context, Widget Function(Widget) appear) {
+  Widget _language(BuildContext context) {
     const buttons = NamaaDesktop.round * 3 + NamaaSpace.s1 * 2 + 14;
     final beside = NamaaWindowButtons.shows(context);
     return PositionedDirectional(
@@ -142,7 +129,7 @@ class WelcomeDesktop extends StatelessWidget {
           : NamaaWindow.macButtonsAtEnd(context)
           ? NamaaDesktop.macButtons + NamaaSpace.s3
           : NamaaSpace.s4,
-      child: appear(WelcomeLanguage(onSwitch: onLanguage)),
+      child: WelcomeAround(state: state, child: const WelcomeLanguage()),
     );
   }
 }
@@ -168,11 +155,11 @@ class _Words extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = NamaaStrings.of(context);
     final start = (page.width * 0.06).clamp(40.0, 96.0);
-    final room = width - start - 16;
+    final room = width - start - NamaaSpace.s3;
     final scene = state.scene;
     final alone = scene == WelcomeScene.plant || scene == WelcomeScene.end;
     return Padding(
-      padding: EdgeInsetsDirectional.only(start: start, end: 16),
+      padding: EdgeInsetsDirectional.only(start: start, end: NamaaSpace.s3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -188,9 +175,9 @@ class _Words extends StatelessWidget {
                       alignment: AlignmentDirectional.centerStart,
                       children: [
                         _greeting(context, WelcomeScene.plant, strings, room),
-                        _shows(
-                          !alone,
-                          Column(
+                        WelcomeShows(
+                          shown: !alone,
+                          child: Column(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -220,17 +207,6 @@ class _Words extends StatelessWidget {
     );
   }
 
-  Widget _shows(bool shown, Widget child) => IgnorePointer(
-    ignoring: !shown,
-    child: ExcludeSemantics(
-      excluding: !shown,
-      child: ExcludeFocus(
-        excluding: !shown,
-        child: WelcomeRise(shown: shown, by: 8, child: child),
-      ),
-    ),
-  );
-
   /// The first scene and the last have their words alone.
   Widget _greeting(
     BuildContext context,
@@ -240,9 +216,9 @@ class _Words extends StatelessWidget {
   ) {
     final style = narrow ? WelcomeText.displayNarrow : NamaaText.display;
     final shown = state.scene == scene;
-    return _shows(
-      shown,
-      Column(
+    return WelcomeShows(
+      shown: shown,
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: NamaaSpace.s2,
@@ -359,24 +335,14 @@ class _Words extends StatelessWidget {
         alignment: AlignmentDirectional.centerStart,
         clipBehavior: Clip.none,
         children: [
-          IgnorePointer(
-            ignoring: !goes,
-            child: ExcludeSemantics(
-              excluding: !goes,
-              child: ExcludeFocus(
-                excluding: !goes,
-                child: WelcomeRise(
-                  shown: goes,
-                  by: 8,
-                  from: 0.96,
-                  child: NamaaButton(
-                    label: strings.welcomeContinue,
-                    kind: NamaaButtonKind.secondary,
-                    style: width,
-                    onPressed: () => parts.cubit.go(1),
-                  ),
-                ),
-              ),
+          WelcomeShows(
+            shown: goes,
+            from: 0.96,
+            child: NamaaButton(
+              label: strings.welcomeContinue,
+              kind: NamaaButtonKind.secondary,
+              style: width,
+              onPressed: () => parts.cubit.go(1),
             ),
           ),
           PositionedDirectional(

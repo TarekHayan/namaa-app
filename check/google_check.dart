@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -41,7 +42,9 @@ Future<void> main() async {
 
   if (Platform.isIOS || Platform.isMacOS) {
     await stop();
-    debugPrint('CHECK package says ${await Connectivity().checkConnectivity()}');
+    debugPrint(
+      'CHECK package says ${await Connectivity().checkConnectivity()}',
+    );
     await stop();
   }
   debugPrint('CHECK pressing');

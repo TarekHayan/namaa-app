@@ -22,11 +22,11 @@ abstract class DeviceSettings with _$DeviceSettings {
     @Default(false) bool welcomePassed,
 
     /// An account was open here once, so the app asks to sign in and no longer
-    /// to make one. Signing out keeps it.
+    /// to make one. Signing out keeps it. The account tells it to the pages.
     @Default(false) bool signedInBefore,
 
     /// The server signed this device out. Signing in says so until somebody
-    /// enters, or signs out by themself.
+    /// enters, or signs out by themself. The account tells it to the pages.
     @Default(false) bool endedByServer,
 
     /// The language of the account that is open, or the last one that was used

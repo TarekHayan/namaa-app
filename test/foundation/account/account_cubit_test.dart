@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' show Color;
+import 'dart:ui' show Color, FontWeight;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' show Response, get;
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/account/browser_return.dart';
+import 'package:namaa/foundation/account/google_window.dart';
 import 'package:namaa/foundation/account/plain_email.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:namaa/foundation/account/account_settings.dart';
@@ -55,10 +56,18 @@ void main() {
     rightToLeft: false,
     light: colors,
     dark: colors,
+    titleFont: (size: 30, height: 1.4, weight: FontWeight.w500),
+    textFont: (size: 16, height: 1.75, weight: FontWeight.w400),
   );
 
   Future<GoogleAnswer> google() =>
       device.account.signInWithGoogleInBrowser(page);
+
+  Matcher failed(SignInProblem problem) => isA<GoogleFailed>().having(
+    (answer) => answer.problem,
+    'problem',
+    problem,
+  );
 
   group('with Google', () {
     setUp(() => server.googleAnswers(SigningIn.email(me)));
@@ -134,6 +143,31 @@ void main() {
       expect(device.heard.errors, isEmpty);
     });
 
+    test('started again while a given up try takes its code', () async {
+      await device.start();
+      Future<GoogleAnswer>? second;
+      device.line.meanwhile = () async {
+        device.account.cancelGoogle();
+        final asked = Completer<void>();
+        final follow = device.browser;
+        device.browser = (address) {
+          asked.complete();
+          return follow(address);
+        };
+        second = google();
+        // Long enough for a try that does not wait to ask for its page.
+        await Future.any([
+          asked.future,
+          Future<void>.delayed(const Duration(seconds: 1)),
+        ]);
+      };
+      expect(await google(), isA<GoogleCancelled>());
+      expect(await second, isA<GoogleWorked>());
+      await device.ready();
+      expect(device.opened.id, me);
+      expect(device.heard.errors, isEmpty);
+    });
+
     test('opening again shows the same page', () async {
       await device.start();
       final answer = await waiting();
@@ -153,14 +187,7 @@ void main() {
         (_) async => throw StateError('none'),
       ]) {
         device.browser = browser;
-        expect(
-          await google(),
-          isA<GoogleFailed>().having(
-            (failed) => failed.problem,
-            'problem',
-            SignInProblem.unexpected,
-          ),
-        );
+        expect(await google(), failed(SignInProblem.unexpected));
       }
       expect(device.account.state, isA<SignedOut>());
       expect(device.heard.errors, hasLength(2));
@@ -180,14 +207,7 @@ void main() {
     test('no internet for the code', () async {
       await device.start();
       device.line.cut = true;
-      expect(
-        await google(),
-        isA<GoogleFailed>().having(
-          (failed) => failed.problem,
-          'problem',
-          SignInProblem.offline,
-        ),
-      );
+      expect(await google(), failed(SignInProblem.offline));
     });
   });
 
@@ -202,12 +222,6 @@ void main() {
 
     Future<GoogleAnswer> window() => device.account.signInWithGoogleInWindow();
 
-    Matcher failed(SignInProblem problem) => isA<GoogleFailed>().having(
-      (answer) => answer.problem,
-      'problem',
-      problem,
-    );
-
     test('an account that exists opens', () async {
       expect(await window(), isA<GoogleWorked>());
       await device.ready();
@@ -221,6 +235,29 @@ void main() {
       await device.ready();
       expect(device.opened.id, isNot(me));
       expect(device.heard.errors, isEmpty);
+    });
+
+    test('says once that an account was chosen, before the server', () async {
+      device.line.calls.clear();
+      final asked = <List<String>>[];
+      final answer = device.account.signInWithGoogleInWindow(
+        onChosen: () => asked.add([...device.line.calls]),
+      );
+      expect(await answer, isA<GoogleWorked>());
+      expect(asked, [isNot(contains('token'))]);
+      expect(device.line.calls, contains('token'));
+    });
+
+    test('a window that was closed or failed chose nothing', () async {
+      var chosen = 0;
+      for (final window in <AskGoogle>[
+        () async => null,
+        () async => throw StateError('no'),
+      ]) {
+        device.window = window;
+        await device.account.signInWithGoogleInWindow(onChosen: () => chosen++);
+      }
+      expect(chosen, 0);
     });
 
     test('closed by the person', () async {
@@ -330,6 +367,55 @@ void main() {
     expect(device.settings.state.signedInBefore, isTrue);
     await device.account.signOut();
     expect(device.settings.state.signedInBefore, isTrue);
+  });
+
+  test('the state says whether an account was open here', () async {
+    SignedOut out() => device.account.state as SignedOut;
+    await device.start();
+    expect(out().usedBefore, isFalse);
+    expect(out().byServer, isFalse);
+    await device.signIn(me);
+    await device.account.signOut();
+    expect(out().usedBefore, isTrue);
+    expect(out().byServer, isFalse);
+    await device.start();
+    expect(out().usedBefore, isTrue);
+    expect(out().byServer, isFalse);
+  });
+
+  test('a language chosen signed out stays on the device', () async {
+    final other = TestDevice(server, me);
+    await AccountSettingsStore(other.db, me).setLanguage('ar');
+    await other.sync.run();
+
+    await device.start();
+    await device.account.chooseLanguage('en');
+    expect(device.settings.state.language, 'en');
+    expect(await server.admin(languageOf(me)), [
+      {'language': 'ar'},
+    ]);
+
+    await device.signIn(me);
+    expect(device.settings.state.language, 'ar');
+    expect(await device.opened.settings.language.first, 'ar');
+    expect(device.heard.errors, isEmpty);
+  });
+
+  test('a language chosen signed in is the one of the account', () async {
+    await device.start();
+    await device.signIn(me);
+    await device.account.chooseLanguage('en');
+    expect(device.settings.state.language, 'en');
+    expect(await device.opened.settings.language.first, 'en');
+    await device.opened.sync.tryNow();
+    expect(await server.admin(languageOf(me)), [
+      {'language': 'en'},
+    ]);
+
+    await device.start(offline: true);
+    expect(device.settings.state.language, 'en');
+    expect(await device.opened.settings.language.first, 'en');
+    expect(device.heard.errors, isEmpty);
   });
 
   test('signing in says why it did not work', () async {

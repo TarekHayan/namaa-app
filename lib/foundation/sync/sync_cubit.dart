@@ -9,9 +9,15 @@ import 'package:namaa/foundation/sync/sync_server.dart';
 import 'package:namaa/foundation/sync/synchronizer.dart';
 
 enum SyncStage {
-  /// This device and the server have the same.
+  /// This device and the server have the same: nothing is unsent.
   upToDate,
+
+  /// Something is on its way, or is about to be sent.
   working,
+
+  /// The server did not take what is unsent, and nothing else is left to be
+  /// sent. It is tried again at the next start of the app.
+  refused,
 
   /// The server cannot be reached. It is tried again by itself.
   waiting,
@@ -70,6 +76,12 @@ class SyncCubit extends Cubit<SyncState> {
   late final AppLifecycleListener _app;
   late final StreamSubscription<void> _sessionChanges;
   late final StreamSubscription<void> _edits;
+  final _rounds = StreamController<void>.broadcast();
+
+  /// How the last round went. With what is unsent it makes the state.
+  SyncStage _round = SyncStage.working;
+  ({int unsent, int ready}) _left = (unsent: 0, ready: 0);
+
   StreamSubscription<ServerNews>? _news;
   bool _hears = false;
 
@@ -79,7 +91,7 @@ class SyncCubit extends Cubit<SyncState> {
   final _time = Stopwatch()..start();
   Timer? _next;
   Duration _nextAt = Duration.zero;
-  Future<void>? _round;
+  Future<void>? _running;
   bool _again = false;
 
   int _failures = 0;
@@ -89,6 +101,10 @@ class SyncCubit extends Cubit<SyncState> {
 
   /// Whether the server knows this device as the account.
   bool get _isKnown => !_over && _session.accountId == _server.accountId;
+
+  /// Speaks up each time all that the server has was read, also when something
+  /// is still unsent.
+  Stream<void> get rounds => _rounds.stream;
 
   Future<void> _begin() async {
     try {
@@ -100,7 +116,8 @@ class SyncCubit extends Cubit<SyncState> {
   }
 
   void _count(({int unsent, int ready}) waiting) {
-    emit((stage: state.stage, unsent: waiting.unsent));
+    _left = waiting;
+    _tell();
     if (waiting.ready > 0) _plan(_pace.afterEdit);
   }
 
@@ -112,7 +129,8 @@ class SyncCubit extends Cubit<SyncState> {
       _hears = false;
       _next?.cancel();
       _next = null;
-      emit((stage: SyncStage.signInAgain, unsent: state.unsent));
+      _round = SyncStage.signInAgain;
+      _tell();
     } else if (_news == null) {
       _news = _server.news().listen(_hear);
       _plan(Duration.zero);
@@ -136,7 +154,7 @@ class SyncCubit extends Cubit<SyncState> {
         _told[scope] = before == null || version == null
             ? null
             : max(before, version);
-        if (_round == null) unawaited(_compare().onError(_failed));
+        if (_running == null) unawaited(_compare().onError(_failed));
     }
   }
 
@@ -155,12 +173,6 @@ class SyncCubit extends Cubit<SyncState> {
     return _start();
   }
 
-  /// What is unsent was refused by the server: nothing is left to be sent.
-  Future<bool> isRefused() async {
-    final waiting = await _synchronizer.waiting.first;
-    return waiting.unsent > 0 && waiting.ready == 0;
-  }
-
   /// The next round begins in [wait], or sooner when one was planned sooner.
   void _plan(Duration wait) {
     if (!_isKnown) return;
@@ -175,11 +187,11 @@ class SyncCubit extends Cubit<SyncState> {
   Future<void> _start() {
     _next?.cancel();
     _next = null;
-    if (_round case final round?) {
+    if (_running case final running?) {
       _again = true;
-      return round;
+      return running;
     }
-    return _round = _repeat();
+    return _running = _repeat();
   }
 
   Future<void> _repeat() async {
@@ -189,14 +201,14 @@ class SyncCubit extends Cubit<SyncState> {
         await _synchronize();
       } while (_again);
     } finally {
-      _round = null;
+      _running = null;
     }
   }
 
   Future<void> _synchronize() async {
     if (!_isKnown) return;
     // After a failure, a try that fails the same way changes nothing.
-    if (state.stage != SyncStage.waiting && state.stage != SyncStage.failing) {
+    if (_round != SyncStage.waiting && _round != SyncStage.failing) {
       _emit(SyncStage.working);
     }
     try {
@@ -204,6 +216,7 @@ class SyncCubit extends Cubit<SyncState> {
       _failures = 0;
       _renewed = false;
       _reported = null;
+      if (!_over) _rounds.add(null);
       _emit(SyncStage.upToDate);
       await _compare();
       if (!_hears) _plan(_pace.longest);
@@ -246,8 +259,21 @@ class SyncCubit extends Cubit<SyncState> {
   }
 
   void _emit(SyncStage stage) {
-    if (_isKnown) emit((stage: stage, unsent: state.unsent));
+    if (!_isKnown) return;
+    _round = stage;
+    _tell();
   }
+
+  /// A round that goes well may leave something behind. What was refused stays
+  /// so during the next rounds, which do not send it.
+  void _tell() => emit((
+    stage: switch (_round) {
+      SyncStage.upToDate || SyncStage.working when _left.unsent > 0 =>
+        _left.ready > 0 ? SyncStage.working : SyncStage.refused,
+      final stage => stage,
+    },
+    unsent: _left.unsent,
+  ));
 
   /// A round that waits for the server is left to itself.
   @override
@@ -257,6 +283,7 @@ class SyncCubit extends Cubit<SyncState> {
     _app.dispose();
     _next?.cancel();
     unawaited(_news?.cancel());
+    unawaited(_rounds.close());
     await _sessionChanges.cancel();
     await _edits.cancel();
     return super.close();

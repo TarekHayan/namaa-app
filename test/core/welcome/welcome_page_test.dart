@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
@@ -11,7 +13,9 @@ import 'package:namaa/app/widgets/namaa_window.dart';
 import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/core/welcome/logic/welcome_cubit.dart';
 import 'package:namaa/core/welcome/logic/welcome_state.dart';
+import 'package:namaa/core/welcome/stage/welcome_faces.dart';
 import 'package:namaa/core/welcome/stage/welcome_scope.dart';
+import 'package:namaa/core/welcome/stage/welcome_stage.dart';
 import 'package:namaa/core/welcome/stage/welcome_tile.dart';
 import 'package:namaa/core/welcome/stage/welcome_warm_up.dart';
 import 'package:namaa/core/welcome/stage/welcome_words.dart';
@@ -308,6 +312,53 @@ void main() {
       expect(left, contains('SystemNavigator.pop'));
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
+    testWidgets('the loose pieces go where the phone leans', (tester) async {
+      final story = await Story.open(tester);
+      await story.scene(WelcomeScene.pieces);
+      // As it is held to read.
+      story.senses.hold(0, 6.94, 6.94);
+      await story.wait(2000);
+      expect(story.parts.world.tilt.value.distance, lessThan(0.05));
+      Offset middle() {
+        final all = [
+          for (final piece in WelcomePiece.values) story.middleOf(piece),
+        ];
+        return all.reduce((a, b) => a + b) / all.length.toDouble();
+      }
+
+      final before = middle();
+      for (var i = 0; i < 20; i++) {
+        story.senses.hold(-4, 6.5, 6.5);
+        await story.wait(50);
+      }
+      final tilt = story.parts.world.tilt.value;
+      expect(tilt.dx, greaterThan(0.5));
+      expect((middle() - before).dx, greaterThan(4));
+    }, variant: phone);
+
+    testWidgets('a finger turns the services round the plant', (tester) async {
+      final story = await Story.open(tester);
+      await story.scene(WelcomeScene.end);
+      await story.wait(2500);
+      final orbit = story.parts.world.orbit;
+      Offset at(Offset by) =>
+          story.parts.stageBox!.localToGlobal(orbit.center + by);
+      final finger = await tester.startGesture(at(const Offset(130, 0)));
+      final before = orbit.angle;
+      await finger.moveTo(at(const Offset(92, 92)));
+      await finger.moveTo(at(const Offset(0, 130)));
+      // A quarter of a turn, as far as the finger went.
+      expect(orbit.angle - before, closeTo(1.571, 0.02));
+      await story.wait(300);
+      expect(orbit.angle - before, closeTo(1.571, 0.02));
+      await finger.up();
+      expect(orbit.holds, isFalse);
+      // It goes on by itself, and it was no swipe to another scene.
+      await story.wait(300);
+      expect(orbit.angle - before, isNot(closeTo(1.571, 0.02)));
+      expect(story.now.scene, WelcomeScene.end);
+    }, variant: phone);
+
     testWidgets('it lets go of the sensors when it is left', (tester) async {
       final story = await Story.open(tester);
       expect(story.senses.feelsMovement, isTrue);
@@ -386,6 +437,78 @@ void main() {
       expect(story.settings.state.welcomePassed, isTrue);
       await story.wait(2500);
       expect(placeOf(story.router), NamaaRoutes.signIn);
+    }, variant: computer);
+
+    testWidgets('the number keys choose, also on an Arabic keyboard', (
+      tester,
+    ) async {
+      final story = await Story.open(tester, on: TargetPlatform.windows);
+      await story.scene(WelcomeScene.choose);
+      await tester.sendKeyEvent(LogicalKeyboardKey.numpad3);
+      await story.wait(50);
+      expect(story.now.chosen, {WelcomePiece.numbered[2]});
+
+      // The same key as 5, which writes the Arabic ٥.
+      const arabicFive = 0x665;
+      for (final type in [ui.KeyEventType.down, ui.KeyEventType.up]) {
+        // ignore: deprecated_member_use
+        tester.binding.keyEventManager.handleKeyData(
+          ui.KeyData(
+            type: type,
+            timeStamp: Duration.zero,
+            physical: PhysicalKeyboardKey.digit5.usbHidUsage,
+            logical: arabicFive,
+            character: type == ui.KeyEventType.down ? '٥' : null,
+            synthesized: false,
+          ),
+        );
+        // ignore: deprecated_member_use
+        await tester.binding.keyEventManager.handleRawKeyMessage(
+          <String, Object?>{
+            'type': type == ui.KeyEventType.down ? 'keydown' : 'keyup',
+            'keymap': 'windows',
+            'keyCode': 0x35,
+            'scanCode': 6,
+            'characterCodePoint': arabicFive,
+            'modifiers': 0,
+          },
+        );
+      }
+      await story.wait(50);
+      expect(story.now.chosen, {
+        WelcomePiece.numbered[2],
+        WelcomePiece.numbered[4],
+      });
+    }, variant: computer);
+
+    testWidgets('two fingers on the trackpad go a scene on or back', (
+      tester,
+    ) async {
+      final story = await Story.open(tester, on: TargetPlatform.windows);
+      await story.scene(WelcomeScene.friends);
+      var time = const Duration(seconds: 10);
+      Future<void> slide(double by) async {
+        final pad = await tester.createGesture(
+          kind: PointerDeviceKind.trackpad,
+        );
+        await pad.panZoomStart(const Offset(300, 300));
+        for (var i = 1; i <= 4; i++) {
+          await pad.panZoomUpdate(
+            const Offset(300, 300),
+            pan: Offset(0, by * i / 4),
+            timeStamp: time += const Duration(milliseconds: 16),
+          );
+        }
+        await pad.panZoomEnd(timeStamp: time);
+        time += const Duration(seconds: 1);
+        await story.wait(1200);
+      }
+
+      // The fingers go down, and the page goes up.
+      await slide(120);
+      expect(story.now.scene, WelcomeScene.choose);
+      await slide(-120);
+      expect(story.now.scene, WelcomeScene.friends);
     }, variant: computer);
 
     testWidgets('a piece is dragged to its place', (tester) async {
@@ -587,6 +710,19 @@ void main() {
     }
   });
 
+  testWidgets('the language button asks the account', (tester) async {
+    final account = TestAccount();
+    await pumpApp(
+      tester,
+      account: account,
+      settings: testSettings(const DeviceSettings(language: 'ar'), true),
+    );
+    await finishLaunch(tester);
+    await tester.tap(find.byType(WelcomeLanguage));
+    await tester.pump();
+    expect(account.languages, ['en']);
+  });
+
   testWidgets('the language changes where the story is', (tester) async {
     final story = await Story.open(tester, on: defaultTargetPlatform);
     await story.scene(WelcomeScene.choose);
@@ -636,6 +772,83 @@ void main() {
     await tester.tap(find.widgetWithText(NamaaButton, ar.welcomeStart));
     await story.wait(300);
     expect(placeOf(story.router), NamaaRoutes.signIn);
+  }, variant: const TargetPlatformVariant(systems));
+
+  testWidgets('with less motion only the stage fades between scenes', (
+    tester,
+  ) async {
+    final story = await Story.open(
+      tester,
+      on: defaultTargetPlatform,
+      still: true,
+    );
+    double stage() => tester
+        .widget<FadeTransition>(
+          find
+              .descendant(
+                of: find.byType(WelcomeStage),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+    Iterable<double> aroundLanguage() => [
+      for (final widget in tester.widgetList(
+        find.ancestor(
+          of: find.byType(WelcomeLanguage),
+          matching: find.byWidgetPredicate((_) => true),
+        ),
+      ))
+        if (widget case Opacity(:final opacity))
+          opacity
+        else if (widget case FadeTransition(:final opacity))
+          opacity.value,
+    ];
+
+    story.cubit.go(1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+    expect(story.now.scene, WelcomeScene.pieces);
+    expect(stage(), closeTo(0.5, 0.1));
+    expect(aroundLanguage(), everyElement(1));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(stage(), 1);
+  }, variant: const TargetPlatformVariant(systems));
+
+  testWidgets('the letters of the friends are as large as in the design', (
+    tester,
+  ) async {
+    // On the small window the people of the project are 26, not 36.
+    final computer = defaultTargetPlatform == TargetPlatform.windows;
+    final story = await Story.open(
+      tester,
+      on: defaultTargetPlatform,
+      size: computer ? const Size(880, 600) : null,
+    );
+    await story.scene(WelcomeScene.friends);
+    story.cubit.befriend(WelcomeRacer.sara);
+    await story.wait(600);
+    final project = find.descendant(
+      of: story.piece(WelcomePiece.tasks),
+      matching: find.byType(WelcomeAvatar),
+    );
+    double letter(WelcomeRacer racer) => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byWidgetPredicate(
+              (widget) =>
+                  widget is WelcomeAvatar &&
+                  widget.racer == racer &&
+                  project.evaluate().any((e) => e.widget == widget),
+            ),
+            matching: find.byType(Text),
+          ),
+        )
+        .style!
+        .fontSize!;
+    expect(letter(WelcomeRacer.me), computer ? 10 : 14);
+    expect(letter(WelcomeRacer.sara), computer ? 12 : 16);
   }, variant: const TargetPlatformVariant(systems));
 
   testWidgets('a screen reader gets the open scene only', (tester) async {

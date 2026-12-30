@@ -35,16 +35,19 @@ class TestSenses {
       return null;
     });
     tells('$plus/sensors/user_accel', (sink) => _moves = sink);
-    tells('$plus/sensors/accelerometer', (_) {});
+    tells('$plus/sensors/accelerometer', (sink) => _held = sink);
     tells('$plus/connectivity_status', (sink) => _net = sink);
   }
 
   MockStreamHandlerEventSink? _moves;
+  MockStreamHandlerEventSink? _held;
   MockStreamHandlerEventSink? _net;
 
   bool undoByShaking = true;
   bool get feelsMovement => _moves != null;
 
+  /// How gravity pulls on the phone.
+  void hold(double x, double y, double z) => _held!.success([x, y, z, 0.0]);
   void move(double strength) => _moves!.success([strength, 0.0, 0.0, 0.0]);
   void connect(bool online) => _net!.success([online ? 'wifi' : 'none']);
 }

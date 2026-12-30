@@ -24,6 +24,18 @@ enum SignInScreen {
   ready,
 }
 
+/// How the page came to wait for the account.
+enum ReadyWay {
+  /// The app started here.
+  start,
+
+  /// The drop of a code flies into the pot.
+  code,
+
+  /// The pot travels here from signing in.
+  signIn,
+}
+
 /// What the code screen was opened for.
 enum CodeFlow { create, confirm, forgot }
 
@@ -93,8 +105,24 @@ abstract class SignInState with _$SignInState {
     @Default(false) bool accepted,
 
     /// Google's window is over the form, or has just let the person in. The
-    /// form looks as it did and does nothing.
+    /// form does nothing.
     @Default(false) bool withGoogle,
+
+    /// The person has chosen an account in Google's window, and the server is
+    /// asked.
+    @Default(false) bool googleChosen,
+
+    /// The person is in. It turns once, and the page opens the app.
+    @Default(false) bool entered,
+
+    /// How the wait for the data of the account began.
+    @Default(ReadyWay.start) ReadyWay way,
+
+    /// The data of the account is here, so the wait may end.
+    @Default(false) bool arrived,
+
+    /// Grows each time the account has left, so the page empties its fields.
+    @Default(0) int departures,
   }) = _SignInState;
 
   /// So many letters wake the plant.
