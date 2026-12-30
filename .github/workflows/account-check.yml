@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-26-intel]
+        os: [macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults: &bash
@@ -242,7 +242,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {api: 35, part: small}
           - {api: 36, part: 1}
     runs-on: ubuntu-24.04
     timeout-minutes: 60

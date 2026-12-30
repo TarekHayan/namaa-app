@@ -15,6 +15,13 @@ const port = await new Promise((done, fail) => {
 let on = true;
 let slow = 0;
 createServer((from, to) => {
+  // What was asked, when, on which connection, and how it ended.
+  const began = Date.now();
+  const nth = from.socket.asked = (from.socket.asked ?? 0) + 1;
+  const what = `${from.method} ${from.url.split('?')[0]} (${from.socket.remotePort}, request ${nth})`;
+  const log = (text) => console.log(`${new Date().toISOString().slice(11, 23)} ${what} ${text}`);
+  log('came');
+  to.on('close', () => log(`${to.writableFinished ? to.statusCode : 'CUT'} after ${Date.now() - began} ms`));
   if (from.url === '/check/net') {
     let text = '';
     from.on('data', (part) => { text += part; });
