@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/namaa_localizations.dart';
+import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/theme/namaa_theme.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 
@@ -56,6 +59,9 @@ Future<void> pumpNamaa(
 
 /// Records the vibrations of the device.
 List<String> recordHaptics(WidgetTester tester) {
+  // Ticks keep their distance by a real clock, which the tests of a file share:
+  // on a fast computer the last tick of the test before would swallow the first.
+  sleep(NamaaTiming.hapticGap);
   final haptics = <String>[];
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
     SystemChannels.platform,
