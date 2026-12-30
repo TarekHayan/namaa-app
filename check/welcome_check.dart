@@ -445,7 +445,7 @@ Future<void> _end() async {
   await _tap(_c.getCenter(find.byType(WelcomeLanguage)));
   await _until(() => _language == before, 'the first language');
   await _ok('the language changes in the scene');
-  if (_mobile) await _upright('in Welcome', turns: false);
+  if (_mobile) await _upright('in Welcome');
   final angle = _parts.world.orbit.angle;
   final side = _parts.world.orbit.radius.width;
   await _drag(
@@ -492,7 +492,7 @@ Future<void> _end() async {
   );
   await _picture('27-after');
   await _ok('the end, and the page after it');
-  if (_mobile) await _upright('after Welcome', turns: true);
+  if (_mobile) await _upright('after Welcome');
 }
 
 /// After Start the app opens without Welcome.
@@ -600,8 +600,8 @@ Future<void> _corners() async {
 String _edges(Rect it) =>
     '${it.left.round()}-${it.right.round()} x ${it.top.round()}-${it.bottom.round()}';
 
-/// A phone stays upright in Welcome only. A tablet turns as it likes.
-Future<void> _upright(String where, {required bool turns}) async {
+/// A phone stays upright in Welcome and in the account. A tablet turns as it likes.
+Future<void> _upright(String where) async {
   Size size() => MediaQuery.sizeOf(_c.element(find.byType(Navigator).first));
   final tablet = size().shortestSide >= 600;
   if (await _hand('turn side') == 'no') return;
@@ -611,7 +611,7 @@ Future<void> _upright(String where, {required bool turns}) async {
   if (side) await _picture('50-side-${where.split(' ').first}');
   await _hand('turn up');
   await _wait(2500);
-  _expect(side == (turns || tablet), 'turning $where');
+  _expect(side == tablet, 'turning $where');
   await _ok('turning the device $where');
 }
 
