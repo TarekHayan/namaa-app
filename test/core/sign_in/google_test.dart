@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/google_colors.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
+import 'package:namaa/app/widgets/namaa_loader.dart';
 import 'package:namaa/core/sign_in/pieces/other_ways.dart';
 import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
@@ -30,6 +31,8 @@ Future<SignInHost> _open(
   bool signedInBefore = true,
   bool endedByServer = false,
   Brightness brightness = Brightness.light,
+  bool still = true,
+  bool apple = false,
 }) {
   _connection = 'wifi';
   const channel = MethodChannel('dev.fluttercommunity.plus/connectivity');
@@ -43,6 +46,8 @@ Future<SignInHost> _open(
     signedInBefore: signedInBefore,
     endedByServer: endedByServer,
     brightness: brightness,
+    still: still,
+    apple: apple,
   );
 }
 
@@ -72,12 +77,13 @@ void _backAsWritten(WidgetTester tester) {
 PottedPlant _plant(WidgetTester tester) =>
     tester.widget(find.byType(PottedPlant));
 
+/// Answers the try that is waited for, through the browser or the window.
 Future<void> _answer(
   WidgetTester tester,
-  SignInHost page,
+  Completer<GoogleAnswer> waited,
   GoogleAnswer answer,
 ) async {
-  page.account.google!.complete(answer);
+  waited.complete(answer);
   await tester.pump();
   await tester.pump();
 }
@@ -177,7 +183,7 @@ void main() {
       final page = await _open(tester, endedByServer: true);
       await _write(tester);
       await _tap(tester, 'google');
-      await _answer(tester, page, const GoogleCancelled());
+      await _answer(tester, page.account.google!, const GoogleCancelled());
       await pumpFor(tester, 600);
       _backAsWritten(tester);
       expect(find.text(_words.signInSafety), findsNothing);
@@ -194,7 +200,7 @@ void main() {
         (SignInProblem.unexpected, _words.commonUnexpected),
       ]) {
         await _tap(tester, 'google');
-        await _answer(tester, page, GoogleFailed(problem));
+        await _answer(tester, page.account.google!, GoogleFailed(problem));
         await pumpFor(tester, 600);
         expect(find.text(news), findsOneWidget);
         _backAsWritten(tester);
@@ -213,6 +219,32 @@ void main() {
       await pumpFor(tester, 600);
       expect(find.text(_words.commonUnexpected), findsOneWidget);
       _backAsWritten(tester);
+    });
+
+    for (final still in [false, true]) {
+      testWidgets('gives the focus back to the form, with animations '
+          '${still ? 'off' : 'on'}', (tester) async {
+        await _open(tester, still: still);
+        bool focused() => tester
+            .widget<TextField>(inputOf('field_email'))
+            .focusNode!
+            .hasFocus;
+        await pumpFor(tester, 800);
+        expect(focused(), isTrue);
+        await _tap(tester, 'google');
+        await pumpFor(tester, 600);
+        await _tap(tester, 'google_cancel');
+        await pumpFor(tester, 800);
+        expect(focused(), isTrue);
+      });
+    }
+
+    testWidgets('by closing the page gives the try up', (tester) async {
+      final page = await _open(tester);
+      await _tap(tester, 'google');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(page.account.cancels, 1);
     });
 
     testWidgets('not while the account is opening', (tester) async {
@@ -247,13 +279,39 @@ void main() {
   });
 
   group('when it worked', () {
+    for (final (platform, way) in [(desktop, 'browser'), (mobile, 'window')]) {
+      testWidgets('by the $way, no password is saved', (tester) async {
+        final page = await _open(tester, platform: platform);
+        await _tap(tester, 'google');
+        final saves = <Object?>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.textInput,
+          (call) async {
+            if (call.method == 'TextInput.finishAutofillContext') {
+              saves.add(call.arguments);
+            }
+            return null;
+          },
+        );
+        page.account.now(SignedIn(SomeAccount()));
+        await tester.pump();
+        await _answer(
+          tester,
+          (page.account.google ?? page.account.window)!,
+          const GoogleWorked(),
+        );
+        expect(saves, [false]);
+        await pumpFor(tester, 600);
+      });
+    }
+
     testWidgets('the app opens', (tester) async {
       final page = await _open(tester);
       await _tap(tester, 'google');
       page.account.now(SignedIn(SomeAccount()));
       await tester.pump();
       expect(page.ins, 0);
-      await _answer(tester, page, const GoogleWorked());
+      await _answer(tester, page.account.google!, const GoogleWorked());
       await pumpFor(tester, 600);
       expect(page.ins, 1);
     });
@@ -263,7 +321,7 @@ void main() {
       await _tap(tester, 'google');
       page.account.now(GettingReady(SomeAccount()));
       await tester.pump();
-      await _answer(tester, page, const GoogleWorked());
+      await _answer(tester, page.account.google!, const GoogleWorked());
       await pumpFor(tester, 1000);
       expect(byName('ready_ready'), findsOneWidget);
       expect(page.ins, 0);
@@ -299,16 +357,6 @@ void main() {
       WidgetTester tester, {
       bool signedInBefore = true,
     }) => _open(tester, platform: mobile, signedInBefore: signedInBefore);
-
-    Future<void> answer(
-      WidgetTester tester,
-      SignInHost page,
-      GoogleAnswer answer,
-    ) async {
-      page.account.window!.complete(answer);
-      await tester.pump();
-      await tester.pump();
-    }
 
     bool mainButtonBusy(WidgetTester tester) =>
         tester.widget<NamaaButton>(byName('main_button')).status ==
@@ -371,7 +419,7 @@ void main() {
       final page = await phone(tester);
       await _write(tester);
       await _tap(tester, 'google');
-      await answer(tester, page, const GoogleCancelled());
+      await _answer(tester, page.account.window!, const GoogleCancelled());
       await pumpFor(tester, 600);
       _backAsWritten(tester);
       expect(find.text(_words.commonUnexpected), findsNothing);
@@ -392,12 +440,68 @@ void main() {
         (SignInProblem.unexpected, _words.commonUnexpected),
       ]) {
         await _tap(tester, 'google');
-        await answer(tester, page, GoogleFailed(problem));
+        await _answer(tester, page.account.window!, GoogleFailed(problem));
         await pumpFor(tester, 600);
         expect(find.text(news), findsOneWidget);
         _backAsWritten(tester);
       }
     });
+
+    testWidgets('closed after the account opened another way, goes on to it', (
+      tester,
+    ) async {
+      final page = await phone(tester);
+      await _tap(tester, 'google');
+      page.account.now(SignedIn(SomeAccount()));
+      await tester.pump();
+      expect(page.ins, 0);
+      await _answer(tester, page.account.window!, const GoogleCancelled());
+      await pumpFor(tester, 600);
+      expect(page.ins, 1);
+    });
+
+    for (final marks in [false, true]) {
+      final button = marks ? 'the mark' : 'the button';
+
+      testWidgets('$button shows the loader once an account is chosen', (
+        tester,
+      ) async {
+        final page = await _open(tester, platform: mobile, apple: marks);
+        final loader = find.descendant(
+          of: byName('google'),
+          matching: find.byType(NamaaLoader),
+        );
+        await _write(tester);
+        for (final answered in <GoogleAnswer>[
+          const GoogleFailed(SignInProblem.offline),
+          const GoogleCancelled(),
+        ]) {
+          await _tap(tester, 'google');
+          await pumpFor(tester, 600);
+          final before = rectOf(tester, 'google');
+          expect(loader, findsNothing);
+          page.account.accountChosen!();
+          await tester.pump();
+          await pumpFor(tester, 600);
+          expect(loader, findsOneWidget);
+          expect(rectOf(tester, 'google'), before);
+          if (!marks) {
+            final shown = tester.widget<NamaaButton>(byName('google'));
+            expect(shown.status, NamaaButtonStatus.busy);
+            expect(shown.busyLabel, _words.accountGoogle);
+          }
+          await _answer(tester, page.account.window!, answered);
+          await pumpFor(tester, 600);
+          expect(loader, findsNothing);
+          expect(rectOf(tester, 'google').size, before.size);
+          expect(
+            find.text(_words.commonOffline),
+            answered is GoogleFailed ? findsOneWidget : findsNothing,
+          );
+          _backAsWritten(tester);
+        }
+      });
+    }
 
     testWidgets('does not open without internet', (tester) async {
       final page = await phone(tester);
@@ -419,7 +523,7 @@ void main() {
         page.account.now(SignedIn(SomeAccount()));
         await tester.pump();
         expect(page.ins, 0);
-        await answer(tester, page, const GoogleWorked());
+        await _answer(tester, page.account.window!, const GoogleWorked());
         await pumpFor(tester, 600);
         expect(page.ins, 1);
       });
@@ -429,7 +533,7 @@ void main() {
         await _tap(tester, 'google');
         page.account.now(GettingReady(SomeAccount()));
         await tester.pump();
-        await answer(tester, page, const GoogleWorked());
+        await _answer(tester, page.account.window!, const GoogleWorked());
         await pumpFor(tester, 1000);
         expect(byName('ready_ready'), findsOneWidget);
         expect(page.ins, 0);

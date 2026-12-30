@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
-import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_plant.dart';
@@ -39,7 +38,7 @@ class _WelcomePageState extends State<WelcomePage>
   StreamSubscription<WelcomeState>? _states;
   StreamSubscription<WelcomeEvent>? _events;
   WelcomeSenses? _senses;
-  final _leaving = <Timer>[];
+  final _timers = <Timer>[];
   int _asked = 0;
 
   /// The longest wait for the first picture.
@@ -84,7 +83,7 @@ class _WelcomePageState extends State<WelcomePage>
     // picture slowly, which would swallow the seed.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mobile || still) return _begin();
-      _leaving.add(Timer(_slowest, _begin));
+      _timers.add(Timer(_slowest, _begin));
       unawaited(
         WidgetsBinding.instance.waitUntilFirstFrameRasterized.then(
           (_) => _begin(),
@@ -96,7 +95,7 @@ class _WelcomePageState extends State<WelcomePage>
 
   @override
   void dispose() {
-    for (final timer in _leaving) {
+    for (final timer in _timers) {
       timer.cancel();
     }
     final parts = _parts!;
@@ -150,16 +149,6 @@ class _WelcomePageState extends State<WelcomePage>
     }
   }
 
-  void _language() => unawaited(
-    context.read<DeviceSettingsCubit>().change(
-      (now) => now.copyWith(
-        language: Localizations.localeOf(context).languageCode == 'ar'
-            ? 'en'
-            : 'ar',
-      ),
-    ),
-  );
-
   void _start() {
     final parts = _parts!, cubit = parts.cubit;
     if (cubit.state.scene != WelcomeScene.end || cubit.state.leaving) return;
@@ -171,7 +160,7 @@ class _WelcomePageState extends State<WelcomePage>
       ),
     );
     if (cubit.still) return widget.onStart(null);
-    _leaving
+    _timers
       ..add(Timer(WelcomeTimes.swells, parts.world.swell))
       ..add(
         Timer(WelcomeTimes.leave, () {
@@ -214,22 +203,17 @@ class _WelcomePageState extends State<WelcomePage>
                     child: WelcomeTouch(
                       parts: parts,
                       onStart: _start,
-                      child: _StillFade(
-                        round: state.round,
-                        child: cubit.mobile
-                            ? WelcomeMobile(
-                                state: state,
-                                asked: _asked,
-                                onLanguage: _language,
-                                onStart: _start,
-                              )
-                            : WelcomeDesktop(
-                                state: state,
-                                asked: _asked,
-                                onLanguage: _language,
-                                onStart: _start,
-                              ),
-                      ),
+                      child: cubit.mobile
+                          ? WelcomeMobile(
+                              state: state,
+                              asked: _asked,
+                              onStart: _start,
+                            )
+                          : WelcomeDesktop(
+                              state: state,
+                              asked: _asked,
+                              onStart: _start,
+                            ),
                     ),
                   ),
                 ),
@@ -240,24 +224,4 @@ class _WelcomePageState extends State<WelcomePage>
       ),
     );
   }
-}
-
-/// With less motion a scene only fades in.
-class _StillFade extends StatelessWidget {
-  const _StillFade({required this.round, required this.child});
-
-  final int round;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder(
-    key: MediaQuery.disableAnimationsOf(context) ? ValueKey(round) : null,
-    tween: Tween<double>(
-      begin: MediaQuery.disableAnimationsOf(context) ? 0 : 1,
-      end: 1,
-    ),
-    duration: NamaaMotion.fastEnter,
-    child: child,
-    builder: (context, t, child) => Opacity(opacity: t, child: child),
-  );
 }

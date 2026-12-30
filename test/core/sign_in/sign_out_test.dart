@@ -9,7 +9,6 @@ import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/core/sign_in/plant_voyage.dart';
 import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/foundation/account/account_state.dart';
-import 'package:namaa/foundation/settings/device_settings.dart';
 import 'package:namaa/foundation/sync/sync_cubit.dart';
 import 'package:namaa/l10n/namaa_strings_ar.dart';
 import 'package:namaa/l10n/namaa_strings_en.dart';
@@ -500,11 +499,7 @@ void main() {
   group('from the temporary page', () {
     Future<(GoRouter, TestAccount)> open(WidgetTester tester) async {
       final account = TestAccount(SignedIn(SomeAccount()));
-      final router = await pumpApp(
-        tester,
-        account: account,
-        settings: testSettings(const DeviceSettings(signedInBefore: true)),
-      );
+      final router = await pumpApp(tester, account: account);
       await finishLaunch(tester);
       expect(placeOf(router), NamaaRoutes.today);
       await tester.tap(byName('placeholder_out'));

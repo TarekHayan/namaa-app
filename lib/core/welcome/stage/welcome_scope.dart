@@ -44,13 +44,12 @@ class WelcomeParts {
   }
 
   /// Where the hand goes for a [WelcomeHand.spot].
-  Offset? middleOfSpot(Object spot) => switch (spot) {
+  Offset? middleOfSpot(WelcomeTarget spot) => switch (spot) {
     WelcomeSpot.plant => world.plan.center,
     WelcomeSpot.internet => middleOf(internet),
+    WelcomeSpot.task => middleOf(here[1]),
     final WelcomePiece piece => world.pieces[piece]!.pose.rect.center,
     final WelcomeRacer friend => middleOf(avatars[friend]!),
-    final int task => middleOf(here[task]),
-    _ => null,
   };
 }
 

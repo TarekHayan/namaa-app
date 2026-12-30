@@ -119,7 +119,13 @@ class SignInForm {
         busyLabel: strings.signInBusy,
         onPressed: onSignIn,
       ),
-      ...otherWays(context, plan, apple: apple, onGoogle: onGoogle),
+      ...otherWays(
+        context,
+        plan,
+        apple: apple,
+        onGoogle: onGoogle,
+        googleBusy: state.googleChosen,
+      ),
     ];
   }
 }

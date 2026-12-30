@@ -14,7 +14,6 @@ import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/account/browser_return.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
-import 'package:namaa/foundation/settings/device_settings.dart';
 import 'package:namaa/foundation/settings/device_settings_cubit.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 
@@ -90,9 +89,13 @@ class FakeAccount extends TestAccount {
   int windows = 0;
   Completer<GoogleAnswer>? window;
 
+  /// Says that an account was chosen in the window.
+  void Function()? accountChosen;
+
   @override
-  Future<GoogleAnswer> signInWithGoogleInWindow() {
+  Future<GoogleAnswer> signInWithGoogleInWindow({void Function()? onChosen}) {
     windows++;
+    accountChosen = onChosen;
     return (window = Completer()).future;
   }
 
@@ -185,8 +188,7 @@ class SignInHost {
 
   /// The server signs this device out, as the real account does it.
   void endedByServer() {
-    unawaited(settings.change((s) => s.copyWith(endedByServer: true)));
-    account.now(const SignedOut());
+    account.now(const SignedOut(byServer: true, usedBefore: true));
   }
 
   /// Where the app opens from.
@@ -219,13 +221,11 @@ Future<SignInHost> pumpSignIn(
             : const Size(1280, 800))
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  if (account != null) page.account.now(account);
-  final settings = page.settings = testSettings(
-    DeviceSettings(
-      signedInBefore: signedInBefore,
-      endedByServer: endedByServer,
-    ),
+  page.account.now(
+    account ?? SignedOut(byServer: endedByServer, usedBefore: signedInBefore),
   );
+  final settings = page.settings = testSettings();
+  page.account.settings = settings;
   addTearDown(page.account.close);
   await tester.pumpWidget(
     MultiBlocProvider(

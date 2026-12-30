@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show Color;
+import 'dart:ui' show Color, FontWeight;
 
 /// The colors of one theme of the page.
 typedef ReturnColors = ({Color background, Color title, Color text});
 
-/// What the browser shows once it is back. The app gives it, since its words
-/// and colors are not known here.
+/// How one kind of words on the page is set. [height] counts in sizes.
+typedef ReturnFont = ({double size, double height, FontWeight weight});
+
+/// What the browser shows once it is back. The app gives it, since its words,
+/// colors and sizes are not known here.
 class ReturnPage {
   const ReturnPage({
     required this.title,
@@ -16,6 +19,8 @@ class ReturnPage {
     required this.rightToLeft,
     required this.light,
     required this.dark,
+    required this.titleFont,
+    required this.textFont,
   });
 
   final String title;
@@ -24,6 +29,8 @@ class ReturnPage {
   final bool rightToLeft;
   final ReturnColors light;
   final ReturnColors dark;
+  final ReturnFont titleFont;
+  final ReturnFont textFont;
 
   String get html {
     const escape = HtmlEscape();
@@ -32,6 +39,9 @@ class ReturnPage {
     String colors(ReturnColors of) =>
         'body{background:${hex(of.background)};color:${hex(of.text)}}'
         'h1{color:${hex(of.title)}}';
+    String font(ReturnFont of) =>
+        'font-size:${of.size}px;line-height:${of.height};'
+        'font-weight:${of.weight.value}';
     return '<!DOCTYPE html>'
         '<html lang="${escape.convert(language)}" '
         'dir="${rightToLeft ? 'rtl' : 'ltr'}">'
@@ -43,7 +53,8 @@ class ReturnPage {
         'justify-content:center;align-items:center;text-align:center;'
         'padding:0 24px;box-sizing:border-box;'
         'font-family:system-ui,sans-serif}'
-        'h1{font-size:28px;margin:0 0 8px}p{font-size:16px;margin:0}'
+        'h1{${font(titleFont)};margin:0 0 8px}'
+        'p{${font(textFont)};margin:0}'
         '${colors(light)}'
         '@media (prefers-color-scheme:dark){${colors(dark)}}'
         '</style></head>'

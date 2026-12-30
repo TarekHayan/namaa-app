@@ -195,14 +195,11 @@ void main() {
       if (inApp) {
         account.sync.at(SyncStage.upToDate);
         who = TestAccount(SignedIn(account));
-        final settings = testSettings(
-          const DeviceSettings(signedInBefore: true, language: 'ar'),
-        );
+        final settings = testSettings(const DeviceSettings(language: 'ar'));
         await pumpApp(tester, account: who, settings: settings);
         await finishLaunch(tester);
         end = () {
-          settings.change((s) => s.copyWith(endedByServer: true));
-          who.now(const SignedOut());
+          who.now(const SignedOut(byServer: true, usedBefore: true));
         };
         await tester.tap(byName('placeholder_out'));
       } else {

@@ -15,8 +15,25 @@ final class AccountFailed extends AccountState {
   const AccountFailed();
 }
 
+/// Nobody is signed in on this device.
 final class SignedOut extends AccountState {
-  const SignedOut();
+  const SignedOut({this.byServer = false, this.usedBefore = false});
+
+  /// The server signed this device out. Signing in says so until somebody
+  /// enters, or signs out by themself.
+  final bool byServer;
+
+  /// An account was open here once.
+  final bool usedBefore;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SignedOut &&
+      other.byServer == byServer &&
+      other.usedBefore == usedBefore;
+
+  @override
+  int get hashCode => Object.hash(byServer, usedBefore);
 }
 
 /// The account is open, and its data is on its way here for the first time.

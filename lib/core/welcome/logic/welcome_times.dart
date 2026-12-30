@@ -12,7 +12,8 @@ abstract final class WelcomeTimes {
   static const hint = Duration(milliseconds: 700);
   static const piecesHint = Duration(milliseconds: 900);
 
-  /// Without a touch the hand shows how after this.
+  /// Without a touch the hand shows how after this. With less motion there is
+  /// no hand, and the scene is done for the user.
   static const hand = Duration(milliseconds: 6000);
 
   /// A scene that was tried and left ends by itself after this.

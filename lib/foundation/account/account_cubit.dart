@@ -114,7 +114,7 @@ class AccountCubit extends Cubit<AccountState> {
   late final StreamSubscription<void> _ends;
 
   /// Waits for the data of an account that is getting ready.
-  StreamSubscription<SyncState>? _arriving;
+  StreamSubscription<void>? _arriving;
   Future<void> _last = Future.value();
 
   /// Opens the account that was open last.
@@ -122,7 +122,13 @@ class AccountCubit extends Cubit<AccountState> {
     if (state is SignedIn || state is GettingReady) return;
     final id = _settings.state.accountId;
     if (id == null) {
-      emit(const SignedOut());
+      final saved = _settings.state;
+      emit(
+        SignedOut(
+          byServer: saved.endedByServer,
+          usedBefore: saved.signedInBefore,
+        ),
+      );
       // The app may have been closed in the middle of signing out.
       return _session.signOut();
     }
@@ -133,7 +139,7 @@ class AccountCubit extends Cubit<AccountState> {
         final saved = _settings.change(
           (s) => s.copyWith(accountId: null, endedByServer: true),
         );
-        emit(const SignedOut());
+        emit(const SignedOut(byServer: true, usedBefore: true));
         return await saved;
       }
       await _enter(id);
@@ -153,15 +159,20 @@ class AccountCubit extends Cubit<AccountState> {
 
   /// Signs in with Google through the browser, which shows [page] once it is
   /// back. The wait for the browser holds up nothing else, since it can take
-  /// minutes.
+  /// minutes. Only its page is asked for after what is under way.
   Future<GoogleAnswer> signInWithGoogleInBrowser(ReturnPage page) async {
     _trip?.cancel();
     final trip = _trip = _Trip();
     try {
       final back = trip.back = await BrowserReturn.listen(page);
       if (trip.cancelled) return const GoogleCancelled();
-      final address = trip.page = await _session.googlePage(back.address);
-      if (trip.cancelled) return const GoogleCancelled();
+      // After what a given up try still does: it deletes what the page keeps.
+      final address = await _alone(
+        () async =>
+            trip.cancelled ? null : await _session.googlePage(back.address),
+      );
+      if (address == null || trip.cancelled) return const GoogleCancelled();
+      trip.page = address;
       if (!await _show(address)) {
         return trip.cancelled
             ? const GoogleCancelled()
@@ -190,14 +201,16 @@ class AccountCubit extends Cubit<AccountState> {
 
   /// Signs in with Google through its own window over the app. The wait for
   /// the window holds up nothing else. While one is open, asking again gives
-  /// the answer of that one.
-  Future<GoogleAnswer> signInWithGoogleInWindow() =>
-      _window ??= _throughWindow().whenComplete(() => _window = null);
+  /// the answer of that one. [onChosen] is called once the person has chosen
+  /// an account there, and the server is asked next.
+  Future<GoogleAnswer> signInWithGoogleInWindow({void Function()? onChosen}) =>
+      _window ??= _throughWindow(onChosen).whenComplete(() => _window = null);
 
-  Future<GoogleAnswer> _throughWindow() async {
+  Future<GoogleAnswer> _throughWindow(void Function()? onChosen) async {
     try {
       final token = await _askGoogle();
       if (token == null) return const GoogleCancelled();
+      onChosen?.call();
       var entered = false;
       final problem = await _attempt(() async {
         // Nothing opens once the app has closed, or somebody else got in.
@@ -330,6 +343,24 @@ class AccountCubit extends Cubit<AccountState> {
     await _session.signOut();
   });
 
+  /// Chooses the language of the app, and of the account when one is open. A
+  /// choice made while nobody is signed in stays the one of this device.
+  Future<void> chooseLanguage(String language) async {
+    // Decided now, and not in turn: a sign-in under way must not take the
+    // choice to an account which has a language.
+    final account = switch (state) {
+      SignedIn(:final account) || GettingReady(:final account) => account,
+      _ => null,
+    };
+    final onDevice = _settings.change((s) => s.copyWith(language: language));
+    try {
+      await account?.settings.setLanguage(language);
+    } on Object catch (e, stack) {
+      _reporter.report(e, stack);
+    }
+    await onDevice;
+  }
+
   /// Closes the account on this device. What was not sent stays in its file and
   /// goes out when the account signs in here again.
   Future<void> signOut() => _alone(() async {
@@ -445,9 +476,9 @@ class AccountCubit extends Cubit<AccountState> {
     );
     if (!complete) {
       // Before any wait, so that the end of the first round is not missed.
-      _arriving = account.sync.stream
-          .where((sync) => sync.stage == SyncStage.upToDate)
-          .listen((_) => unawaited(_arrived(account)));
+      _arriving = account.sync.rounds.listen(
+        (_) => unawaited(_arrived(account)),
+      );
     }
     await _settings.change(
       (s) =>
@@ -484,16 +515,19 @@ class AccountCubit extends Cubit<AccountState> {
     } else if (chosen != null) {
       await account.settings.setLanguage(chosen);
     }
-    _language = account.settings.language.listen(
-      (language) => _settings.change((s) => s.copyWith(language: language)),
-    );
+    // Having none is told late, and would undo a choice made just now.
+    _language = account.settings.language
+        .skipWhile((language) => language == null)
+        .listen(
+          (language) => _settings.change((s) => s.copyWith(language: language)),
+        );
     emit(SignedIn(account));
   }
 
   Future<void> _leave(OpenAccount account, {bool byServer = false}) async {
     unawaited(_arriving?.cancel());
     unawaited(_language?.cancel());
-    emit(const SignedOut());
+    emit(SignedOut(byServer: byServer, usedBefore: true));
     try {
       await _settings.change(
         (s) => s.copyWith(accountId: null, endedByServer: byServer),

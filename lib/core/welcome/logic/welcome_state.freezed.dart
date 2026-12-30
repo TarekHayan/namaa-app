@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$WelcomeHand {
 
- Object get spot; Duration get glide; bool get pressed;/// It pulls the piece to its place, on the computer.
+ WelcomeTarget get spot; Duration get glide; bool get pressed;/// It pulls the piece to its place, on the computer.
  bool get pulls;
 /// Create a copy of WelcomeHand
 /// with the given fields replaced by the non-null parameter values.
@@ -28,14 +28,14 @@ $WelcomeHandCopyWith<WelcomeHand> get copyWith => _$WelcomeHandCopyWithImpl<Welc
 @override
 bool operator ==(Object other) {
   final _this = this as WelcomeHand;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WelcomeHand&&const DeepCollectionEquality().equals(other.spot, _this.spot)&&(identical(other.glide, _this.glide) || other.glide == _this.glide)&&(identical(other.pressed, _this.pressed) || other.pressed == _this.pressed)&&(identical(other.pulls, _this.pulls) || other.pulls == _this.pulls));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WelcomeHand&&(identical(other.spot, _this.spot) || other.spot == _this.spot)&&(identical(other.glide, _this.glide) || other.glide == _this.glide)&&(identical(other.pressed, _this.pressed) || other.pressed == _this.pressed)&&(identical(other.pulls, _this.pulls) || other.pulls == _this.pulls));
 }
 
 
 @override
 int get hashCode {
   final _this = this as WelcomeHand;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.spot),_this.glide,_this.pressed,_this.pulls);
+  return Object.hash(runtimeType,_this.spot,_this.glide,_this.pressed,_this.pulls);
 }
 
 @override
@@ -52,7 +52,7 @@ abstract mixin class $WelcomeHandCopyWith<$Res>  {
   factory $WelcomeHandCopyWith(WelcomeHand value, $Res Function(WelcomeHand) _then) = _$WelcomeHandCopyWithImpl;
 @useResult
 $Res call({
- Object spot, Duration glide, bool pressed, bool pulls
+ WelcomeTarget spot, Duration glide, bool pressed, bool pulls
 });
 
 
@@ -71,7 +71,8 @@ class _$WelcomeHandCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? spot = null,Object? glide = null,Object? pressed = null,Object? pulls = null,}) {
   return _then(WelcomeHand(
-null == spot ? _self.spot : spot ,glide: null == glide ? _self.glide : glide // ignore: cast_nullable_to_non_nullable
+null == spot ? _self.spot : spot // ignore: cast_nullable_to_non_nullable
+as WelcomeTarget,glide: null == glide ? _self.glide : glide // ignore: cast_nullable_to_non_nullable
 as Duration,pressed: null == pressed ? _self.pressed : pressed // ignore: cast_nullable_to_non_nullable
 as bool,pulls: null == pulls ? _self.pulls : pulls // ignore: cast_nullable_to_non_nullable
 as bool,
@@ -159,7 +160,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Object spot,  Duration glide,  bool pressed,  bool pulls)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( WelcomeTarget spot,  Duration glide,  bool pressed,  bool pulls)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WelcomeHand() when $default != null:
 return $default(_that.spot,_that.glide,_that.pressed,_that.pulls);case _:
@@ -180,7 +181,7 @@ return $default(_that.spot,_that.glide,_that.pressed,_that.pulls);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Object spot,  Duration glide,  bool pressed,  bool pulls)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( WelcomeTarget spot,  Duration glide,  bool pressed,  bool pulls)  $default,) {final _that = this;
 switch (_that) {
 case _WelcomeHand():
 return $default(_that.spot,_that.glide,_that.pressed,_that.pulls);case _:
@@ -200,7 +201,7 @@ return $default(_that.spot,_that.glide,_that.pressed,_that.pulls);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Object spot,  Duration glide,  bool pressed,  bool pulls)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( WelcomeTarget spot,  Duration glide,  bool pressed,  bool pulls)?  $default,) {final _that = this;
 switch (_that) {
 case _WelcomeHand() when $default != null:
 return $default(_that.spot,_that.glide,_that.pressed,_that.pulls);case _:
@@ -218,7 +219,7 @@ class _WelcomeHand implements WelcomeHand {
   const _WelcomeHand(this.spot, {this.glide = const Duration(milliseconds: 480), this.pressed = false, this.pulls = false});
   
 
-@override final  Object spot;
+@override final  WelcomeTarget spot;
 @override@JsonKey() final  Duration glide;
 @override@JsonKey() final  bool pressed;
 /// It pulls the piece to its place, on the computer.
@@ -234,13 +235,13 @@ _$WelcomeHandCopyWith<_WelcomeHand> get copyWith => __$WelcomeHandCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WelcomeHand&&const DeepCollectionEquality().equals(other.spot, spot)&&(identical(other.glide, glide) || other.glide == glide)&&(identical(other.pressed, pressed) || other.pressed == pressed)&&(identical(other.pulls, pulls) || other.pulls == pulls));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WelcomeHand&&(identical(other.spot, spot) || other.spot == spot)&&(identical(other.glide, glide) || other.glide == glide)&&(identical(other.pressed, pressed) || other.pressed == pressed)&&(identical(other.pulls, pulls) || other.pulls == pulls));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(spot),glide,pressed,pulls);
+    return Object.hash(runtimeType,spot,glide,pressed,pulls);
 }
 
 @override
@@ -256,7 +257,7 @@ abstract mixin class _$WelcomeHandCopyWith<$Res> implements $WelcomeHandCopyWith
   factory _$WelcomeHandCopyWith(_WelcomeHand value, $Res Function(_WelcomeHand) _then) = __$WelcomeHandCopyWithImpl;
 @override @useResult
 $Res call({
- Object spot, Duration glide, bool pressed, bool pulls
+ WelcomeTarget spot, Duration glide, bool pressed, bool pulls
 });
 
 
@@ -275,7 +276,8 @@ class __$WelcomeHandCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @override @pragma('vm:prefer-inline') $Res call({Object? spot = null,Object? glide = null,Object? pressed = null,Object? pulls = null,}) {
   return _then(_WelcomeHand(
-null == spot ? _self.spot : spot ,glide: null == glide ? _self.glide : glide // ignore: cast_nullable_to_non_nullable
+null == spot ? _self.spot : spot // ignore: cast_nullable_to_non_nullable
+as WelcomeTarget,glide: null == glide ? _self.glide : glide // ignore: cast_nullable_to_non_nullable
 as Duration,pressed: null == pressed ? _self.pressed : pressed // ignore: cast_nullable_to_non_nullable
 as bool,pulls: null == pulls ? _self.pulls : pulls // ignore: cast_nullable_to_non_nullable
 as bool,

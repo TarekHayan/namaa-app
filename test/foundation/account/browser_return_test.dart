@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:ui' show Color;
+import 'dart:ui' show Color, FontWeight;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -22,6 +22,8 @@ const _page = ReturnPage(
     title: Color(0xFFF2F2F2),
     text: Color(0xFFA8A8A8),
   ),
+  titleFont: (size: 31, height: 1.5, weight: FontWeight.w500),
+  textFont: (size: 17, height: 1.75, weight: FontWeight.w300),
 );
 
 void main() {
@@ -48,6 +50,14 @@ void main() {
     expect(page, isNot(contains('<لنماء>')));
     expect(page, contains('prefers-color-scheme:dark'));
     expect(page, contains('background:#000000'));
+    expect(
+      page,
+      contains('h1{font-size:31.0px;line-height:1.5;font-weight:500;'),
+    );
+    expect(
+      page,
+      contains('p{font-size:17.0px;line-height:1.75;font-weight:300;'),
+    );
   });
 
   test('a refusal is no code', () async {

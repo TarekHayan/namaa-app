@@ -156,7 +156,8 @@ class WelcomeLeaf extends WelcomeSpark {
 }
 
 class WelcomeDot extends WelcomeSpark {
-  WelcomeDot(double start, this.from, this.to) : super(start, 560);
+  WelcomeDot(double start, this.from, this.to)
+    : super(start, WelcomeTimes.flight.inMilliseconds.toDouble());
   final Offset from;
   final Offset to;
 }
@@ -165,13 +166,12 @@ class WelcomeDot extends WelcomeSpark {
 ///
 /// It works only while something moves.
 class WelcomeWorld {
-  WelcomeWorld(TickerProvider vsync, {math.Random? random})
-    : _random = random ?? math.Random() {
+  WelcomeWorld(TickerProvider vsync) {
     _ticker = vsync.createTicker(_onTick);
   }
 
   late final Ticker _ticker;
-  final math.Random _random;
+  final _random = math.Random();
   Duration _last = Duration.zero;
 
   /// Milliseconds that the world has lived.
@@ -283,10 +283,10 @@ class WelcomeWorld {
     for (final piece in state.settled.difference(before.settled)) {
       if (!still) pieces[piece]!._landed = 0;
     }
-    if (state.hand?.pulls ?? false) {
-      _pull(state.hand!.spot as WelcomePiece);
-    } else if (before.hand?.pulls ?? false) {
-      _loose[before.hand!.spot]
+    if (state.hand case WelcomeHand(pulls: true, :final WelcomePiece spot)) {
+      _pull(spot);
+    } else if (before.hand case WelcomeHand(pulls: true, :final spot)) {
+      _loose[spot]
         ?..pull = null
         ..held = false;
       held.value = null;
@@ -859,10 +859,11 @@ class WelcomeOrbit extends WelcomeChanges {
 
   void _place(double now, double dt, {bool still = false}) {
     final count = WelcomePiece.values.length;
+    final between = WelcomeTimes.betweenServices.inMilliseconds;
     services = [
       for (var i = 0; i < count; i++)
         () {
-          final out = (now - start - i * 75) / 1300;
+          final out = (now - start - i * between) / 1300;
           var k = still
               ? 1.0
               : Curves.easeOutExpo.transform(out.clamp(0.0, 1.0));

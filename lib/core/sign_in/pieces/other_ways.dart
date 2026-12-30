@@ -7,6 +7,7 @@ import 'package:namaa/app/theme/namaa_style.dart';
 import 'package:namaa/app/theme/namaa_text.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/app/widgets/namaa_icon.dart';
+import 'package:namaa/app/widgets/namaa_loader.dart';
 import 'package:namaa/app/widgets/namaa_svg_path.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -56,12 +57,16 @@ class OtherWays extends StatelessWidget {
     required this.onGoogle,
     required this.onApple,
     this.apple = appleShown,
+    this.googleBusy = false,
     this.style = const NamaaStyle(),
   });
 
   final VoidCallback onGoogle;
   final VoidCallback onApple;
   final bool apple;
+
+  /// The server is asked about the account chosen at Google.
+  final bool googleBusy;
   final NamaaStyle style;
 
   @override
@@ -69,11 +74,17 @@ class OtherWays extends StatelessWidget {
     final strings = NamaaStrings.of(context);
     final both = offersApple(context, shown: apple);
     final marks = both && NamaaDevice.isMobile(context);
-    Widget way(Key key, Widget mark, String words, VoidCallback onPressed) =>
-        marks
+    // A null [busy] is a way that never waits.
+    Widget way(
+      Key key,
+      Widget mark,
+      String words,
+      VoidCallback onPressed, {
+      bool? busy,
+    }) => marks
         ? NamaaIconButton(
             key: key,
-            icon: mark,
+            icon: busy ?? false ? const _MarkLoader() : mark,
             label: words,
             onPressed: onPressed,
             style: style.or(
@@ -90,6 +101,12 @@ class OtherWays extends StatelessWidget {
             onPressed: onPressed,
             kind: NamaaButtonKind.secondary,
             expand: true,
+            // The same words stay, and the loader takes the place of the mark.
+            work: busy == null ? null : NamaaWork.other,
+            busyLabel: words,
+            status: busy ?? false
+                ? NamaaButtonStatus.busy
+                : NamaaButtonStatus.idle,
             style: style,
           );
     final google = way(
@@ -97,6 +114,7 @@ class OtherWays extends StatelessWidget {
       const GoogleMark(),
       strings.accountGoogle,
       onGoogle,
+      busy: googleBusy,
     );
     if (!both) return google;
     return Row(
@@ -113,6 +131,17 @@ class OtherWays extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// The loader where a mark was, at the size and in the color of the icons.
+class _MarkLoader extends StatelessWidget {
+  const _MarkLoader();
+
+  @override
+  Widget build(BuildContext context) {
+    final icons = IconTheme.of(context);
+    return NamaaLoader(size: icons.size!, color: icons.color);
   }
 }
 

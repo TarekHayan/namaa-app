@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
@@ -20,7 +19,6 @@ import 'package:namaa/core/sign_in/plant_voyage.dart';
 import 'package:namaa/core/sign_in/potted_plant.dart';
 import 'package:namaa/core/sign_in/stage/account_plan.dart';
 import 'package:namaa/core/welcome/stage/welcome_words.dart';
-import 'package:namaa/foundation/settings/device_settings_cubit.dart';
 
 /// One thing of a form, under the title and the sentence.
 class AccountPart {
@@ -341,16 +339,6 @@ class _AccountStageState extends State<AccountStage>
     return most;
   }
 
-  void _language() => unawaited(
-    context.read<DeviceSettingsCubit>().change(
-      (now) => now.copyWith(
-        language: Localizations.localeOf(context).languageCode == 'ar'
-            ? 'en'
-            : 'ar',
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final mobile = NamaaDevice.isMobile(context);
@@ -564,10 +552,7 @@ class _AccountStageState extends State<AccountStage>
                     child: AnimatedOpacity(
                       opacity: _opened ? 1 : 0,
                       duration: NamaaMotion.of(context, NamaaMotion.baseEnter),
-                      child: WelcomeLanguage(
-                        key: const Key('language_button'),
-                        onSwitch: _language,
-                      ),
+                      child: const WelcomeLanguage(key: Key('language_button')),
                     ),
                   ),
                 ),

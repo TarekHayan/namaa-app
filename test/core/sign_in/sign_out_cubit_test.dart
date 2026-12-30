@@ -195,11 +195,29 @@ void main() {
     final setup = _Setup(tester, unsent: 5);
     setup.cubit.confirm(still: false);
     await tester.pump();
-    setup.sync.refused = true;
     await _left(tester, setup, 2);
-    await _stage(tester, setup, SyncStage.upToDate);
+    await _stage(tester, setup, SyncStage.refused);
     expect(setup.state.phase, SignOutPhase.asking);
     expect((setup.state.line, setup.state.count), (SignOutLine.offline, 2));
+  });
+
+  testWidgets('what was refused is said at once, and not tried', (
+    tester,
+  ) async {
+    final setup = _Setup(tester, unsent: 1, stage: SyncStage.refused);
+    expect((setup.state.line, setup.state.count), (SignOutLine.offline, 1));
+    // Something new can still be saved.
+    await _left(tester, setup, 2);
+    await _stage(tester, setup, SyncStage.working);
+    expect(setup.state.line, SignOutLine.savesFirst);
+    await _left(tester, setup, 1);
+    await _stage(tester, setup, SyncStage.refused);
+    expect(setup.state.line, SignOutLine.offline);
+    setup.cubit.confirm(still: false);
+    expect(setup.state.phase, SignOutPhase.leaving);
+    expect(setup.sync.tries, 0);
+    await _wait(tester, 900);
+    expect(setup.account.outs, 1);
   });
 
   testWidgets('a round that ends with more to send goes on', (tester) async {

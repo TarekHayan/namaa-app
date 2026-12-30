@@ -257,6 +257,34 @@ void main() {
     expect(device.settings.state.endedByServer, isFalse);
   });
 
+  /// What the state says to whoever signs in next.
+  void expectSignedOut({required bool byServer, required bool usedBefore}) {
+    final state = device.account.state as SignedOut;
+    expect(state.byServer, byServer, reason: 'byServer');
+    expect(state.usedBefore, usedBefore, reason: 'usedBefore');
+  }
+
+  test('the state says that the server signed it out, also later', () async {
+    await server.forget(me);
+    await device.opened.sync.tryNow();
+    await expectOut();
+    expectSignedOut(byServer: true, usedBefore: true);
+    await device.start();
+    expectSignedOut(byServer: true, usedBefore: true);
+
+    await device.signIn(me);
+    await device.account.signOut();
+    expectSignedOut(byServer: false, usedBefore: true);
+  });
+
+  test('the state says so when it ended while the app was closed', () async {
+    await device.close();
+    await server.forget(me);
+    await device.start();
+    await expectOut();
+    expectSignedOut(byServer: true, usedBefore: true);
+  });
+
   test('a recovery that is left says nothing', () async {
     await device.account.signOut();
     final email = SigningIn.email(me);

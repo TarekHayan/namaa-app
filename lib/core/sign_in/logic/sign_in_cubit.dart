@@ -2,35 +2,132 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart' show StringCharacters;
+import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/core/sign_in/logic/sign_in_state.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
+import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/account/browser_return.dart';
+import 'package:namaa/foundation/account/open_account.dart';
 import 'package:namaa/foundation/account/password_rule.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
 import 'package:namaa/foundation/connection_watch.dart';
 
 /// Fills in the screens of the account and says what is wrong: never while
-/// typing, only on leaving a field or pressing the button.
+/// typing, only on leaving a field or pressing the button. It follows the
+/// account, and says what comes next.
 class SignInCubit extends Cubit<SignInState> {
-  SignInCubit(
-    this._account, {
-    bool signIn = false,
-    bool ready = false,
-    bool safety = false,
-  }) : super(
-         SignInState(
-           screen: ready
-               ? SignInScreen.ready
-               : signIn
-               ? SignInScreen.signIn
-               : SignInScreen.create,
-           asleep: signIn && !ready,
-           safety: safety,
-         ),
-       );
+  /// A person who is [newHere] came with the plant of Welcome.
+  SignInCubit(this._account, {bool newHere = false})
+    : super(_first(_account.state, newHere: newHere)) {
+    _follows = _account.stream.listen(_follow);
+  }
 
   final AccountCubit _account;
+  late final StreamSubscription<AccountState> _follows;
+
+  /// Until the word that another code was sent leaves.
+  Timer? _sentTold;
+
+  /// The question before signing out is open, and the app waits for it.
+  bool _questioned = false;
+
+  /// The person would have got in while it was open.
+  bool _held = false;
+
+  static SignInState _first(AccountState who, {required bool newHere}) {
+    final byServer = who is SignedOut && who.byServer;
+    final usedBefore = switch (who) {
+      SignedOut(:final usedBefore) => usedBefore,
+      GettingReady() || SignedIn() => true,
+      AccountOpening() || AccountFailed() => false,
+    };
+    // A new person begins with creating.
+    final signIn = byServer || !newHere && usedBefore;
+    final ready = who is GettingReady;
+    return SignInState(
+      screen: ready
+          ? SignInScreen.ready
+          : signIn
+          ? SignInScreen.signIn
+          : SignInScreen.create,
+      asleep: signIn && !ready,
+      safety: byServer,
+      entered: who is SignedIn,
+    );
+  }
+
+  /// The account that is open, also while its data is on its way.
+  OpenAccount? get account => switch (_account.state) {
+    SignedIn(:final account) || GettingReady(:final account) => account,
+    AccountOpening() || AccountFailed() || SignedOut() => null,
+  };
+
+  void _follow(AccountState account) {
+    if (account is SignedOut) {
+      _held = false;
+      if (state.screen == SignInScreen.ready || state.accepted) {
+        return _toSignIn();
+      }
+      // Whoever got in may get in again.
+      if (state.entered) emit(state.copyWith(entered: false));
+      return;
+    }
+    if (state.screen == SignInScreen.ready) {
+      if (account is SignedIn) emit(state.copyWith(arrived: true));
+      return;
+    }
+    // A code or a sign-in of this page goes on in its own time.
+    final ours =
+        state.codeHeld ||
+        state.withGoogle ||
+        state.screen == SignInScreen.browser ||
+        state.busy &&
+            (state.screen == SignInScreen.signIn ||
+                state.screen == SignInScreen.newPassword);
+    if (ours) return;
+    // An account that opened by another way.
+    if (account is SignedIn) enter();
+    if (account is GettingReady) _getReady(ReadyWay.signIn);
+  }
+
+  /// Something was taken. With the data still on its way there is nothing to
+  /// wait for on this screen.
+  void _taken(SignInState next) {
+    emit(next);
+    if (_account.state is GettingReady) _getReady(ReadyWay.signIn);
+  }
+
+  /// The motion of what was accepted is over. [still] without motion.
+  void settled({required bool still}) {
+    if (!state.accepted) return;
+    if (state.screen != SignInScreen.code) return enter();
+    if (state.flow == CodeFlow.forgot) return _askNewPassword();
+    // Without a drop, an account that is open needs no waiting.
+    if (still && _account.state is SignedIn) return enter();
+    _getReady(ReadyWay.code);
+  }
+
+  /// Lets the person in, once. An open question holds it back.
+  void enter() {
+    if (isClosed) return;
+    if (_questioned) {
+      _held = true;
+    } else if (!state.entered) {
+      emit(state.copyWith(entered: true));
+    }
+  }
+
+  /// The question before signing out is open.
+  void questionOpened() => _questioned = true;
+
+  /// It has closed. Who [left] the account does not get in.
+  void questionClosed({required bool left}) {
+    _questioned = false;
+    final held = _held;
+    _held = false;
+    if (held && !left) enter();
+  }
 
   /// Kept apart from the state, which gets printed.
   String _password = '';
@@ -163,7 +260,7 @@ class SignInCubit extends Cubit<SignInState> {
     switch (problem) {
       // It stays busy: there is nothing more to do here.
       case null:
-        emit(state.copyWith(accepted: true));
+        _taken(state.copyWith(accepted: true));
       case SignInProblem.wrong:
         _refuse(news: SignInNews.wrong);
       case SignInProblem.notConfirmed:
@@ -190,9 +287,9 @@ class SignInCubit extends Cubit<SignInState> {
     final answer = await _account.signInWithGoogleInBrowser(page);
     if (isClosed || trip != _trip) return;
     switch (answer) {
-      // It stays busy: there is nothing more to do here.
+      // It becomes busy, so that nothing more is pressed.
       case GoogleWorked():
-        emit(state.copyWith(busy: true, accepted: true));
+        _taken(state.copyWith(busy: true, accepted: true));
       case GoogleCancelled():
         _leaveBrowser();
       case GoogleFailed(:final problem):
@@ -204,23 +301,29 @@ class SignInCubit extends Cubit<SignInState> {
   Future<void> googleInWindow() async {
     if (!await _mayGoToGoogle()) return;
     emit(state.copyWith(withGoogle: true));
-    final answer = await _account.signInWithGoogleInWindow();
+    final answer = await _account.signInWithGoogleInWindow(
+      onChosen: () {
+        if (isClosed || !state.withGoogle) return;
+        emit(state.copyWith(googleChosen: true));
+      },
+    );
     if (isClosed) return;
     switch (answer) {
       // The form stays held: there is nothing more to do here.
       case GoogleWorked():
-        emit(state.copyWith(accepted: true, news: null));
+        _taken(state.copyWith(accepted: true, news: null));
       case GoogleCancelled():
-        emit(state.copyWith(withGoogle: false, news: null));
+        emit(
+          state.copyWith(withGoogle: false, googleChosen: false, news: null),
+        );
+        // An account may have opened by another way while the window was open.
+        _follow(_account.state);
       case GoogleFailed(:final problem):
         emit(
-          state.copyWith(
-            withGoogle: false,
-            news: _newsOf(problem),
-            refusals: state.refusals + 1,
-            focus: null,
-          ),
+          _told(_newsOf(problem))
+              .copyWith(withGoogle: false, googleChosen: false),
         );
+        _follow(_account.state);
     }
   }
 
@@ -236,15 +339,7 @@ class SignInCubit extends Cubit<SignInState> {
     final online = await ConnectionWatch.isOnline();
     _asking = false;
     if (isClosed || state.held || state.screen != from) return false;
-    if (!online) {
-      emit(
-        state.copyWith(
-          news: SignInNews.offline,
-          refusals: state.refusals + 1,
-          focus: null,
-        ),
-      );
-    }
+    if (!online) emit(_told(SignInNews.offline));
     return online;
   }
 
@@ -259,18 +354,21 @@ class SignInCubit extends Cubit<SignInState> {
   /// Back to the form, with everything as written.
   void _leaveBrowser({SignInNews? news}) {
     _trip++;
-    emit(
-      state.copyWith(
-        screen: state.browserFrom,
-        news: news,
-        refusals: state.refusals + (news == null ? 0 : 1),
-        focus: null,
-      ),
-    );
+    emit(_told(news).copyWith(screen: state.browserFrom));
   }
+
+  /// This state with [news] above the button. News counts as a refusal, but no
+  /// field is at fault.
+  SignInState _told(SignInNews? news) => state.copyWith(
+    news: news,
+    refusals: state.refusals + (news == null ? 0 : 1),
+    focus: null,
+  );
 
   @override
   Future<void> close() {
+    _sentTold?.cancel();
+    unawaited(_follows.cancel());
     if (state.screen == SignInScreen.browser) _account.cancelGoogle();
     return super.close();
   }
@@ -293,8 +391,7 @@ class SignInCubit extends Cubit<SignInState> {
   }
 
   /// The code of a forgotten password was taken: on to the new one.
-  void askNewPassword() {
-    if (state.screen != SignInScreen.code || !state.accepted) return;
+  void _askNewPassword() {
     _password = '';
     emit(
       state.copyWith(
@@ -321,7 +418,7 @@ class SignInCubit extends Cubit<SignInState> {
     if (isClosed) return;
     switch (problem) {
       case null:
-        emit(state.copyWith(accepted: true));
+        _taken(state.copyWith(accepted: true));
       case SignInProblem.leakedPassword:
         _refuse(password: PasswordProblem.leaked);
       case SignInProblem.longPassword:
@@ -428,14 +525,19 @@ class SignInCubit extends Cubit<SignInState> {
     );
   }
 
-  /// The account is in, and only its data is waited for.
-  void getReady() {
+  /// The account is in, and only its data is waited for. It may have left
+  /// again while its drop was on the way.
+  void _getReady(ReadyWay way) {
+    if (_account.state is SignedOut) return _toSignIn();
     _password = '';
     emit(
       state.copyWith(
         screen: SignInScreen.ready,
+        way: way,
+        arrived: _account.state is SignedIn,
         busy: false,
         withGoogle: false,
+        googleChosen: false,
         message: CodeMessage.none,
         accepted: false,
         resending: false,
@@ -445,16 +547,22 @@ class SignInCubit extends Cubit<SignInState> {
   }
 
   /// To signing in, with nothing of the account that left.
-  void signedOut({bool byServer = false}) => emit(
-    SignInState(
-      screen: SignInScreen.signIn,
-      asleep: true,
-      safety: byServer,
-      // The counts go on, so that nothing looks newly refused or sent.
-      refusals: state.refusals,
-      resends: state.resends,
-    ),
-  );
+  void _toSignIn() {
+    // Somebody may have entered again meanwhile.
+    final who = _account.state;
+    _password = '';
+    emit(
+      SignInState(
+        screen: SignInScreen.signIn,
+        asleep: true,
+        safety: who is SignedOut && who.byServer,
+        // The counts go on, so that nothing looks newly refused or sent.
+        refusals: state.refusals,
+        resends: state.resends,
+        departures: state.departures + 1,
+      ),
+    );
+  }
 
   /// Any typing in the boxes clears what was said about the code.
   void codeTyped() {
@@ -507,14 +615,16 @@ class SignInCubit extends Cubit<SignInState> {
           resends: state.resends + 1,
         ),
       );
+      _sentTold?.cancel();
+      _sentTold = Timer(NamaaTiming.toast, _sentSeen);
     } else {
       _refuseCode(CodeMessage.none, news: _newsOf(problem));
     }
   }
 
   /// That another code was sent has been read for long enough.
-  void resentSeen() {
-    if (state.message != CodeMessage.resent) return;
+  void _sentSeen() {
+    if (isClosed || state.message != CodeMessage.resent) return;
     emit(state.copyWith(message: CodeMessage.none));
   }
 

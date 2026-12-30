@@ -802,11 +802,7 @@ class _WelcomeHandViewState extends State<WelcomeHandView>
             textDirection: TextDirection.ltr,
             shadows: [
               Shadow(color: colors.bg, blurRadius: 1),
-              const Shadow(
-                color: Color(0x47000000),
-                offset: Offset(0, 3),
-                blurRadius: 6,
-              ),
+              WelcomeShadows.arrow,
             ],
           ),
         ),
