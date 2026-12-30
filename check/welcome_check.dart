@@ -10,7 +10,7 @@ import 'package:namaa/app/dependencies.dart';
 import 'package:namaa/app/navigation/placeholder_page.dart';
 import 'package:namaa/app/widgets/namaa_button.dart';
 import 'package:namaa/app/widgets/namaa_window.dart';
-import 'package:namaa/core/sign_in/create_account_page.dart';
+import 'package:namaa/core/sign_in/sign_in_page.dart';
 import 'package:namaa/core/welcome/logic/welcome_cubit.dart';
 import 'package:namaa/core/welcome/logic/welcome_state.dart';
 import 'package:namaa/core/welcome/stage/welcome_scope.dart';
@@ -122,7 +122,7 @@ Future<void> _settle(String language, String theme) async {
     () =>
         find.byType(WelcomePage).evaluate().isNotEmpty ||
         find.byType(PlaceholderPage).evaluate().isNotEmpty ||
-        find.byType(CreateAccountPage).evaluate().isNotEmpty ||
+        find.byType(SignInPage).evaluate().isNotEmpty ||
         find.byType(NamaaButton).evaluate().isNotEmpty ||
         _since.elapsed.inSeconds > 10,
     'the first page',
@@ -470,7 +470,7 @@ Future<void> _end() async {
   );
   await _picture('25-leaving');
   await _until(
-    () => find.byType(CreateAccountPage).evaluate().isNotEmpty,
+    () => find.byType(SignInPage).evaluate().isNotEmpty,
     'the page after Welcome',
   );
   // The plant becomes a seed, hops, and lands in its pot.
@@ -485,7 +485,10 @@ Future<void> _end() async {
   await _wait(3000);
   _expect(
     find
-        .text(_c.element(find.byType(CreateAccountPage)).words)
+        .text(
+          NamaaStrings.of(_c.element(find.byType(SignInPage)))
+              .accountCreateTitle,
+        )
         .evaluate()
         .isNotEmpty,
     'the words of the page',

@@ -1,14 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/theme/namaa_colors.dart';
 import 'package:namaa/app/theme/namaa_device.dart';
-import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_haptics.dart';
 import 'package:namaa/app/widgets/namaa_plant.dart';
+import 'package:namaa/app/widgets/namaa_upright.dart';
 import 'package:namaa/core/welcome/desktop/welcome_desktop.dart';
 import 'package:namaa/core/welcome/logic/welcome_cubit.dart';
 import 'package:namaa/core/welcome/logic/welcome_senses.dart';
@@ -39,16 +38,12 @@ class _WelcomePageState extends State<WelcomePage>
   StreamSubscription<WelcomeState>? _states;
   StreamSubscription<WelcomeEvent>? _events;
   WelcomeSenses? _senses;
-  final _leaving = <Timer>[];
+  final _timers = <Timer>[];
   int _asked = 0;
 
   /// The longest wait for the first picture.
   static const _slowest = Duration(milliseconds: 600);
   bool _begun = false;
-
-  /// A phone stays upright here. A tablet turns as it likes.
-  static const double _tablet = 600;
-  bool _upright = false;
 
   @override
   void didChangeDependencies() {
@@ -68,12 +63,6 @@ class _WelcomePageState extends State<WelcomePage>
     );
     _states = parts.cubit.stream.listen(parts.world.follow);
     _events = parts.cubit.events.listen(_on);
-    if (mobile && MediaQuery.sizeOf(context).shortestSide < _tablet) {
-      _upright = true;
-      unawaited(
-        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]),
-      );
-    }
     _senses = WelcomeSenses(
       onPeak: () {
         if (parts.cubit.state.scene == WelcomeScene.friends) parts.cubit.run();
@@ -94,7 +83,7 @@ class _WelcomePageState extends State<WelcomePage>
     // picture slowly, which would swallow the seed.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mobile || still) return _begin();
-      _leaving.add(Timer(_slowest, _begin));
+      _timers.add(Timer(_slowest, _begin));
       unawaited(
         WidgetsBinding.instance.waitUntilFirstFrameRasterized.then(
           (_) => _begin(),
@@ -106,13 +95,10 @@ class _WelcomePageState extends State<WelcomePage>
 
   @override
   void dispose() {
-    for (final timer in _leaving) {
+    for (final timer in _timers) {
       timer.cancel();
     }
     final parts = _parts!;
-    if (_upright) {
-      unawaited(SystemChrome.setPreferredOrientations([]));
-    }
     _senses?.close();
     unawaited(_states?.cancel());
     unawaited(_events?.cancel());
@@ -163,16 +149,6 @@ class _WelcomePageState extends State<WelcomePage>
     }
   }
 
-  void _language() => unawaited(
-    context.read<DeviceSettingsCubit>().change(
-      (now) => now.copyWith(
-        language: Localizations.localeOf(context).languageCode == 'ar'
-            ? 'en'
-            : 'ar',
-      ),
-    ),
-  );
-
   void _start() {
     final parts = _parts!, cubit = parts.cubit;
     if (cubit.state.scene != WelcomeScene.end || cubit.state.leaving) return;
@@ -184,7 +160,7 @@ class _WelcomePageState extends State<WelcomePage>
       ),
     );
     if (cubit.still) return widget.onStart(null);
-    _leaving
+    _timers
       ..add(Timer(WelcomeTimes.swells, parts.world.swell))
       ..add(
         Timer(WelcomeTimes.leave, () {
@@ -197,46 +173,45 @@ class _WelcomePageState extends State<WelcomePage>
   @override
   Widget build(BuildContext context) {
     final parts = _parts!, cubit = parts.cubit;
-    return Scaffold(
-      body: Stack(
-        children: [
-          // The launch prepares the glass, and Welcome opens without it.
-          const Positioned.fill(child: NamaaGlassWarmUp()),
-          if (!cubit.mobile)
-            BlocSelector<WelcomeCubit, WelcomeState, bool>(
-              bloc: cubit,
-              selector: (state) => state.opening,
-              builder: (context, opening) =>
-                  opening ? const WelcomeWarmUp() : const SizedBox.shrink(),
+    return NamaaUpright(
+      child: Scaffold(
+        body: Stack(
+          children: [
+            // The launch prepares the glass, and Welcome opens without it.
+            const Positioned.fill(child: NamaaGlassWarmUp()),
+            if (!cubit.mobile)
+              BlocSelector<WelcomeCubit, WelcomeState, bool>(
+                bloc: cubit,
+                selector: (state) => state.opening,
+                builder: (context, opening) =>
+                    opening ? const WelcomeWarmUp() : const SizedBox.shrink(),
+              ),
+            Positioned.fill(
+              child: ColoredBox(color: NamaaColors.of(context).bg),
             ),
-          Positioned.fill(child: ColoredBox(color: NamaaColors.of(context).bg)),
-          WelcomeScope(
-            parts: parts,
-            child: BlocBuilder<WelcomeCubit, WelcomeState>(
-              bloc: cubit,
-              builder: (context, state) => PopScope(
-                canPop: state.scene == WelcomeScene.plant,
-                onPopInvokedWithResult: (left, _) {
-                  if (!left) cubit.go(-1);
-                },
-                child: AbsorbPointer(
-                  absorbing: state.leaving,
-                  child: WelcomeTouch(
-                    parts: parts,
-                    onStart: _start,
-                    child: _StillFade(
-                      round: state.round,
+            WelcomeScope(
+              parts: parts,
+              child: BlocBuilder<WelcomeCubit, WelcomeState>(
+                bloc: cubit,
+                builder: (context, state) => PopScope(
+                  canPop: state.scene == WelcomeScene.plant,
+                  onPopInvokedWithResult: (left, _) {
+                    if (!left) cubit.go(-1);
+                  },
+                  child: AbsorbPointer(
+                    absorbing: state.leaving,
+                    child: WelcomeTouch(
+                      parts: parts,
+                      onStart: _start,
                       child: cubit.mobile
                           ? WelcomeMobile(
                               state: state,
                               asked: _asked,
-                              onLanguage: _language,
                               onStart: _start,
                             )
                           : WelcomeDesktop(
                               state: state,
                               asked: _asked,
-                              onLanguage: _language,
                               onStart: _start,
                             ),
                     ),
@@ -244,29 +219,9 @@ class _WelcomePageState extends State<WelcomePage>
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-}
-
-/// With less motion a scene only fades in.
-class _StillFade extends StatelessWidget {
-  const _StillFade({required this.round, required this.child});
-
-  final int round;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder(
-    key: MediaQuery.disableAnimationsOf(context) ? ValueKey(round) : null,
-    tween: Tween<double>(
-      begin: MediaQuery.disableAnimationsOf(context) ? 0 : 1,
-      end: 1,
-    ),
-    duration: NamaaMotion.fastEnter,
-    child: child,
-    builder: (context, t, child) => Opacity(opacity: t, child: child),
-  );
 }

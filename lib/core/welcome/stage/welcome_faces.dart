@@ -19,7 +19,6 @@ class WelcomeInk {
     required this.ink,
     required this.quiet,
     required this.empty,
-    required this.mark,
   });
 
   /// [chosen] goes from 0 to 1.
@@ -30,10 +29,10 @@ class WelcomeInk {
       ink: between(colors.text, colors.bg),
       quiet: between(colors.line, colors.onPrimary2),
       empty: between(colors.softPress, colors.bg.withValues(alpha: 0.26)),
-      mark: between(colors.fill, colors.text),
     );
   }
 
+  /// Also the check mark, on [ink].
   final Color surface;
   final Color ink;
 
@@ -42,9 +41,6 @@ class WelcomeInk {
 
   /// What is not filled yet.
   final Color empty;
-
-  /// The check mark, on [ink].
-  final Color mark;
 
   @override
   bool operator ==(Object other) =>
@@ -84,20 +80,20 @@ class WelcomeTurn extends StatelessWidget {
   );
 }
 
-/// The drawing of one piece. It comes to life when [live].
+/// The drawing of a piece. It comes to life when [live]. The tasks and the
+/// training also play in later scenes, so they have [WelcomeTasks] and
+/// [WelcomeTraining].
 class WelcomeFace extends StatelessWidget {
   const WelcomeFace(
     this.piece, {
     super.key,
     required this.live,
     required this.ink,
-    this.tasks = const [],
   });
 
   final WelcomePiece piece;
   final bool live;
   final WelcomeInk ink;
-  final List<bool> tasks;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -106,19 +102,10 @@ class WelcomeFace extends StatelessWidget {
       if (size.width <= 0 || size.height <= 0) return const SizedBox.shrink();
       return Center(
         child: switch (piece) {
-          WelcomePiece.tasks => WelcomeTasks(
-            room: size,
-            width: math.min(size.width * 0.78, 240),
-            ink: ink,
-            ticked: tasks,
-          ),
+          WelcomePiece.tasks || WelcomePiece.training =>
+            throw ArgumentError.value(piece, 'piece', 'has its own drawing'),
           WelcomePiece.worship => _worship(size),
           WelcomePiece.money => _money(size),
-          WelcomePiece.training => WelcomeTraining(
-            room: size,
-            live: live,
-            ink: ink,
-          ),
           WelcomePiece.dates => _dates(size),
           WelcomePiece.projects => _projects(context, size),
           WelcomePiece.reading => NamaaIcon(
@@ -249,7 +236,7 @@ class WelcomeFace extends StatelessWidget {
                     child: NamaaIcon(
                       PhosphorIconsLight.check,
                       size: size * 0.62,
-                      color: ink.mark,
+                      color: ink.surface,
                     ),
                   ),
                 ),
@@ -337,7 +324,7 @@ class WelcomeTasks extends StatelessWidget {
                 child: NamaaIcon(
                   PhosphorIconsLight.check,
                   size: box * 0.8,
-                  color: ink.mark,
+                  color: ink.surface,
                 ),
               ),
             ),
@@ -821,7 +808,7 @@ class _Hop extends StatefulWidget {
 class _HopState extends State<_Hop> with SingleTickerProviderStateMixin {
   late final _jump = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 180),
+    duration: NamaaMotion.fastEnter,
   );
 
   @override
@@ -869,7 +856,7 @@ class _Waving extends StatefulWidget {
 class _WavingState extends State<_Waving> with SingleTickerProviderStateMixin {
   late final _wave = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 640),
+    duration: NamaaMotion.calmEnter,
   );
   static final _turn = TweenSequence<double>([
     TweenSequenceItem(tween: _leg(0, -14), weight: 30),

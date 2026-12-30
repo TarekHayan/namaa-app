@@ -179,6 +179,125 @@ void main() {
     });
   });
 
+  group('dialog that its owner changes', () {
+    late ValueNotifier<NamaaDialogNow> now;
+    late List<bool> hovers;
+    late int presses;
+    bool? answer;
+
+    NamaaDialogNow say(
+      String words, {
+      double? room,
+      bool busy = false,
+      bool locked = false,
+      bool done = false,
+    }) => NamaaDialogNow(
+      description: Text(words),
+      room: room,
+      busy: busy,
+      locked: locked,
+      done: done,
+    );
+
+    Future<void> open(WidgetTester tester, TargetPlatform platform) async {
+      now = ValueNotifier(say('واحد'));
+      addTearDown(now.dispose);
+      hovers = [];
+      presses = 0;
+      answer = null;
+      await pumpNamaa(tester, _Page(key: _page), platform: platform);
+      showNamaaDialog(
+        _context,
+        title: 'تخرج؟',
+        picture: const SizedBox.expand(key: Key('picture')),
+        confirmLabel: 'اخرج',
+        cancelLabel: 'خليني',
+        busyLabel: 'بيخرج',
+        now: now,
+        onPress: () => presses++,
+        onConfirmHover: hovers.add,
+        descriptionKey: const Key('line'),
+        confirmKey: const Key('yes'),
+      ).then((value) => answer = value).ignore();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the picture takes the place of the circle', (tester) async {
+      await open(tester, mobile);
+      final picture = tester.getRect(find.byKey(const Key('picture')));
+      expect(picture.size, const Size.square(132));
+      expect(picture.center.dx, tester.getCenter(find.byType(NamaaGlass)).dx);
+      expect(
+        picture.bottom,
+        lessThan(tester.getTopLeft(find.text('تخرج؟')).dy),
+      );
+    });
+
+    testWidgets('on the computer it is at the end, beside the words', (
+      tester,
+    ) async {
+      await open(tester, desktop);
+      final picture = tester.getRect(find.byKey(const Key('picture')));
+      final line = tester.getRect(find.byKey(const Key('line')));
+      expect(picture.size, const Size.square(124));
+      // Arabic: the end is on the left.
+      expect(line.left - picture.right, 16);
+    });
+
+    testWidgets('the sentence changes and keeps its room', (tester) async {
+      await open(tester, mobile);
+      now.value = say('اتنين', room: 56);
+      await tester.pumpAndSettle();
+      expect(find.text('اتنين'), findsOneWidget);
+      expect(tester.getSize(find.byKey(const Key('line'))).height, 56);
+    });
+
+    testWidgets('busy: the confirm button works, "no" still closes', (
+      tester,
+    ) async {
+      await open(tester, desktop);
+      await tester.tap(find.byKey(const Key('yes')));
+      expect(presses, 1);
+      now.value = say('واحد', busy: true);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byKey(const Key('yes')), warnIfMissed: false);
+      expect(presses, 1);
+      expect(find.text('بيخرج'), findsOneWidget);
+      await tester.tap(find.text('خليني'));
+      await tester.pumpAndSettle();
+      expect(answer, isFalse);
+    });
+
+    testWidgets('locked: nothing leaves it, until it is done', (tester) async {
+      await open(tester, desktop);
+      now.value = say('واحد', busy: true, locked: true);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('خليني'), warnIfMissed: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('تخرج؟'), findsOneWidget);
+      now.value = say('واحد', busy: true, locked: true, done: true);
+      await tester.pumpAndSettle();
+      expect(find.text('تخرج؟'), findsNothing);
+      expect(answer, isTrue);
+    });
+
+    testWidgets('tells when the mouse is over the confirm button', (
+      tester,
+    ) async {
+      await open(tester, desktop);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(find.byKey(const Key('yes'))));
+      await tester.pump();
+      await mouse.moveTo(Offset.zero);
+      await tester.pump();
+      expect(hovers, [true, false]);
+      await mouse.removePointer();
+    });
+  });
+
   group('toast', () {
     Future<void> pump(WidgetTester tester, TargetPlatform platform) =>
         pumpNamaa(

@@ -1,12 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/widgets/namaa_plant.dart';
-import 'package:namaa/core/sign_in/create_account_page.dart';
 import 'package:namaa/core/sign_in/potted_plant.dart';
-import 'package:namaa/l10n/namaa_strings_ar.dart';
-
-import '../../support/namaa_host.dart';
-import '../../support/real_fonts.dart';
 
 void main() {
   final plant = NamaaPlantOnItsWay(
@@ -74,66 +69,133 @@ void main() {
     });
   });
 
-  group('the page to make an account', () {
-    setUpAll(loadRealFonts);
-    final ar = NamaaStringsAr();
-
-    // From the `layout.json` of the approved design.
-    for (final (platform, size, box, title) in const [
-      (mobile, Size(390, 844), Rect.fromLTWH(113, 56, 164, 164), 220.0),
-      (mobile, Size(360, 640), Rect.fromLTWH(156, 12, 48, 48), 72.0),
-      (mobile, Size(430, 932), Rect.fromLTWH(129, 56, 172, 172), 228.0),
-      (desktop, Size(1280, 800), Rect.fromLTWH(106.7, 240, 320, 320), 154.0),
-      (desktop, Size(1920, 936), Rect.fromLTWH(200, 268, 400, 400), 195.0),
-      (desktop, Size(880, 600), Rect.fromLTWH(53.3, 170, 260, 260), 93.0),
-    ]) {
-      testWidgets('is where the design says at ${size.width.toInt()}', (
-        tester,
-      ) async {
-        await pumpNamaa(
-          tester,
-          const CreateAccountPage(),
-          platform: platform,
-          size: size,
-          still: true,
-          center: false,
-        );
-        final at = tester.widget<PottedPlant>(find.byType(PottedPlant)).box;
-        expect(at.left, closeTo(box.left, 0.1));
-        expect(at.top, closeTo(box.top, 0.1));
-        expect(at.width, box.width);
-        final words = find.bySemanticsLabel(ar.accountCreateTitle);
-        expect(tester.getRect(words).top, closeTo(title, 0.5));
-        expect(find.text(ar.accountCreateText), findsOneWidget);
-        expect(tester.hasRunningAnimations, isFalse);
-      });
+  group('in the pot', () {
+    late PottedPlantMotion motion;
+    void until(double ms) {
+      while (motion.now < ms) {
+        motion.step(1 / 120);
+      }
     }
 
-    testWidgets('waits for the plant before its words', (tester) async {
-      await pumpNamaa(
-        tester,
-        CreateAccountPage(plant: plant),
-        platform: mobile,
-        center: false,
-      );
-      double shows() => tester
-          .widget<Opacity>(
-            find.ancestor(
-              of: find.text(ar.accountCreateText),
-              matching: find.byType(Opacity),
-            ),
-          )
-          .opacity;
-      Future<void> wait(int ms) async {
-        for (var i = 0; i < ms; i += 50) {
-          await tester.pump(const Duration(milliseconds: 50));
-        }
-      }
+    setUp(() {
+      motion = PottedPlantMotion(onTouch: () {})..growth = 0.5;
+      until(PlantArrival.grows + 4000);
+    });
 
-      await wait(1300);
-      expect(shows(), 0);
-      await wait(1200);
-      expect(shows(), 1);
+    double leanAfter(void Function() does) {
+      final before = motion.pose.lean;
+      does();
+      until(motion.now + 120);
+      return motion.pose.lean - before;
+    }
+
+    test('a push leans it to the side that is asked for', () {
+      expect(leanAfter(() => motion.push(1, 1)), greaterThan(3));
+      until(motion.now + 4000);
+      expect(leanAfter(() => motion.push(1, -1)), lessThan(-3));
+    });
+
+    test('a letter that is not seen stirs it', () {
+      final big = motion.pose.big;
+      motion.stir();
+      until(motion.now + 80);
+      expect(motion.pose.big, greaterThan(big + 1));
+    });
+
+    test('it leans to what draws it', () {
+      motion.wants = 9;
+      until(motion.now + 4000);
+      expect(motion.pose.lean, closeTo(9, 1.5));
+    });
+
+    test('when it becomes whole it is pushed, and a ring opens', () {
+      expect(motion.ring, isNull);
+      final lean = leanAfter(() => motion.growth = 1);
+      expect(lean, greaterThan(2));
+      expect(motion.ring, lessThan(0));
+      until(motion.now + 260);
+      expect(motion.ring, inExclusiveRange(0, 1));
+    });
+
+    test('one that is whole from the start has no ring', () {
+      final whole = PottedPlantMotion(onTouch: () {})..growth = 1;
+      expect(whole.ring, isNull);
+    });
+
+    test('asleep it hangs, and breathes', () {
+      final awake = motion.pose;
+      motion.sleep = 1;
+      until(motion.now + 4000);
+      expect(motion.pose.small, greaterThan(awake.small + 45));
+      expect(motion.pose.big, lessThan(awake.big - 25));
+      expect(motion.pose.lean, closeTo(12, 1.5));
+      final small = motion.pose.small;
+      until(motion.now + 900);
+      expect(motion.pose.small, isNot(closeTo(small, 0.5)));
+    });
+
+    test('one that begins asleep does not fall asleep', () {
+      final asleep = PottedPlantMotion(onTouch: () {})
+        ..sleep = 1
+        ..growth = 1;
+      asleep.step(1 / 120);
+      expect(asleep.pose.lean, closeTo(12, 0.5));
+    });
+
+    test('thirsty it droops, and stands again with water', () {
+      final well = motion.pose;
+      motion.thirst = 1;
+      until(motion.now + 4000);
+      expect(motion.pose.small, closeTo(well.small - 30, 6));
+      expect(motion.pose.big, closeTo(well.big + 40, 6));
+      expect(motion.pose.lean, closeTo(well.lean + 5, 2.5));
+      motion.thirst = 0;
+      until(motion.now + 4000);
+      expect(motion.pose.big, closeTo(well.big, 6));
+    });
+
+    test('a drop on its way keeps it thirsty until it lands', () {
+      motion.thirst = 0.72;
+      until(motion.now + 4000);
+      final thirsty = motion.pose.big;
+      motion
+        ..drop(Offset.zero)
+        ..thirst = 0.42;
+      final left = motion.now;
+      until(left + PlantDrop.lands - 40);
+      expect(motion.pose.big, closeTo(thirsty, 4));
+      until(left + 4000);
+      expect(motion.pose.big, closeTo(thirsty - 12, 5));
+    });
+
+    test('with less motion it takes its pose at once', () {
+      final well = (motion..still = true)..stand();
+      final big = well.pose.big;
+      motion
+        ..thirst = 0.42
+        ..stand();
+      expect(motion.pose.big, closeTo(big + 16.8, 0.1));
+    });
+
+    test('one that is not celebrated gets no ring', () {
+      motion
+        ..rings = false
+        ..growth = 1;
+      expect(motion.ring, isNull);
+      motion.bloom();
+      expect(motion.ring, lessThan(0));
+    });
+
+    test('with less motion nothing pushes it', () {
+      motion
+        ..still = true
+        ..growth = 1
+        ..stand()
+        ..push(1, 1)
+        ..stir();
+      expect(motion.ring, isNull);
+      expect(motion.pose.lean, 0);
+      expect(motion.size, 1);
     });
   });
 }

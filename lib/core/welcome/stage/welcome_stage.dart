@@ -66,56 +66,104 @@ class _WelcomeStageState extends State<WelcomeStage> {
     return MediaQuery.withClampedTextScaling(
       // The pieces have their own size, so large words only grow a little.
       maxScaleFactor: 1.3,
-      child: LayoutBuilder(
-        key: parts.stage,
-        builder: (context, box) {
-          _fit(world, box.biggest);
-          return ValueListenableBuilder(
-            valueListenable: world.held,
-            builder: (context, held, _) {
-              Widget tile(WelcomePiece piece) =>
-                  WelcomeTile(piece, key: ValueKey(piece), state: state);
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned.fill(
-                    child: WelcomeServices(world: world, state: state),
-                  ),
-                  WelcomePlant(world: world),
-                  WelcomeDevice(world: world, shown: offline, computer: true),
-                  for (final piece in WelcomePiece.values)
-                    if (piece != WelcomePiece.tasks && piece != held)
-                      tile(piece),
-                  WelcomeTile(
-                    WelcomePiece.tasks,
-                    key: const ValueKey('second'),
-                    state: state,
-                    second: true,
-                  ),
-                  WelcomeDevice(world: world, shown: offline, computer: false),
-                  if (held != WelcomePiece.tasks) tile(WelcomePiece.tasks),
-                  WelcomeFriends(parts: parts, state: state),
-                  WelcomeInternet(parts: parts, state: state),
-                  _Place(world: world, piece: held),
-                  if (held != null) tile(held),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: WelcomeSparksPainter(world, colors),
+      child: _StillFade(
+        round: state.round,
+        child: LayoutBuilder(
+          key: parts.stage,
+          builder: (context, box) {
+            _fit(world, box.biggest);
+            return ValueListenableBuilder(
+              valueListenable: world.held,
+              builder: (context, held, _) {
+                Widget tile(WelcomePiece piece) =>
+                    WelcomeTile(piece, key: ValueKey(piece), state: state);
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: WelcomeServices(world: world, state: state),
+                    ),
+                    WelcomePlant(world: world),
+                    WelcomeDevice(world: world, shown: offline, computer: true),
+                    for (final piece in WelcomePiece.values)
+                      if (piece != WelcomePiece.tasks && piece != held)
+                        tile(piece),
+                    WelcomeTile(
+                      WelcomePiece.tasks,
+                      key: const ValueKey('second'),
+                      state: state,
+                      second: true,
+                    ),
+                    WelcomeDevice(
+                      world: world,
+                      shown: offline,
+                      computer: false,
+                    ),
+                    if (held != WelcomePiece.tasks) tile(WelcomePiece.tasks),
+                    WelcomeFriends(parts: parts, state: state),
+                    WelcomeInternet(parts: parts, state: state),
+                    _Place(world: world, piece: held),
+                    if (held != null) tile(held),
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: WelcomeSparksPainter(world, colors),
+                        ),
                       ),
                     ),
-                  ),
-                  Positioned.fill(
-                    child: WelcomeHandView(parts: parts, hand: state.hand),
-                  ),
-                ],
-              );
-            },
-          );
-        },
+                    Positioned.fill(
+                      child: WelcomeHandView(parts: parts, hand: state.hand),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
+}
+
+/// With less motion a scene only fades in, and only on the stage: the words and
+/// the buttons around it stay as they are.
+class _StillFade extends StatefulWidget {
+  const _StillFade({required this.round, required this.child});
+
+  final int round;
+  final Widget child;
+
+  @override
+  State<_StillFade> createState() => _StillFadeState();
+}
+
+class _StillFadeState extends State<_StillFade>
+    with SingleTickerProviderStateMixin {
+  late final _shown = AnimationController(
+    vsync: this,
+    duration: NamaaMotion.fastEnter,
+    value: 1,
+    // Flutter would cut it short, just when it is all that moves.
+    animationBehavior: AnimationBehavior.preserve,
+  );
+
+  @override
+  void didUpdateWidget(_StillFade old) {
+    super.didUpdateWidget(old);
+    if (old.round != widget.round && MediaQuery.disableAnimationsOf(context)) {
+      _shown.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _shown.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FadeTransition(opacity: _shown, child: widget.child);
 }
 
 /// The place that waits for the piece that is dragged.

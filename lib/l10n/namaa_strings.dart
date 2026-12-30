@@ -904,6 +904,510 @@ abstract class NamaaStrings {
   /// In ar, this message translates to:
   /// **'عشان حاجتك تفضل معاك على كل أجهزتك.'**
   String get accountCreateText;
+
+  /// اسم الخانة
+  ///
+  /// In ar, this message translates to:
+  /// **'الإيميل'**
+  String get accountEmail;
+
+  /// اسم الخانة
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمة السر'**
+  String get accountPassword;
+
+  /// مثال جوه الخانة الفاضية
+  ///
+  /// In ar, this message translates to:
+  /// **'name@mail.com'**
+  String get accountEmailHint;
+
+  /// شرط تحت كلمة السر الجديدة
+  ///
+  /// In ar, this message translates to:
+  /// **'8 حروف أو أكتر'**
+  String get passwordRuleLength;
+
+  /// شرط تحت كلمة السر الجديدة
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم'**
+  String get passwordRuleNumber;
+
+  /// شرط تحت كلمة السر الجديدة
+  ///
+  /// In ar, this message translates to:
+  /// **'رمز زي #'**
+  String get passwordRuleSymbol;
+
+  /// لقارئ الشاشة
+  ///
+  /// In ar, this message translates to:
+  /// **'{rule}، تمام'**
+  String passwordRuleMet(String rule);
+
+  /// لقارئ الشاشة
+  ///
+  /// In ar, this message translates to:
+  /// **'{rule}، لسه'**
+  String passwordRuleNotMet(String rule);
+
+  /// لقارئ الشاشة
+  ///
+  /// In ar, this message translates to:
+  /// **'{rule}، ناقص'**
+  String passwordRuleMissing(String rule);
+
+  /// No description provided for @accountCreateButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعمل حساب'**
+  String get accountCreateButton;
+
+  /// على الزرار وهو شغال
+  ///
+  /// In ar, this message translates to:
+  /// **'بيعمل الحساب'**
+  String get accountCreateBusy;
+
+  /// الكمبيوتر وأندرويد
+  ///
+  /// In ar, this message translates to:
+  /// **'أو'**
+  String get accountOr;
+
+  /// على iPhone، لما الزرارين أيقونات بس
+  ///
+  /// In ar, this message translates to:
+  /// **'أو كمّل بحساب'**
+  String get accountOrWith;
+
+  /// على iPhone بيتقري لقارئ الشاشة بس
+  ///
+  /// In ar, this message translates to:
+  /// **'كمّل بجوجل'**
+  String get accountGoogle;
+
+  /// أجهزة آبل بس
+  ///
+  /// In ar, this message translates to:
+  /// **'كمّل بآبل'**
+  String get accountApple;
+
+  /// No description provided for @accountHaveOne.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندك حساب؟'**
+  String get accountHaveOne;
+
+  /// لينك
+  ///
+  /// In ar, this message translates to:
+  /// **'ادخل'**
+  String get accountGoSignIn;
+
+  /// السطر مخفي دلوقتي
+  ///
+  /// In ar, this message translates to:
+  /// **'لما تكمّل، إنت موافق على'**
+  String get accountTermsStart;
+
+  /// لينك
+  ///
+  /// In ar, this message translates to:
+  /// **'الشروط'**
+  String get accountTerms;
+
+  /// في العربي لازقة في الكلمة اللي بعدها
+  ///
+  /// In ar, this message translates to:
+  /// **'و'**
+  String get accountTermsAnd;
+
+  /// لينك
+  ///
+  /// In ar, this message translates to:
+  /// **'سياسة الخصوصية'**
+  String get accountPrivacy;
+
+  /// No description provided for @accountEmailWrongForm.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإيميل مش مكتوب صح. راجعه.'**
+  String get accountEmailWrongForm;
+
+  /// No description provided for @accountEmailTaken.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإيميل ده ليه حساب.'**
+  String get accountEmailTaken;
+
+  /// لينك جنب الرسالة
+  ///
+  /// In ar, this message translates to:
+  /// **'ادخل بيه'**
+  String get accountEmailTakenGo;
+
+  /// No description provided for @accountPasswordLeaked.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمة السر دي اتسربت قبل كده. اختار غيرها.'**
+  String get accountPasswordLeaked;
+
+  /// No description provided for @accountPasswordLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلمة السر طويلة. قصّرها شوية.'**
+  String get accountPasswordLong;
+
+  /// No description provided for @commonOffline.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش نت. اللي كتبته لسه موجود، جرّب تاني لما يرجع.'**
+  String get commonOffline;
+
+  /// No description provided for @commonTooMany.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّبت كتير. استنى شوية وجرّب تاني.'**
+  String get commonTooMany;
+
+  /// No description provided for @commonUnexpected.
+  ///
+  /// In ar, this message translates to:
+  /// **'حصلت مشكلة. جرّب تاني.'**
+  String get commonUnexpected;
+
+  /// No description provided for @codeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب الكود'**
+  String get codeTitle;
+
+  /// No description provided for @codeTextCreate.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعتنا كود من 6 أرقام على'**
+  String get codeTextCreate;
+
+  /// No description provided for @codeChangeEmail.
+  ///
+  /// In ar, this message translates to:
+  /// **'غيّره'**
+  String get codeChangeEmail;
+
+  /// No description provided for @codeChecking.
+  ///
+  /// In ar, this message translates to:
+  /// **'بنتأكد من الكود'**
+  String get codeChecking;
+
+  /// No description provided for @codeWrong.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكود غلط. راجعه واكتبه تاني.'**
+  String get codeWrong;
+
+  /// No description provided for @codeExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكود ده انتهى. اطلب كود جديد.'**
+  String get codeExpired;
+
+  /// No description provided for @codeNewSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعتنا كود جديد.'**
+  String get codeNewSent;
+
+  /// No description provided for @codeResendIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما وصلش؟ كود جديد بعد'**
+  String get codeResendIn;
+
+  /// No description provided for @codeResend.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابعت كود جديد'**
+  String get codeResend;
+
+  /// No description provided for @codeLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكود'**
+  String get codeLabel;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ادخل على حسابك'**
+  String get signInTitle;
+
+  /// No description provided for @signInText.
+  ///
+  /// In ar, this message translates to:
+  /// **'حاجتك زي ما سبتها.'**
+  String get signInText;
+
+  /// No description provided for @signInSafety.
+  ///
+  /// In ar, this message translates to:
+  /// **'خرجت من حسابك للأمان. لو كلمة السر اتغيرت، ادخل بالجديدة.'**
+  String get signInSafety;
+
+  /// No description provided for @signInButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'ادخل'**
+  String get signInButton;
+
+  /// No description provided for @signInBusy.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيدخل'**
+  String get signInBusy;
+
+  /// No description provided for @signInPasswordEmpty.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب كلمة السر.'**
+  String get signInPasswordEmpty;
+
+  /// No description provided for @signInWrong.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإيميل أو كلمة السر غلط. لو دخلت قبل كده بجوجل، كمّل بيه.'**
+  String get signInWrong;
+
+  /// لينك تحت الخانة
+  ///
+  /// In ar, this message translates to:
+  /// **'نسيت كلمة السر؟'**
+  String get signInForgot;
+
+  /// No description provided for @signInNoAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما عندكش حساب؟'**
+  String get signInNoAccount;
+
+  /// لينك
+  ///
+  /// In ar, this message translates to:
+  /// **'اعمل حساب'**
+  String get signInGoCreate;
+
+  /// لما يدخل بإيميل ما اتأكدش
+  ///
+  /// In ar, this message translates to:
+  /// **'لازم تأكد الإيميل الأول. بعتنا كود جديد على'**
+  String get codeTextConfirm;
+
+  /// في نسيت كلمة السر
+  ///
+  /// In ar, this message translates to:
+  /// **'لو الإيميل ده ليه حساب، هيوصلك كود.'**
+  String get codeTextForgot;
+
+  /// الكمبيوتر بس
+  ///
+  /// In ar, this message translates to:
+  /// **'كمّل في المتصفح'**
+  String get googleTitle;
+
+  /// No description provided for @googleText.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتحنا لك صفحة الدخول. لما تخلّص، نماء هيكمّل لوحده.'**
+  String get googleText;
+
+  /// No description provided for @googleAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح المتصفح تاني'**
+  String get googleAgain;
+
+  /// No description provided for @googleCancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get googleCancel;
+
+  /// في المتصفح، بعد ما يخلّص
+  ///
+  /// In ar, this message translates to:
+  /// **'ارجع لنماء'**
+  String get googleDoneTitle;
+
+  /// تحت العنوان في المتصفح
+  ///
+  /// In ar, this message translates to:
+  /// **'تقدر تقفل الصفحة دي.'**
+  String get googleDoneText;
+
+  /// No description provided for @forgotTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسيت كلمة السر؟'**
+  String get forgotTitle;
+
+  /// No description provided for @forgotText.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب إيميلك، ونبعت لك كود.'**
+  String get forgotText;
+
+  /// No description provided for @forgotButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابعت الكود'**
+  String get forgotButton;
+
+  /// No description provided for @forgotBusy.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيبعت'**
+  String get forgotBusy;
+
+  /// No description provided for @forgotRemembered.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتكرتها؟'**
+  String get forgotRemembered;
+
+  /// No description provided for @newPasswordTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختار كلمة سر جديدة'**
+  String get newPasswordTitle;
+
+  /// No description provided for @newPasswordText.
+  ///
+  /// In ar, this message translates to:
+  /// **'هتخرج من حسابك على كل الأجهزة التانية.'**
+  String get newPasswordText;
+
+  /// No description provided for @newPasswordButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'احفظ وادخل'**
+  String get newPasswordButton;
+
+  /// No description provided for @newPasswordBusy.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيحفظ'**
+  String get newPasswordBusy;
+
+  /// No description provided for @readyTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بنجهّز حسابك'**
+  String get readyTitle;
+
+  /// No description provided for @readyText.
+  ///
+  /// In ar, this message translates to:
+  /// **'بتحصل أول مرة بس على الجهاز ده.'**
+  String get readyText;
+
+  /// No description provided for @readyOfflineTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفيش نت'**
+  String get readyOfflineTitle;
+
+  /// No description provided for @readyOfflineText.
+  ///
+  /// In ar, this message translates to:
+  /// **'بياناتك محفوظة، وهنكمّل أول ما النت يرجع.'**
+  String get readyOfflineText;
+
+  /// No description provided for @readyOfflineTry.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب دلوقتي'**
+  String get readyOfflineTry;
+
+  /// No description provided for @readyFailedTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'حصلت مشكلة'**
+  String get readyFailedTitle;
+
+  /// No description provided for @readyFailedText.
+  ///
+  /// In ar, this message translates to:
+  /// **'بياناتك محفوظة. جرّب تاني.'**
+  String get readyFailedText;
+
+  /// No description provided for @readyFailedTry.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب تاني'**
+  String get readyFailedTry;
+
+  /// No description provided for @signOutButton.
+  ///
+  /// In ar, this message translates to:
+  /// **'اخرج'**
+  String get signOutButton;
+
+  /// No description provided for @signOutTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تخرج من حسابك؟'**
+  String get signOutTitle;
+
+  /// No description provided for @signOutSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'حاجتك محفوظة على حسابك، وهتلاقيها لما ترجع.'**
+  String get signOutSaved;
+
+  /// No description provided for @signOutStay.
+  ///
+  /// In ar, this message translates to:
+  /// **'خليني'**
+  String get signOutStay;
+
+  /// No description provided for @signOutBusy.
+  ///
+  /// In ar, this message translates to:
+  /// **'بيخرج'**
+  String get signOutBusy;
+
+  /// No description provided for @signOutAllSaved.
+  ///
+  /// In ar, this message translates to:
+  /// **'كله اتحفظ.'**
+  String get signOutAllSaved;
+
+  /// فيه نت، وفيه حاجات ما اتحفظتش
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, one{فيه حاجة واحدة لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرج.} two{فيه حاجتين لسه ما اتحفظوش. هنحفظهم على حسابك الأول، وبعدها تخرج.} few{فيه {count} حاجات لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرج.} many{فيه {count} حاجة لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرج.} other{فيه {count} حاجة لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرج.}}'**
+  String signOutSavesFirst(int count);
+
+  /// العدد اللي فاضل، وبيقل
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, one{بنحفظ آخر حاجة} two{بنحفظ حاجتين} few{بنحفظ {count} حاجات} many{بنحفظ {count} حاجة} other{بنحفظ {count} حاجة}}'**
+  String signOutSaving(int count);
+
+  /// لو كانت حاجة واحدة من الأول
+  ///
+  /// In ar, this message translates to:
+  /// **'بنحفظها'**
+  String get signOutSavingOnly;
+
+  /// مفيش نت، أو النت قطع وهو بيحفظ
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, one{فيه حاجة واحدة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.} two{فيه حاجتين لسه ما اتحفظوش على حسابك. هيفضلوا على الجهاز ده لحد ما تدخل تاني منه.} few{فيه {count} حاجات لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.} many{فيه {count} حاجة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.} other{فيه {count} حاجة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.}}'**
+  String signOutOffline(int count);
 }
 
 class _NamaaStringsDelegate extends LocalizationsDelegate<NamaaStrings> {

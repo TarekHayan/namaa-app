@@ -108,6 +108,11 @@ abstract final class NamaaMobile {
   static const double tab = 48;
   static const double menuWidth = 264;
   static const double dialogCircle = 56;
+
+  /// A picture in a dialog in place of the circle, and the room of a sentence
+  /// that changes while the dialog is open.
+  static const double dialogPicture = 132;
+  static const double dialogLines = 56;
   static const double toast = 56;
 
   /// A toast leaves when it is swiped down past this.
@@ -163,6 +168,14 @@ abstract final class NamaaDesktop {
   static const double menuRow = 36;
   static const double dialog = 400;
   static const double dialogCircle = 48;
+  static const double dialogPicture = 124;
+  static const double dialogLines = 66;
+
+  /// A dialog with a picture beside its words.
+  static const double dialogWide = 420;
+
+  /// The busy mark in the button of that dialog.
+  static const double dialogWideIcon = 22;
   static const double toast = 360;
   static const double toastHeight = 48;
   static const double toastButton = 32;

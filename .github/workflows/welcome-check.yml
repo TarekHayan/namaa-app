@@ -134,7 +134,7 @@ jobs:
           retention-days: 3
 
   ipa:
-    if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' ipa')"
+    if: false # tool/send_trial_builds.sh builds it
     name: The iPhone app to try
     runs-on: macos-26-intel
     timeout-minutes: 40
@@ -161,7 +161,7 @@ jobs:
           retention-days: 3
 
   macapp:
-    if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' mac')"
+    if: false # tool/send_trial_builds.sh builds it
     name: The Mac app to try
     runs-on: macos-26-intel
     timeout-minutes: 40

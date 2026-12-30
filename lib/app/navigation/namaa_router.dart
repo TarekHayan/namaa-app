@@ -11,7 +11,8 @@ import 'package:namaa/app/navigation/placeholder_page.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/widgets/namaa_plant.dart';
-import 'package:namaa/core/sign_in/create_account_page.dart';
+import 'package:namaa/app/widgets/namaa_spread.dart';
+import 'package:namaa/core/sign_in/sign_in_page.dart';
 import 'package:namaa/core/welcome/welcome_page.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/account/account_state.dart';
@@ -21,7 +22,6 @@ abstract final class NamaaRoutes {
   static const launch = '/launch';
   static const welcome = '/welcome';
   static const accountFailed = '/account-failed';
-  static const createAccount = '/create-account';
   static const signIn = '/sign-in';
   static const today = '/';
 }
@@ -40,6 +40,8 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
       !settings.state.welcomePassed && settings.state.accountId == null;
   // Welcome grows its own plant, so the launch does not grow one before it.
   var launched = isNew();
+  // Where the app opens from, when a page of getting in ends.
+  Offset? openedFrom;
   late final GoRouter router;
   return router = GoRouter(
     initialLocation: NamaaRoutes.launch,
@@ -49,10 +51,10 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
         NamaaRoutes.launch,
         NamaaRoutes.welcome,
         NamaaRoutes.accountFailed,
-        NamaaRoutes.createAccount,
         NamaaRoutes.signIn,
       };
       final place = state.matchedLocation;
+      if (account.state is! SignedIn) openedFrom = null;
       return switch (account.state) {
         _ when isNew() => NamaaRoutes.welcome,
         _ when !launched => NamaaRoutes.launch,
@@ -60,8 +62,12 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
         AccountFailed() => NamaaRoutes.accountFailed,
         // The start button is pressed: Welcome ends itself.
         SignedOut() when place == NamaaRoutes.welcome => null,
-        SignedOut() when place == NamaaRoutes.createAccount => null,
-        SignedOut() => NamaaRoutes.signIn,
+        // An account whose data is on its way waits there too.
+        SignedOut() || GettingReady() when place == NamaaRoutes.signIn => null,
+        SignedOut() || GettingReady() => NamaaRoutes.signIn,
+        // The page ends itself: the drop of the code lands before the app
+        // opens.
+        SignedIn() when place == NamaaRoutes.signIn => null,
         SignedIn() => outside.contains(place) ? NamaaRoutes.today : null,
       };
     },
@@ -79,19 +85,28 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
       GoRoute(
         path: NamaaRoutes.welcome,
         builder: (context, state) => WelcomePage(
-          onStart: (plant) =>
-              router.go(NamaaRoutes.createAccount, extra: plant),
+          onStart: (plant) => router.go(NamaaRoutes.signIn, extra: plant),
         ),
       ),
       GoRoute(
-        path: NamaaRoutes.createAccount,
-        pageBuilder: (context, state) => switch (state.extra) {
-          // The plant of Welcome goes on in this page, from where it was.
-          final NamaaPlantOnItsWay plant => NoTransitionPage(
-            key: state.pageKey,
-            child: CreateAccountPage(plant: plant),
-          ),
-          _ => _fade(context, state, const CreateAccountPage()),
+        path: NamaaRoutes.signIn,
+        pageBuilder: (context, state) {
+          // The plant of Welcome goes on in this page, from where it was. The
+          // router forgets it when it looks again at who uses the app, so the
+          // page is of one kind with it and without it: it would be made anew.
+          final plant = state.extra as NamaaPlantOnItsWay?;
+          return _fade(
+            context,
+            state,
+            SignInPage(
+              plant: plant,
+              onIn: (from) {
+                openedFrom = from;
+                router.go(NamaaRoutes.today);
+              },
+            ),
+            atOnce: plant != null,
+          );
         },
       ),
       GoRoute(
@@ -99,20 +114,17 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
         pageBuilder: (context, state) =>
             _fade(context, state, const AccountFailedPage()),
       ),
-      GoRoute(
-        path: NamaaRoutes.signIn,
-        pageBuilder: (context, state) =>
-            _fade(context, state, const PlaceholderPage()),
-      ),
       ShellRoute(
-        pageBuilder: (context, state, child) => _fade(
-          context,
-          state,
-          AccountPlaces(
+        pageBuilder: (context, state, child) {
+          final places = AccountPlaces(
             account: () => (account.state as SignedIn).account,
             child: child,
-          ),
-        ),
+          );
+          final from = openedFrom;
+          return from == null
+              ? _fade(context, state, places)
+              : _spread(context, state, places, from);
+        },
         routes: [
           GoRoute(
             path: NamaaRoutes.today,
@@ -125,14 +137,37 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
 }
 
 /// The first page comes over the resting mark of the launch.
-Page<void> _fade(BuildContext context, GoRouterState state, Widget page) =>
-    CustomTransitionPage(
-      key: state.pageKey,
-      transitionDuration: NamaaMotion.of(context, IdentityMotion.launchFade),
-      transitionsBuilder: (context, animation, _, child) =>
-          FadeTransition(opacity: animation, child: child),
-      child: page,
-    );
+Page<void> _fade(
+  BuildContext context,
+  GoRouterState state,
+  Widget page, {
+  bool atOnce = false,
+}) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: atOnce
+      ? Duration.zero
+      : NamaaMotion.of(context, IdentityMotion.launchFade),
+  transitionsBuilder: (context, animation, _, child) =>
+      FadeTransition(opacity: animation, child: child),
+  child: page,
+);
+
+/// The app opens as a circle, over the page that let the person in.
+Page<void> _spread(
+  BuildContext context,
+  GoRouterState state,
+  Widget page,
+  Offset from,
+) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: NamaaMotion.of(context, NamaaMotion.calmEnter),
+  transitionsBuilder: (context, animation, _, child) => NamaaSpread(
+    from: from,
+    shown: CurveTween(curve: NamaaMotion.easeSpread).animate(animation),
+    child: child,
+  ),
+  child: page,
+);
 
 class _AccountChanges extends ChangeNotifier {
   _AccountChanges(AccountCubit account) {

@@ -268,7 +268,7 @@ class WelcomeTile extends StatelessWidget {
               PositionedDirectional(
                 top: 10,
                 end: 10,
-                child: _corner20(ink, chosen, mobile),
+                child: _choiceBadge(ink, chosen, mobile),
               ),
           ],
         );
@@ -276,7 +276,7 @@ class WelcomeTile extends StatelessWidget {
     );
   }
 
-  Widget _corner20(WelcomeInk ink, double chosen, bool mobile) => Builder(
+  Widget _choiceBadge(WelcomeInk ink, double chosen, bool mobile) => Builder(
     builder: (context) {
       final colors = NamaaColors.of(context);
       return Stack(
@@ -422,15 +422,11 @@ class WelcomeNumber extends StatelessWidget {
     super.key,
     required this.surface,
     required this.color,
-    this.line,
   });
 
   final int number;
   final Color surface;
   final Color color;
-
-  /// Its edge makes it round.
-  final Color? line;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -442,10 +438,7 @@ class WelcomeNumber extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(
-          line == null ? 6 : NamaaSize.badge / 2,
-        ),
-        border: line == null ? null : Border.all(color: line!),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         '$number',
@@ -525,6 +518,16 @@ class _People extends StatelessWidget {
   final double size;
   final Color edge;
 
+  Widget _avatar(WelcomeRacer racer) {
+    final me = racer == WelcomeRacer.me;
+    return WelcomeAvatar(
+      racer,
+      size: size,
+      edge: edge,
+      letter: size < 36 ? (me ? 10 : 12) : (me ? 14 : 16),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: ExcludeSemantics(
@@ -537,7 +540,7 @@ class _People extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                WelcomeAvatar(WelcomeRacer.me, size: size, edge: edge),
+                _avatar(WelcomeRacer.me),
                 for (final friend in WelcomeRacer.friends)
                   WelcomeTurn(
                     on: friends.contains(friend),
@@ -552,11 +555,7 @@ class _People extends StatelessWidget {
                           opacity: t,
                           child: Transform.scale(
                             scale: t,
-                            child: WelcomeAvatar(
-                              friend,
-                              size: size,
-                              edge: edge,
-                            ),
+                            child: _avatar(friend),
                           ),
                         ),
                       ),
@@ -613,10 +612,10 @@ class _LitState extends State<_Lit> {
     if (MediaQuery.disableAnimationsOf(context)) return widget.child;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final light = switch ((dark, widget.chosen)) {
-      (false, false) => const Color(0xFFFFFFFF),
-      (true, false) => const Color(0x1AFFFFFF),
-      (false, true) => const Color(0x33FFFFFF),
-      (true, true) => const Color(0xE6FFFFFF),
+      (false, false) => WelcomeLight.light,
+      (true, false) => WelcomeLight.dark,
+      (false, true) => WelcomeLight.lightChosen,
+      (true, true) => WelcomeLight.darkChosen,
     };
     final lean = Offset(0.5 - _at.dy, _at.dx - 0.5);
     return LayoutBuilder(

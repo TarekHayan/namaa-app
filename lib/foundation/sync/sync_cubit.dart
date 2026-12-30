@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:namaa/foundation/errors/error_reporter.dart';
@@ -10,12 +9,21 @@ import 'package:namaa/foundation/sync/sync_server.dart';
 import 'package:namaa/foundation/sync/synchronizer.dart';
 
 enum SyncStage {
-  /// This device and the server have the same.
+  /// This device and the server have the same: nothing is unsent.
   upToDate,
+
+  /// Something is on its way, or is about to be sent.
   working,
+
+  /// The server did not take what is unsent, and nothing else is left to be
+  /// sent. It is tried again at the next start of the app.
+  refused,
 
   /// The server cannot be reached. It is tried again by itself.
   waiting,
+
+  /// The server answers, but not as it should. It is tried again by itself.
+  failing,
 
   /// The server does not know this device any more. Everything goes on here,
   /// and nothing is lost.
@@ -68,6 +76,12 @@ class SyncCubit extends Cubit<SyncState> {
   late final AppLifecycleListener _app;
   late final StreamSubscription<void> _sessionChanges;
   late final StreamSubscription<void> _edits;
+  final _rounds = StreamController<void>.broadcast();
+
+  /// How the last round went. With what is unsent it makes the state.
+  SyncStage _round = SyncStage.working;
+  ({int unsent, int ready}) _left = (unsent: 0, ready: 0);
+
   StreamSubscription<ServerNews>? _news;
   bool _hears = false;
 
@@ -77,7 +91,7 @@ class SyncCubit extends Cubit<SyncState> {
   final _time = Stopwatch()..start();
   Timer? _next;
   Duration _nextAt = Duration.zero;
-  Future<void>? _round;
+  Future<void>? _running;
   bool _again = false;
 
   int _failures = 0;
@@ -87,6 +101,10 @@ class SyncCubit extends Cubit<SyncState> {
 
   /// Whether the server knows this device as the account.
   bool get _isKnown => !_over && _session.accountId == _server.accountId;
+
+  /// Speaks up each time all that the server has was read, also when something
+  /// is still unsent.
+  Stream<void> get rounds => _rounds.stream;
 
   Future<void> _begin() async {
     try {
@@ -98,7 +116,8 @@ class SyncCubit extends Cubit<SyncState> {
   }
 
   void _count(({int unsent, int ready}) waiting) {
-    emit((stage: state.stage, unsent: waiting.unsent));
+    _left = waiting;
+    _tell();
     if (waiting.ready > 0) _plan(_pace.afterEdit);
   }
 
@@ -110,7 +129,8 @@ class SyncCubit extends Cubit<SyncState> {
       _hears = false;
       _next?.cancel();
       _next = null;
-      emit((stage: SyncStage.signInAgain, unsent: state.unsent));
+      _round = SyncStage.signInAgain;
+      _tell();
     } else if (_news == null) {
       _news = _server.news().listen(_hear);
       _plan(Duration.zero);
@@ -126,12 +146,15 @@ class SyncCubit extends Cubit<SyncState> {
       case Disconnected():
         _hears = false;
         _plan(_pace.longest);
+      case SessionEnded():
+        // Asked at once: being told is not enough, only the refusal is.
+        _plan(Duration.zero);
       case ScopeChanged(:final scope, :final version):
         final before = _told.containsKey(scope) ? _told[scope] : 0;
         _told[scope] = before == null || version == null
             ? null
             : max(before, version);
-        if (_round == null) unawaited(_compare().onError(_failed));
+        if (_running == null) unawaited(_compare().onError(_failed));
     }
   }
 
@@ -144,9 +167,8 @@ class SyncCubit extends Cubit<SyncState> {
     if (await _synchronizer.isBehind(told)) _plan(Duration.zero);
   }
 
-  /// Synchronizes at once, for a test that does not want to wait.
-  @visibleForTesting
-  Future<void> now() {
+  /// Synchronizes at once, for who does not want to wait.
+  Future<void> tryNow() {
     _emit(SyncStage.working);
     return _start();
   }
@@ -165,11 +187,11 @@ class SyncCubit extends Cubit<SyncState> {
   Future<void> _start() {
     _next?.cancel();
     _next = null;
-    if (_round case final round?) {
+    if (_running case final running?) {
       _again = true;
-      return round;
+      return running;
     }
-    return _round = _repeat();
+    return _running = _repeat();
   }
 
   Future<void> _repeat() async {
@@ -179,19 +201,22 @@ class SyncCubit extends Cubit<SyncState> {
         await _synchronize();
       } while (_again);
     } finally {
-      _round = null;
+      _running = null;
     }
   }
 
   Future<void> _synchronize() async {
     if (!_isKnown) return;
-    // While the server cannot be reached, a try that fails changes nothing.
-    if (state.stage != SyncStage.waiting) _emit(SyncStage.working);
+    // After a failure, a try that fails the same way changes nothing.
+    if (_round != SyncStage.waiting && _round != SyncStage.failing) {
+      _emit(SyncStage.working);
+    }
     try {
       await _synchronizer.run();
       _failures = 0;
       _renewed = false;
       _reported = null;
+      if (!_over) _rounds.add(null);
       _emit(SyncStage.upToDate);
       await _compare();
       if (!_hears) _plan(_pace.longest);
@@ -202,9 +227,15 @@ class SyncCubit extends Cubit<SyncState> {
 
   Future<void> _failed(Object error, StackTrace stack) async {
     if (!_isKnown) return;
-    switch (Failure.of(error)) {
+    final failure = Failure.of(error);
+    var unreachable = failure == Failure.offline;
+    switch (failure) {
       case Failure.offline:
         break;
+      case Failure.sessionEnded:
+        // [_check] hears of it.
+        await _session.end();
+        return;
       case Failure.signInAgain || Failure.notAllowed when !_renewed:
         // A device whose clock is behind does not know that its session is old.
         try {
@@ -212,8 +243,9 @@ class SyncCubit extends Cubit<SyncState> {
           _renewed = true;
           _again = true;
           return;
-        } on Object {
+        } on Object catch (e) {
           // [_check] hears of a session that has ended.
+          unreachable = Failure.of(e) == Failure.offline;
         }
       case _ when _reported != '$error':
         _reported = '$error';
@@ -221,14 +253,27 @@ class SyncCubit extends Cubit<SyncState> {
       case _:
         break;
     }
-    _emit(SyncStage.waiting);
+    _emit(unreachable ? SyncStage.waiting : SyncStage.failing);
     final wait = _pace.afterFailure * pow(2, min(_failures++, 20));
     _plan(wait < _pace.longest ? wait : _pace.longest);
   }
 
   void _emit(SyncStage stage) {
-    if (_isKnown) emit((stage: stage, unsent: state.unsent));
+    if (!_isKnown) return;
+    _round = stage;
+    _tell();
   }
+
+  /// A round that goes well may leave something behind. What was refused stays
+  /// so during the next rounds, which do not send it.
+  void _tell() => emit((
+    stage: switch (_round) {
+      SyncStage.upToDate || SyncStage.working when _left.unsent > 0 =>
+        _left.ready > 0 ? SyncStage.working : SyncStage.refused,
+      final stage => stage,
+    },
+    unsent: _left.unsent,
+  ));
 
   /// A round that waits for the server is left to itself.
   @override
@@ -238,6 +283,7 @@ class SyncCubit extends Cubit<SyncState> {
     _app.dispose();
     _next?.cancel();
     unawaited(_news?.cancel());
+    unawaited(_rounds.close());
     await _sessionChanges.cancel();
     await _edits.cancel();
     return super.close();
@@ -254,4 +300,7 @@ abstract interface class SyncSession {
 
   /// Asks for a new session, because the server does not take this one.
   Future<void> renew();
+
+  /// Forgets the session, which the server has refused as ended.
+  Future<void> end();
 }

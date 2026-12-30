@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
 import 'package:namaa/foundation/account/steady_line.dart';
+import 'package:namaa/foundation/failure.dart';
 
 void main() {
   late int asked;
@@ -38,6 +40,13 @@ void main() {
     ('the server is busy', Response('{"code":"over_request_rate_limit"}', 429)),
     ('the key is refused', Response('{"message":"no"}', 401)),
     ('a page says that it is forbidden', Response('<html>', 403)),
+    ('a refusal has no name', Response('{"message":"no"}', 403)),
+    ('a refusal has another name', Response('{"code":"bad_jwt"}', 400)),
+    ('a redirect stands in the way', Response('', 302)),
+    (
+      'a broken server names a refusal',
+      Response('{"code":"session_not_found"}', 500),
+    ),
     ('a page stands in the way', Response('<html>', 200)),
     ('something else answers', Response('{"ok":true}', 200)),
   ]) {
@@ -48,11 +57,23 @@ void main() {
   }
 
   test('only the word of the server ends the session', () async {
-    for (final status in [400, 403]) {
-      answer = (_) => Response('{"code":"refresh_token_not_found"}', status);
-      final said = await renew('a');
-      expect(said.statusCode, status);
-      expect(said.body, contains('refresh_token_not_found'));
+    for (final code in [
+      'refresh_token_not_found',
+      'refresh_token_already_used',
+      'session_not_found',
+      'session_expired',
+      'user_not_found',
+      'user_banned',
+    ]) {
+      for (final body in [
+        '{"code":"$code"}',
+        '{"code":400,"error_code":"$code"}',
+      ]) {
+        answer = (_) => Response(body, 400);
+        final said = await renew('a');
+        expect(said.statusCode, 400);
+        expect(said.body, body);
+      }
     }
   });
 
@@ -65,6 +86,41 @@ void main() {
     for (final other in others) {
       expect((await line.post(other)).statusCode, 429);
     }
+  });
+
+  const short = Duration(milliseconds: 50);
+  final signIn = Uri.parse(
+    'https://server.test/auth/v1/token?grant_type=password',
+  );
+  final offline = throwsA(predicate((e) => Failure.of(e!) == Failure.offline));
+
+  test('a sign in that is never answered ends as offline', () async {
+    final line = SteadyLine(
+      MockClient((_) => Completer<Response>().future),
+      short,
+    );
+    await expectLater(line.post(signIn), offline);
+  }, timeout: const Timeout(Duration(seconds: 5)));
+
+  test('so does an answer that stops after its head', () async {
+    final body = StreamController<List<int>>();
+    final line = SteadyLine(
+      MockClient.streaming((_, _) async => StreamedResponse(body.stream, 200)),
+      short,
+    );
+    await expectLater(line.post(signIn), offline);
+  }, timeout: const Timeout(Duration(seconds: 5)));
+
+  test('a renewal is waited for without a limit of ours', () async {
+    final line = SteadyLine(
+      MockClient((_) => Future.delayed(short * 4, () => session('b'))),
+      short,
+    );
+    final answer = await line.post(
+      Uri.parse('https://server.test/auth/v1/token?grant_type=refresh_token'),
+      body: jsonEncode({'refresh_token': 'a'}),
+    );
+    expect(answer.statusCode, 200);
   });
 
   test('a new session is not renewed at once', () async {

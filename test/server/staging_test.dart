@@ -243,7 +243,8 @@ void main() {
         (_) => session.accountId == null,
       );
       await expectLater(
-        client.auth.refreshSession('unknown'),
+        // It has the form of a real one, or the server would not look for it.
+        client.auth.refreshSession('unknown12345'),
         _fails(Failure.signInAgain),
       );
       await ended;
@@ -295,4 +296,7 @@ class _SignedIn implements SyncSession {
 
   @override
   Future<void> renew() async {}
+
+  @override
+  Future<void> end() async {}
 }

@@ -3,16 +3,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/launch_screen.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
+import 'package:namaa/core/sign_in/sign_in_page.dart';
+import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/environment.dart';
 import 'package:namaa/main.dart';
 
 import '../support/app_host.dart';
 
+/// Signed in, so the app opens on a page that rests.
+TestAccount _someone() => TestAccount(SignedIn(SomeAccount()));
+
 void main() {
   testWidgets('NamaaApp plays the launch once, then opens the app', (
     tester,
   ) async {
-    await pumpApp(tester);
+    await pumpApp(tester, account: _someone());
     expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).title, 'Namaa');
 
     await tester.pump(IdentityMotion.launchLead);
@@ -38,13 +43,14 @@ void main() {
     final fade = tester.widget<FadeTransition>(
       find
           .ancestor(
-            of: find.text('Namaa'),
+            of: find.byType(SignInPage),
             matching: find.byType(FadeTransition),
           )
           .first,
     );
     expect(fade.opacity.value, moreOrLessEquals(0.5, epsilon: 0.1));
-    await tester.pumpAndSettle();
+    // The plant of the page never rests, so it is not waited for.
+    await tester.pump(const Duration(seconds: 3));
   });
 
   for (final brightness in Brightness.values) {
@@ -53,7 +59,7 @@ void main() {
     ) async {
       tester.platformDispatcher.platformBrightnessTestValue = brightness;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-      await pumpApp(tester);
+      await pumpApp(tester, account: _someone());
       await tester.pumpAndSettle();
 
       final dark = brightness == Brightness.dark;

@@ -433,4 +433,300 @@ class NamaaStringsEn extends NamaaStrings {
   @override
   String get accountCreateText =>
       'So your things stay with you on every device.';
+
+  @override
+  String get accountEmail => 'Email';
+
+  @override
+  String get accountPassword => 'Password';
+
+  @override
+  String get accountEmailHint => 'name@mail.com';
+
+  @override
+  String get passwordRuleLength => '8+ characters';
+
+  @override
+  String get passwordRuleNumber => 'Number';
+
+  @override
+  String get passwordRuleSymbol => 'Symbol';
+
+  @override
+  String passwordRuleMet(String rule) {
+    return '$rule, met';
+  }
+
+  @override
+  String passwordRuleNotMet(String rule) {
+    return '$rule, not met yet';
+  }
+
+  @override
+  String passwordRuleMissing(String rule) {
+    return '$rule, missing';
+  }
+
+  @override
+  String get accountCreateButton => 'Create account';
+
+  @override
+  String get accountCreateBusy => 'Creating';
+
+  @override
+  String get accountOr => 'or';
+
+  @override
+  String get accountOrWith => 'or continue with';
+
+  @override
+  String get accountGoogle => 'Continue with Google';
+
+  @override
+  String get accountApple => 'Continue with Apple';
+
+  @override
+  String get accountHaveOne => 'Have an account?';
+
+  @override
+  String get accountGoSignIn => 'Sign in';
+
+  @override
+  String get accountTermsStart => 'By going on, you agree to';
+
+  @override
+  String get accountTerms => 'the terms';
+
+  @override
+  String get accountTermsAnd => 'and';
+
+  @override
+  String get accountPrivacy => 'the privacy policy';
+
+  @override
+  String get accountEmailWrongForm =>
+      'This email is not written correctly. Check it.';
+
+  @override
+  String get accountEmailTaken => 'This email already has an account.';
+
+  @override
+  String get accountEmailTakenGo => 'Sign in with it';
+
+  @override
+  String get accountPasswordLeaked =>
+      'This password has leaked before. Choose another.';
+
+  @override
+  String get accountPasswordLong =>
+      'The password is too long. Make it a little shorter.';
+
+  @override
+  String get commonOffline =>
+      'No internet. What you wrote is still here. Try again when it is back.';
+
+  @override
+  String get commonTooMany => 'Too many tries. Wait a little, then try again.';
+
+  @override
+  String get commonUnexpected => 'Something went wrong. Try again.';
+
+  @override
+  String get codeTitle => 'Enter the code';
+
+  @override
+  String get codeTextCreate => 'We sent a 6-digit code to';
+
+  @override
+  String get codeChangeEmail => 'Change';
+
+  @override
+  String get codeChecking => 'Checking the code';
+
+  @override
+  String get codeWrong => 'That code is wrong. Check it and try again.';
+
+  @override
+  String get codeExpired => 'That code has expired. Ask for a new one.';
+
+  @override
+  String get codeNewSent => 'We sent a new code.';
+
+  @override
+  String get codeResendIn => 'No code yet? A new one in';
+
+  @override
+  String get codeResend => 'Send a new code';
+
+  @override
+  String get codeLabel => 'Code';
+
+  @override
+  String get signInTitle => 'Sign in to your account';
+
+  @override
+  String get signInText => 'Everything is where you left it.';
+
+  @override
+  String get signInSafety =>
+      'You were signed out for safety. If your password changed, use the new one.';
+
+  @override
+  String get signInButton => 'Sign in';
+
+  @override
+  String get signInBusy => 'Signing in';
+
+  @override
+  String get signInPasswordEmpty => 'Write your password.';
+
+  @override
+  String get signInWrong =>
+      'The email or the password is wrong. If you used Google before, continue with it.';
+
+  @override
+  String get signInForgot => 'Forgot your password?';
+
+  @override
+  String get signInNoAccount => 'No account yet?';
+
+  @override
+  String get signInGoCreate => 'Create account';
+
+  @override
+  String get codeTextConfirm =>
+      'Confirm your email first. We sent a new code to';
+
+  @override
+  String get codeTextForgot =>
+      'If this email has an account, you will get a code.';
+
+  @override
+  String get googleTitle => 'Continue in your browser';
+
+  @override
+  String get googleText =>
+      'We opened the sign-in page. When you finish, Namaa goes on by itself.';
+
+  @override
+  String get googleAgain => 'Open the browser again';
+
+  @override
+  String get googleCancel => 'Cancel';
+
+  @override
+  String get googleDoneTitle => 'Go back to Namaa';
+
+  @override
+  String get googleDoneText => 'You can close this page.';
+
+  @override
+  String get forgotTitle => 'Forgot your password?';
+
+  @override
+  String get forgotText => 'Write your email, and we send you a code.';
+
+  @override
+  String get forgotButton => 'Send the code';
+
+  @override
+  String get forgotBusy => 'Sending';
+
+  @override
+  String get forgotRemembered => 'Remembered it?';
+
+  @override
+  String get newPasswordTitle => 'Choose a new password';
+
+  @override
+  String get newPasswordText =>
+      'You will be signed out on all your other devices.';
+
+  @override
+  String get newPasswordButton => 'Save and sign in';
+
+  @override
+  String get newPasswordBusy => 'Saving';
+
+  @override
+  String get readyTitle => 'Getting your account ready';
+
+  @override
+  String get readyText => 'This happens only the first time on this device.';
+
+  @override
+  String get readyOfflineTitle => 'No internet';
+
+  @override
+  String get readyOfflineText =>
+      'Your data is safe. We go on as soon as you are back online.';
+
+  @override
+  String get readyOfflineTry => 'Try now';
+
+  @override
+  String get readyFailedTitle => 'Something went wrong';
+
+  @override
+  String get readyFailedText => 'Your data is safe. Try again.';
+
+  @override
+  String get readyFailedTry => 'Try again';
+
+  @override
+  String get signOutButton => 'Sign out';
+
+  @override
+  String get signOutTitle => 'Sign out of your account?';
+
+  @override
+  String get signOutSaved =>
+      'Your things are saved to your account. They will be waiting when you come back.';
+
+  @override
+  String get signOutStay => 'Stay';
+
+  @override
+  String get signOutBusy => 'Signing out';
+
+  @override
+  String get signOutAllSaved => 'All saved.';
+
+  @override
+  String signOutSavesFirst(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count things are not saved yet. We save them to your account first, then sign you out.',
+      one: '1 thing is not saved yet. We save it to your account first, then sign you out.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String signOutSaving(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Saving $count things',
+      one: 'Saving the last one',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get signOutSavingOnly => 'Saving it';
+
+  @override
+  String signOutOffline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count things are not saved to your account yet. They stay on this device until you sign in here again.',
+      one: '1 thing is not saved to your account yet. It stays on this device until you sign in here again.',
+    );
+    return '$_temp0';
+  }
 }
