@@ -485,10 +485,7 @@ Future<void> _end() async {
   await _wait(3000);
   _expect(
     find
-        .text(
-          NamaaStrings.of(_c.element(find.byType(SignInPage)))
-              .accountCreateTitle,
-        )
+        .text(_c.element(find.byType(SignInPage)).words)
         .evaluate()
         .isNotEmpty,
     'the words of the page',
