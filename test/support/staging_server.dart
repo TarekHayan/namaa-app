@@ -14,8 +14,8 @@ import 'test_server.dart';
 /// in `.secrets/namaa-staging.env`, and its database answers through the
 /// Supabase CLI, which has to be signed in.
 ///
-/// The tests delete every scope they made, so they do not start while the
-/// server has any other.
+/// People have accounts there too, so the tests delete only the scopes of the
+/// two.
 class StagingServer implements TestServer {
   StagingServer._(this.environment, this._signIns);
 
@@ -57,10 +57,6 @@ class StagingServer implements TestServer {
     }
     await client.dispose();
     final server = StagingServer._(environment, signIns);
-    final before = await server.admin('select id from public.scopes');
-    if (before.isNotEmpty) {
-      fail('The trial server has ${before.length} scopes of somebody else');
-    }
     await server._wake();
     return server;
   }
@@ -78,7 +74,10 @@ class StagingServer implements TestServer {
   /// Leaves the server as it was.
   Future<void> stop() => _clean();
 
-  Future<void> _clean() => admin('delete from public.scopes');
+  Future<void> _clean() {
+    final owners = _signIns.keys.map((id) => "'$id'").join(', ');
+    return admin('delete from public.scopes where owner_id in ($owners)');
+  }
 
   /// One of the two, with nothing on the server.
   @override
