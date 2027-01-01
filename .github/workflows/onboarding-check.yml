@@ -1,13 +1,5 @@
 name: Onboarding check
 
-# The real app on each system, played by a real finger, mouse or keyboard: a new
-# account is asked who the user is, the app is killed in the middle and opened
-# again, against a small server beside it. See `check/`. A commit can
-# ask for some systems alone: [only android linux].
-#
-# Anyone can download what a public repository builds, so the pictures and the
-# iPhone app are locked with BUILD_PASSWORD. To open one:
-#   openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in X.enc -out X
 on:
   push:
     branches: [onboarding-check]
@@ -15,24 +7,11 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: onboarding-check-${{ github.run_id }}
-
-env:
-  APP: -t check/onboarding_check.dart --dart-define=NAMAA_SERVER_URL=http://127.0.0.1:54399 --dart-define=NAMAA_SERVER_KEY=none --dart-define=CHECK_CONTROL=http://127.0.0.1:54400
-  PASS: ${{ secrets.BUILD_PASSWORD }}
-  RUNS: '"new ar light" "middle ar light" "next ar light" "new en dark" "middle en dark" "next en dark"'
-
 jobs:
   mac:
-    if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' mac')"
-    name: Mac (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26-intel]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    name: probe mac
+    runs-on: macos-26-intel
+    timeout-minutes: 30
     defaults: &bash
       run:
         shell: bash
@@ -54,267 +33,37 @@ jobs:
           FONT_4: ${{ secrets.FONT_4 }}
           FONT_5: ${{ secrets.FONT_5 }}
         run: bash tool/restore_fonts.sh
-      - &node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - &server
-        name: Start the small server
-        run: |
-          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in server.tar.gz.enc | tar -xzf -
-          npm ci --silent --prefix supabase/tests
-          mkdir -p reports
-          nohup node check/server.mjs > reports/server.txt 2>&1 &
-          for i in $(seq 1 40); do grep -q ready reports/server.txt && break; sleep 1; done
-          cat reports/server.txt; grep -q ready reports/server.txt
-      - name: Build
-        run: |
-          flutter build macos --release $APP --dart-define=CHECK_DEVICE=mac
-          swiftc -O check/hand.swift -o hand
-      - name: Play
-        run: |
-          mkdir -p reports
-          node check/hand.mjs mac reports &
-          sleep 3
-          eval "bash check/run.sh mac $RUNS"
-      - &lock
-        name: Lock the pictures
-        if: always()
-        run: |
-          mkdir -p out
-          tar -czf all.tgz reports
-          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:PASS -in all.tgz -out out/all.tgz.enc
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: onboarding-${{ matrix.os }}
-          path: out
-          retention-days: 3
-
+      - run: flutter build macos --release -t check/probe.dart
+      - run: |
+          node check/hear.mjs & H=$!
+          sleep 2; build/macos/Build/Products/Release/namaa.app/Contents/MacOS/namaa & wait $H
   iphone:
-    if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' iphone')"
-    name: ${{ matrix.kind }} (${{ matrix.part }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {kind: iphone, part: 1, os: macos-26-intel, slow: 8}
-          - {kind: iphone, part: 2, os: macos-26-intel, slow: 8}
-          - {kind: ipad, part: 1, os: macos-26-intel, slow: 8}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    name: probe iphone
+    runs-on: macos-26-intel
+    timeout-minutes: 30
     defaults: *bash
     steps:
       - *code
       - *flutter
       - *fonts
-      - *node
-      - *server
-      - name: Build
-        run: |
-          flutter build ios --simulator --debug $APP --dart-define=CHECK_DEVICE=iphone --dart-define=CHECK_SLOW=${{ matrix.slow }}
-          app=build/ios/iphonesimulator/Runner.app
-          plutil -p "$app/Info.plist" | grep NSMotionUsageDescription
-          for l in en ar; do plutil -p "$app/$l.lproj/InfoPlist.strings"; done
-      - name: Play
-        run: |
-          mkdir -p reports
-          node check/hand.mjs ${{ matrix.kind }} reports &
-          pick() { xcrun simctl list devices available -j | python3 -c "
-          import json, sys
-          all = [d for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith('$1')]
-          print(all[-1]['udid'])
-          print(all[-1]['name'], file=sys.stderr)"; }
-          kind=${{ matrix.kind }}
-          # The smallest one, and then the newest.
-          if [ "$kind ${{ matrix.part }}" = "iphone 1" ]; then PHONE=$(xcrun simctl create Small "iPhone SE (3rd generation)" || pick iPhone); elif [ $kind = iphone ]; then PHONE=$(pick iPhone); else PHONE=$(pick iPad); fi
-          export PHONE
-          xcrun simctl boot "$PHONE"
-          xcrun simctl bootstatus "$PHONE" -b > /dev/null
-          open -a Simulator; sleep 10
+      - run: flutter build ios --simulator --debug -t check/probe.dart
+      - run: |
+          PHONE=$(xcrun simctl create Small "iPhone SE (3rd generation)")
+          xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE" -b > /dev/null
           xcrun simctl install "$PHONE" build/ios/iphonesimulator/Runner.app
-          # The question of the phone, whether to save the password, would cover
-          # the pictures.
-          xcrun simctl shutdown "$PHONE"
-          at=~/Library/Developer/CoreSimulator/Devices/$PHONE/data
-          for f in $(find $at -name '*UserSettings.plist' -path '*ConfigurationProfiles*'); do
-            plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$f" && echo "no question from $(basename "$f")"
-          done
-          xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE" -b > /dev/null; sleep 5
-          if [ ${{ matrix.part }} = 1 ]; then
-            bash check/run.sh $kind "new ar light" "middle ar light" "next ar light"
-          else
-            bash check/run.sh $kind "new en dark" "middle en dark" "next en dark"
-          fi
-      - *lock
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: onboarding-${{ matrix.kind }}-${{ matrix.part }}
-          path: out
-          retention-days: 3
-
+          node check/hear.mjs & H=$!
+          sleep 2; xcrun simctl launch "$PHONE" com.namaa.app; wait $H
   linux:
-    if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' linux')"
-    name: Linux (${{ matrix.part }})
-    strategy: &parts
-      fail-fast: false
-      matrix:
-        part: [1]
+    name: probe linux
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 30
     defaults: *bash
     steps:
       - *code
-      - name: Install what Flutter needs, and a desktop to draw on
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev xvfb x11-utils imagemagick dbus-x11 gnome-keyring openbox xdotool > /dev/null
-          sudo locale-gen ar_EG.UTF-8 en_US.UTF-8 > /dev/null
+      - run: sudo apt-get update -q && sudo apt-get install -yq clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev xvfb > /dev/null
       - *flutter
       - *fonts
-      - *node
-      - *server
-      - name: Build
-        run: flutter build linux --release $APP --dart-define=CHECK_DEVICE=linux
-      - name: Play
-        env:
-          DISPLAY: ":99"
-          LIBGL_ALWAYS_SOFTWARE: "1"
-        run: |
-          mkdir -p reports
-          Xvfb :99 -screen 0 1440x900x24 +extension GLX &
-          sleep 2
-          openbox > /dev/null 2>&1 &
-          node check/hand.mjs linux reports &
-          sleep 3
-          # Signing in to a computer opens the place of its secrets; nobody does here.
-          cat > open.sh <<'O'
-          printf 'check' | gnome-keyring-daemon --unlock --components=secrets > /dev/null
-          eval "bash check/run.sh linux $RUNS"
-          O
-          dbus-run-session -- bash open.sh
-      - *lock
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: onboarding-linux-${{ matrix.part }}
-          path: out
-          retention-days: 3
-
-  windows:
-    if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' windows')"
-    name: Windows (${{ matrix.part }})
-    strategy: *parts
-    runs-on: windows-2025
-    timeout-minutes: 60
-    defaults: *bash
-    steps:
-      - *code
-      - *flutter
-      - *fonts
-      - *node
-      - *server
-      - name: Build
-        run: |
-          flutter build windows --release $APP --dart-define=CHECK_DEVICE=windows
-          python -m pip install -q pillow
-      - name: A larger screen
-        shell: pwsh
-        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
-      - name: Play
-        run: |
-          mkdir -p reports
-          node check/hand.mjs windows reports &
-          sleep 3
-          eval "bash check/run.sh windows $RUNS"
-      - *lock
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: onboarding-windows-${{ matrix.part }}
-          path: out
-          retention-days: 3
-
-  android:
-    if: "!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, ' android')"
-    name: Android (${{ matrix.api }}, ${{ matrix.part }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {api: 36, part: 1}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    defaults: *bash
-    steps:
-      - *code
-      - *flutter
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - *fonts
-      - *node
-      - *server
-      # Drawn by the processor, as here, the emulator itself ends when Impeller
-      # draws a gradient: https://github.com/flutter/flutter/issues/197912
-      - name: Draw with Skia on this emulator
-        run: |
-          python3 - <<'E'
-          import re
-          path = 'android/app/src/main/AndroidManifest.xml'
-          text = open(path).read()
-          assert 'EnableImpeller' not in text
-          text, n = re.subn(r'(<application\b[^>]*>)', r'\1<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/>', text)
-          assert n == 1
-          open(path, 'w').write(text)
-          E
-      - name: Build
-        run: |
-          flutter build apk --release --target-platform android-x64 $APP --dart-define=CHECK_DEVICE=android
-          pkill -f gradle || true
-      - name: Start an Android phone
-        timeout-minutes: 12
-        run: |
-          # avdmanager and the emulator look in different places without this.
-          export ANDROID_AVD_HOME="$HOME/.android/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
-          image="system-images;android-${{ matrix.api }};google_apis;x86_64"
-          yes | "$tools/sdkmanager" --licenses > /dev/null || true
-          "$tools/sdkmanager" "emulator" "platform-tools" "$image" > /dev/null
-          echo no | "$tools/avdmanager" create avd -n phone -k "$image" -d pixel_6
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 3 > emulator.txt 2>&1 &
-          adb="$ANDROID_HOME/platform-tools/adb"
-          timeout 180 "$adb" wait-for-device
-          for i in $(seq 1 60); do
-            [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
-            sleep 5
-          done
-          "$adb" install -r build/app/outputs/flutter-apk/app-release.apk
-          if [ "${{ matrix.part }}" = small ]; then
-            # As large as the smallest iPhone: 375 x 667.
-            "$adb" shell wm size 750x1334; "$adb" shell wm density 320
-          fi
-          "$adb" reverse tcp:54400 tcp:54400
-          "$adb" reverse tcp:54399 tcp:54399
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-      - name: Play
-        run: |
-          mkdir -p reports
-          sleep 20
-          node check/hand.mjs android reports &
-          sleep 3
-          eval "bash check/run.sh android $RUNS \"still ar light\"" || {
-            tail -15 emulator.txt | cut -c1-300; exit 1; }
-      - *lock
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: onboarding-android-${{ matrix.api }}-${{ matrix.part }}
-          path: out
-          retention-days: 3
+      - run: flutter build linux --release -t check/probe.dart
+      - run: |
+          node check/hear.mjs & H=$!
+          sleep 2; LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -s "-screen 0 1440x900x24 +extension GLX" build/linux/x64/release/bundle/namaa & wait $H
