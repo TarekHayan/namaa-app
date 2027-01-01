@@ -328,6 +328,7 @@ class _OnboardingStageState extends State<OnboardingStage> {
                     ),
                     if (_dateSeen |= _onDate)
                       Positioned.fill(
+                        key: const ValueKey('birth'),
                         child: BirthStep(
                           plan: birth,
                           state: widget.state,
@@ -349,6 +350,7 @@ class _OnboardingStageState extends State<OnboardingStage> {
                     ),
                     if (ending != null)
                       Positioned(
+                        key: const ValueKey('ending'),
                         left: ending.greeting.left,
                         width: ending.greeting.width,
                         bottom: _height - ending.greeting.bottom,

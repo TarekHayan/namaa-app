@@ -9,6 +9,12 @@ import FlutterMacOS
     /// Overrides a getter that Flutter keeps to itself. `FLTEnableImpeller` in `Info.plist` does
     /// the same, but for every Mac.
     @objc var enableImpeller: Bool { false }
+
+    /// Flutter looks for what it knows of the world's writing beside the class of its project,
+    /// which is here the app. It would find nothing, and take a whole Arabic word for one letter.
+    @objc var ICUDataPath: String? {
+      Bundle(for: FlutterDartProject.self).path(forResource: "icudtl.dat", ofType: nil)
+    }
   }
 #endif
 

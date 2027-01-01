@@ -320,8 +320,8 @@ class _BirthStepState extends State<BirthStep> with TickerProviderStateMixin {
                 ],
               ),
             ),
-            if (widget.state.save == SaveState.failed) _news(strings),
             _button(strings),
+            if (widget.state.save == SaveState.failed) _news(strings),
             for (final flight in _flights)
               FlyingLetter(
                 key: flight.key,
