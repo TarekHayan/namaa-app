@@ -24,6 +24,7 @@ import 'package:namaa/core/onboarding/logic/birth_date_rule.dart';
 import 'package:namaa/core/onboarding/logic/onboarding_cubit.dart';
 import 'package:namaa/core/onboarding/logic/onboarding_draft.dart';
 import 'package:namaa/core/onboarding/onboarding_page.dart';
+import 'package:namaa/core/onboarding/stretch_shape.dart';
 import 'package:namaa/foundation/account/about_user.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/account/account_state.dart';
@@ -298,6 +299,8 @@ bool _focused(String key) {
 Future<void> _names() async {
   final arabic = _language == 'ar';
   final first = arabic ? 'نور' : 'Nour', family = arabic ? 'حسن' : 'Hassan';
+  // A system that cannot tell the letters of a word apart does not stretch it.
+  _expect(StretchShape.measure('نور').stretches, 'an Arabic word stretches');
   // A computer is ready to be written into, and a phone opens no keyboard.
   if (_mobile) {
     _expect(!_focused('field_first'), 'no keyboard by itself');

@@ -53,6 +53,19 @@ void main() {
     );
   });
 
+  test('that Mac still finds where the letters of a word part', () {
+    expect(
+      code('macos/Runner/MainFlutterWindow.swift'),
+      matches(
+        RegExp(
+          r'@objc var ICUDataPath: String\? \{\s+'
+          r'Bundle\(for: FlutterDartProject\.self\)'
+          r'\.path\(forResource: "icudtl\.dat", ofType: nil\)',
+        ),
+      ),
+    );
+  });
+
   test('nothing in the app needs an effect that Skia does not have', () {
     final users = [
       for (final file in Directory('lib').listSync(recursive: true))
