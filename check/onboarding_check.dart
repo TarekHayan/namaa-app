@@ -495,6 +495,11 @@ Future<void> _middle() async {
     await _press('finish_button');
   } else {
     await _until(() => _focused('field_year'), 'the year has the focus');
+    // The Windows of GitHub leaves the window behind until it is pressed.
+    if (Platform.isWindows) {
+      await _press('field_year');
+      await _wait(400);
+    }
     await _hand('key enter');
   }
   await _greeted('32');
