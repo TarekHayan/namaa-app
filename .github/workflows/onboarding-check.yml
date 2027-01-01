@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel]
+        os: [macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults: &bash
@@ -98,9 +98,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {kind: iphone, part: 1, os: macos-26-intel, slow: 8}
-          - {kind: iphone, part: 2, os: macos-26-intel, slow: 8}
-          - {kind: ipad, part: 1, os: macos-26-intel, slow: 8}
+          - {kind: iphone, part: 1, os: macos-26, slow: 4}
+          - {kind: iphone, part: 2, os: macos-26, slow: 4}
+          - {kind: ipad, part: 1, os: macos-26, slow: 4}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     defaults: *bash
