@@ -4,15 +4,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:namaa/app/app_icon.dart';
 import 'package:namaa/app/namaa_localizations.dart';
+import 'package:namaa/app/namaa_voice.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
 import 'package:namaa/app/theme/namaa_theme.dart';
 import 'package:namaa/app/widgets/namaa_glass.dart';
 import 'package:namaa/app/widgets/namaa_theme_change.dart';
 import 'package:namaa/app/widgets/namaa_toast.dart';
+import 'package:namaa/foundation/account/about_user.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/settings/device_settings.dart';
 import 'package:namaa/foundation/settings/device_settings_cubit.dart';
-import 'package:namaa/l10n/namaa_strings.dart';
 
 /// Root of the Namaa app: what surrounds every place of [router].
 class NamaaApp extends StatelessWidget {
@@ -44,11 +45,16 @@ class NamaaApp extends StatelessWidget {
     providers: [
       BlocProvider.value(value: settings),
       BlocProvider.value(value: account),
+      BlocProvider(lazy: false, create: (_) => NamaaVoice(account)),
     ],
-    child: BlocBuilder<DeviceSettingsCubit, DeviceSettings>(builder: _app),
+    child: BlocBuilder<DeviceSettingsCubit, DeviceSettings>(
+      builder: (context, settings) => BlocBuilder<NamaaVoice, Gender?>(
+        builder: (context, voice) => _app(context, settings, voice),
+      ),
+    ),
   );
 
-  Widget _app(BuildContext context, DeviceSettings settings) =>
+  Widget _app(BuildContext context, DeviceSettings settings, Gender? voice) =>
       MaterialApp.router(
         title: 'Namaa',
         debugShowCheckedModeBanner: false,
@@ -60,8 +66,8 @@ class NamaaApp extends StatelessWidget {
           null => null,
           final language => Locale(language),
         },
-        supportedLocales: NamaaStrings.supportedLocales,
-        localizationsDelegates: namaaLocalizations,
+        supportedLocales: namaaLocales,
+        localizationsDelegates: namaaLocalizationsFor(voice),
         routerConfig: router,
         builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
           value: _systemBars(context),

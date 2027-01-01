@@ -12,10 +12,12 @@ import 'package:namaa/app/theme/identity_tokens.dart';
 import 'package:namaa/app/theme/namaa_motion.dart';
 import 'package:namaa/app/widgets/namaa_plant.dart';
 import 'package:namaa/app/widgets/namaa_spread.dart';
+import 'package:namaa/core/onboarding/onboarding_page.dart';
 import 'package:namaa/core/sign_in/sign_in_page.dart';
 import 'package:namaa/core/welcome/welcome_page.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/account/account_state.dart';
+import 'package:namaa/foundation/account/open_account.dart';
 import 'package:namaa/foundation/settings/device_settings_cubit.dart';
 
 abstract final class NamaaRoutes {
@@ -23,6 +25,7 @@ abstract final class NamaaRoutes {
   static const welcome = '/welcome';
   static const accountFailed = '/account-failed';
   static const signIn = '/sign-in';
+  static const onboarding = '/onboarding';
   static const today = '/';
 }
 
@@ -42,6 +45,11 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
   var launched = isNew();
   // Where the app opens from, when a page of getting in ends.
   Offset? openedFrom;
+  // Whom the steps ask. Kept, since their page is still built as it leaves.
+  OpenAccount? asked;
+  String? askedName;
+  // Signing in has the same background as the steps, and fades out under them.
+  var bySignIn = false;
   late final GoRouter router;
   return router = GoRouter(
     initialLocation: NamaaRoutes.launch,
@@ -52,6 +60,7 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
         NamaaRoutes.welcome,
         NamaaRoutes.accountFailed,
         NamaaRoutes.signIn,
+        NamaaRoutes.onboarding,
       };
       final place = state.matchedLocation;
       if (account.state is! SignedIn) openedFrom = null;
@@ -65,9 +74,18 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
         // An account whose data is on its way waits there too.
         SignedOut() || GettingReady() when place == NamaaRoutes.signIn => null,
         SignedOut() || GettingReady() => NamaaRoutes.signIn,
-        // The page ends itself: the drop of the code lands before the app
-        // opens.
-        SignedIn() when place == NamaaRoutes.signIn => null,
+        // Nothing else is reached before the account has said who the user
+        // is. The page of signing in ends itself: the drop of the code lands
+        // before the next page comes.
+        Onboarding()
+            when place == NamaaRoutes.signIn ||
+                place == NamaaRoutes.onboarding =>
+          null,
+        Onboarding() => NamaaRoutes.onboarding,
+        SignedIn()
+            when place == NamaaRoutes.signIn ||
+                place == NamaaRoutes.onboarding =>
+          null,
         SignedIn() => outside.contains(place) ? NamaaRoutes.today : null,
       };
     },
@@ -75,12 +93,15 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
     routes: [
       GoRoute(
         path: NamaaRoutes.launch,
-        builder: (context, state) => LaunchPage(
-          onDone: () {
-            launched = true;
-            router.refresh();
-          },
-        ),
+        builder: (context, state) {
+          bySignIn = false;
+          return LaunchPage(
+            onDone: () {
+              launched = true;
+              router.refresh();
+            },
+          );
+        },
       ),
       GoRoute(
         path: NamaaRoutes.welcome,
@@ -95,6 +116,7 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
           // router forgets it when it looks again at who uses the app, so the
           // page is of one kind with it and without it: it would be made anew.
           final plant = state.extra as NamaaPlantOnItsWay?;
+          bySignIn = true;
           return _fade(
             context,
             state,
@@ -107,6 +129,32 @@ GoRouter namaaRouter(AccountCubit account, DeviceSettingsCubit settings) {
             ),
             atOnce: plant != null,
           );
+        },
+      ),
+      GoRoute(
+        path: NamaaRoutes.onboarding,
+        pageBuilder: (context, state) {
+          switch (account.state) {
+            case Onboarding(account: final open, :final googleName):
+              asked = open;
+              askedName = googleName;
+            case AccountHere(account: final open):
+              if (!identical(open, asked)) askedName = null;
+              asked = open;
+            case AccountOpening() || AccountFailed() || SignedOut():
+              break;
+          }
+          final steps = OnboardingPage(
+            key: ObjectKey(asked),
+            account: asked!,
+            googleName: askedName,
+            over: bySignIn,
+            // Where the steps end.
+            onDone: () => router.go(NamaaRoutes.today),
+          );
+          return bySignIn
+              ? _over(context, state, steps)
+              : _fade(context, state, steps);
         },
       ),
       GoRoute(
@@ -151,6 +199,15 @@ Page<void> _fade(
       FadeTransition(opacity: animation, child: child),
   child: page,
 );
+
+/// The page draws its own way over the one before it.
+Page<void> _over(BuildContext context, GoRouterState state, Widget page) =>
+    CustomTransitionPage(
+      key: state.pageKey,
+      transitionDuration: NamaaMotion.of(context, OnboardingPage.leaving),
+      child: page,
+      transitionsBuilder: (context, animation, _, child) => child,
+    );
 
 /// The app opens as a circle, over the page that let the person in.
 Page<void> _spread(

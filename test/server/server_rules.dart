@@ -441,12 +441,14 @@ void serverRules(TestServer Function() findServer) {
     test('is told to the open devices of the account, without data', () async {
       final device = await server.signInDevice(me);
       final told =
-          "select payload::text as payload from realtime.messages "
-          "where topic = 'account:$me' and event = 'session_ended'";
+          // The id of the message itself is no data.
+          "select payload = jsonb_build_object('id', id) as empty "
+          "from realtime.messages where topic = 'account:$me' "
+          "and event = 'session_ended' order by inserted_at";
       final before = await server.admin(told);
       await end(device.session);
       final after = await server.admin(told);
-      expect(after.skip(before.length).map((m) => m['payload']), ['{}']);
+      expect(after.skip(before.length).map((m) => m['empty']), [true]);
     });
   });
 

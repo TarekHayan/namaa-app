@@ -45,6 +45,7 @@ class NamaaButton extends StatefulWidget {
     this.icon,
     this.work,
     this.busyLabel,
+    this.doneLabel,
     this.status = NamaaButtonStatus.idle,
     this.shortcut,
     this.haptic = true,
@@ -72,6 +73,9 @@ class NamaaButton extends StatefulWidget {
 
   /// The busy words of [NamaaWork.other], such as what is being made.
   final String? busyLabel;
+
+  /// The done words of [NamaaWork.other].
+  final String? doneLabel;
   final NamaaButtonStatus status;
 
   /// Desktop only: runs the button and is written inside it.
@@ -240,7 +244,11 @@ class _NamaaButtonState extends State<NamaaButton> {
       NamaaWork.edit => (NamaaActionIcons.pencil, strings.editing, null),
       NamaaWork.delete => (NamaaActionIcons.trash, strings.deleting, null),
       NamaaWork.share => (NamaaActionIcons.share, strings.sharing, null),
-      NamaaWork.other => (null, widget.busyLabel ?? strings.loading, null),
+      NamaaWork.other => (
+        null,
+        widget.busyLabel ?? strings.loading,
+        widget.doneLabel,
+      ),
     };
     return Stack(
       alignment: Alignment.center,

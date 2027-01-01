@@ -1,7 +1,8 @@
-name: Account check
+name: Onboarding check
 
-# The real app on each system, played by a real finger, mouse or keyboard: an
-# account is made, left, entered and recovered against a small server beside it. See `check/`. A commit can
+# The real app on each system, played by a real finger, mouse or keyboard: a new
+# account is asked who the user is, the app is killed in the middle and opened
+# again, against a small server beside it. See `check/`. A commit can
 # ask for some systems alone: [only android linux].
 #
 # Anyone can download what a public repository builds, so the pictures and the
@@ -9,18 +10,18 @@ name: Account check
 #   openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in X.enc -out X
 on:
   push:
-    branches: [account-check]
+    branches: [onboarding-check]
 
 permissions:
   contents: read
 
 concurrency:
-  group: account-check-${{ github.run_id }}
+  group: onboarding-check-${{ github.run_id }}
 
 env:
-  APP: -t check/account_check.dart --dart-define=NAMAA_SERVER_URL=http://127.0.0.1:54399 --dart-define=NAMAA_SERVER_KEY=none --dart-define=CHECK_CONTROL=http://127.0.0.1:54400
+  APP: -t check/onboarding_check.dart --dart-define=NAMAA_SERVER_URL=http://127.0.0.1:54399 --dart-define=NAMAA_SERVER_KEY=none --dart-define=CHECK_CONTROL=http://127.0.0.1:54400
   PASS: ${{ secrets.BUILD_PASSWORD }}
-  RUNS: '"all ar light" "after ar light" "waiting en dark" "all en dark" "after en dark"'
+  RUNS: '"new ar light" "middle ar light" "next ar light" "new en dark" "middle en dark" "next en dark"'
 
 jobs:
   mac:
@@ -29,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26]
+        os: [macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults: &bash
@@ -86,7 +87,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: account-${{ matrix.os }}
+          name: onboarding-${{ matrix.os }}
           path: out
           retention-days: 3
 
@@ -98,6 +99,7 @@ jobs:
       matrix:
         include:
           - {kind: iphone, part: 1, os: macos-26-intel, slow: 8}
+          - {kind: iphone, part: 2, os: macos-26-intel, slow: 8}
           - {kind: ipad, part: 1, os: macos-26-intel, slow: 8}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
@@ -124,32 +126,31 @@ jobs:
           print(all[-1]['udid'])
           print(all[-1]['name'], file=sys.stderr)"; }
           kind=${{ matrix.kind }}
-          # The one with the least to draw: no graphics card helps here.
-          if [ $kind = iphone ]; then PHONE=$(xcrun simctl create Small "iPhone SE (3rd generation)" || pick iPhone); else PHONE=$(pick iPad); fi
+          # The smallest one, and then the newest.
+          if [ "$kind ${{ matrix.part }}" = "iphone 1" ]; then PHONE=$(xcrun simctl create Small "iPhone SE (3rd generation)" || pick iPhone); elif [ $kind = iphone ]; then PHONE=$(pick iPhone); else PHONE=$(pick iPad); fi
           export PHONE
           xcrun simctl boot "$PHONE"
           xcrun simctl bootstatus "$PHONE" -b > /dev/null
           open -a Simulator; sleep 10
           xcrun simctl install "$PHONE" build/ios/iphonesimulator/Runner.app
-          # The first run is there to warm the simulator up.
-          case "$kind ${{ matrix.part }}" in
-            *) bash check/run.sh $kind "waiting en dark" || bad=1
-              # The question of the phone, whether to save the password, was seen
-              # once. From here on it would cover the pictures.
-              xcrun simctl shutdown "$PHONE"
-              at=~/Library/Developer/CoreSimulator/Devices/$PHONE/data
-              for f in $(find $at -name '*UserSettings.plist' -path '*ConfigurationProfiles*'); do
-                plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$f" && echo "no question from $(basename "$f")"
-              done
-              xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE" -b > /dev/null; sleep 5
-              bash check/run.sh $kind "all ar light" "after ar light" || bad=1
-              exit ${bad:-0} ;;
-          esac
+          # The question of the phone, whether to save the password, would cover
+          # the pictures.
+          xcrun simctl shutdown "$PHONE"
+          at=~/Library/Developer/CoreSimulator/Devices/$PHONE/data
+          for f in $(find $at -name '*UserSettings.plist' -path '*ConfigurationProfiles*'); do
+            plutil -replace restrictedBool.allowPasswordAutoFill.value -bool NO "$f" && echo "no question from $(basename "$f")"
+          done
+          xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE" -b > /dev/null; sleep 5
+          if [ ${{ matrix.part }} = 1 ]; then
+            bash check/run.sh $kind "new ar light" "middle ar light" "next ar light"
+          else
+            bash check/run.sh $kind "new en dark" "middle en dark" "next en dark"
+          fi
       - *lock
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: account-${{ matrix.kind }}-${{ matrix.part }}
+          name: onboarding-${{ matrix.kind }}-${{ matrix.part }}
           path: out
           retention-days: 3
 
@@ -197,7 +198,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: account-linux-${{ matrix.part }}
+          name: onboarding-linux-${{ matrix.part }}
           path: out
           retention-days: 3
 
@@ -231,7 +232,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: account-windows-${{ matrix.part }}
+          name: onboarding-windows-${{ matrix.part }}
           path: out
           retention-days: 3
 
@@ -314,6 +315,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: account-android-${{ matrix.api }}-${{ matrix.part }}
+          name: onboarding-android-${{ matrix.api }}-${{ matrix.part }}
           path: out
           retention-days: 3

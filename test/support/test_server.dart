@@ -209,14 +209,22 @@ extension SigningIn on LocalServer {
   Future<void> googleAnswers(String? email) => _auth({'google': email ?? ''});
 
   /// What the window of Google gives for [email]. With [carries] the token
-  /// has the hash of another nonce.
-  static GoogleToken googleToken(String email, {String? carries}) {
+  /// has the hash of another nonce. [fullName] and [name] are what Google
+  /// says the person is called.
+  static GoogleToken googleToken(
+    String email, {
+    String? carries,
+    String? fullName,
+    String? name,
+  }) {
     const nonce = 'the nonce of this run';
     String part(Object value) =>
         base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
     final claims = {
       'email': email,
       'nonce': '${sha256.convert(utf8.encode(carries ?? nonce))}',
+      'full_name': ?fullName,
+      'name': ?name,
     };
     return (
       idToken: '${part({'alg': 'none'})}.${part(claims)}.x',

@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:namaa/app/namaa_app.dart';
 import 'package:namaa/app/navigation/namaa_router.dart';
 import 'package:namaa/app/theme/identity_tokens.dart';
+import 'package:namaa/foundation/account/about_user.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
+import 'package:namaa/foundation/account/account_settings.dart';
 import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/account/open_account.dart';
 import 'package:namaa/foundation/account/sent_codes.dart';
@@ -14,6 +18,7 @@ import 'package:namaa/foundation/sync/sync_cubit.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import 'heard_errors.dart';
 import 'test_senses.dart';
 
 /// Who uses the app, as a test says it.
@@ -21,6 +26,12 @@ class TestAccount extends Cubit<AccountState> implements AccountCubit {
   TestAccount([super.state = const SignedOut()]);
 
   void now(AccountState state) => emit(state);
+
+  /// What was told to the reporter of the app.
+  final heard = HeardErrors();
+
+  @override
+  void report(Object error, StackTrace stack) => heard.report(error, stack);
 
   @override
   SentCodes codes = SentCodes();
@@ -61,6 +72,9 @@ class SomeAccount extends Fake implements OpenAccount {
   int places = 0;
 
   @override
+  final FakeSettings settings = FakeSettings();
+
+  @override
   final FakeSync sync = FakeSync();
 
   @override
@@ -68,6 +82,23 @@ class SomeAccount extends Fake implements OpenAccount {
 
   @override
   void left() => places--;
+}
+
+/// The settings of [SomeAccount]: who the user is, as the test says it.
+class FakeSettings extends Fake implements AccountSettingsStore {
+  AboutUser _now = const AboutUser();
+  final _changes = StreamController<AboutUser>.broadcast();
+
+  bool get heard => _changes.hasListener;
+
+  void says(AboutUser about) => _changes.add(_now = about);
+
+  @override
+  Stream<AboutUser> get about => Stream.multi((listener) {
+    listener.add(_now);
+    final changes = _changes.stream.listen(listener.add);
+    listener.onCancel = changes.cancel;
+  });
 }
 
 /// A synchronization that stands where the test says.

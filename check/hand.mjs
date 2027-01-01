@@ -23,6 +23,7 @@ const android = {
   hold: (x, y, ms) => later('adb', 'shell', 'input', 'swipe', x, y, x, y, ms),
   back: () => adb('shell', 'input', 'keyevent', 4),
   type: (text) => adb('shell', 'input', 'text', text),
+  key: (name) => adb('shell', 'input', 'keyevent', { backspace: 67, enter: 66 }[name]),
   // Back puts the keyboard away first, where there is one.
   keyboard: async () => (await adb('shell', 'dumpsys', 'input_method')).includes('mInputShown=true') ? 'shown' : 'hidden',
   tilt: pull,
@@ -44,7 +45,7 @@ const android = {
 // The window has no frame of the system, so a place in the app is one in it.
 const window = async () => (await run('xdotool', 'search', '--onlyvisible', '--name', '^Namaa$')).split('\n').pop();
 const to = async (x, y) => run('xdotool', 'mousemove', '--window', await window(), x, y);
-const names = { tab: 'Tab', esc: 'Escape', space: 'space', enter: 'Return', up: 'Up', down: 'Down', left: 'Left', right: 'Right' };
+const names = { tab: 'Tab', esc: 'Escape', space: 'space', enter: 'Return', backspace: 'BackSpace', up: 'Up', down: 'Down', left: 'Left', right: 'Right' };
 const linux = {
   tap: async (x, y) => { await to(x, y); await wait(40); await run('xdotool', 'click', 1); },
   move: to,
@@ -77,6 +78,14 @@ const mac = by('./hand');
 const windows = by('python', 'check/hand.py');
 
 const iphone = {
+  key: async (name) => {
+    try {
+      await run('osascript', '-e', 'tell application "Simulator" to activate', '-e', `tell application "System Events" to key code ${{ backspace: 51, enter: 36 }[name]}`);
+    } catch (error) {
+      console.log(`the simulator hears no key: ${error.message.slice(0, 300)}`);
+      return 'no';
+    }
+  },
   // The keyboard of this Mac, which the simulator hears.
   type: async (text) => {
     try {

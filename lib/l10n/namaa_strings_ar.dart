@@ -735,4 +735,256 @@ class NamaaStringsAr extends NamaaStrings {
     );
     return '$_temp0';
   }
+
+  @override
+  String get onboardingOpeningWord1 => 'خلّينا';
+
+  @override
+  String get onboardingOpeningWord2 => 'نعرفك';
+
+  @override
+  String get onboardingOpeningWord3 => 'أكتر';
+
+  @override
+  String get onboardingOpeningSentence => 'خلّينا نعرفك أكتر';
+
+  @override
+  String get onboardingNameTitle => 'اسمك إيه؟';
+
+  @override
+  String get onboardingFirstNameLabel => 'الاسم الأول';
+
+  @override
+  String get onboardingFamilyNameLabel => 'اسم العيلة';
+
+  @override
+  String get onboardingFirstNameGhost => 'اسمك';
+
+  @override
+  String get onboardingFamilyNameGhost => 'عيلتك';
+
+  @override
+  String get onboardingFirstNameMissing => 'الاسم الأول ناقص';
+
+  @override
+  String get onboardingFamilyNameMissing => 'اسم العيلة ناقص';
+
+  @override
+  String get onboardingNameLettersOnly => 'الاسم حروف بس';
+
+  @override
+  String get onboardingNameTooLong => 'أطول اسم 20 حرف';
+
+  @override
+  String get onboardingMainButton => 'نكمّل';
+
+  @override
+  String get onboardingMainButtonDone => 'اتحفظ';
+
+  @override
+  String get onboardingNotYourAccount => 'مش حسابك؟';
+
+  @override
+  String get onboardingSignOutLink => 'تسجيل الخروج';
+
+  @override
+  String get onboardingGenderTitle => 'نكلّمك إزاي؟';
+
+  @override
+  String get onboardingGenderMale => 'ذكر';
+
+  @override
+  String get onboardingGenderFemale => 'أنثى';
+
+  @override
+  String get onboardingBirthTitle => 'عيد ميلادك إمتى؟';
+
+  @override
+  String get onboardingBirthDay => 'اليوم';
+
+  @override
+  String get onboardingBirthMonth => 'الشهر';
+
+  @override
+  String get onboardingBirthYear => 'السنة';
+
+  @override
+  String get onboardingBirthOptional => 'اختياري.';
+
+  @override
+  String get onboardingBirthWhy => 'عشان نحتفل بعيد ميلادك';
+
+  @override
+  String get onboardingBirthClear => 'مسح التاريخ';
+
+  @override
+  String get onboardingBirthYearMissing => 'السنة ناقصة';
+
+  @override
+  String get onboardingBirthNotComplete => 'التاريخ مش كامل';
+
+  @override
+  String get onboardingBirthNotRight => 'التاريخ مش مظبوط';
+
+  @override
+  String get onboardingBirthYearDigits => 'السنة 4 أرقام، زي 1998';
+
+  @override
+  String onboardingBirthNoSuchDay(String month, String day) {
+    return '$month مفيهوش يوم $day';
+  }
+
+  @override
+  String onboardingBirthNoSuchDayInYear(String month, String year, String day) {
+    return '$month $year مفيهوش يوم $day';
+  }
+
+  @override
+  String get onboardingGreeting => 'اتشرفنا يا';
+}
+
+/// The translations for Arabic (`ar_Femn`).
+class NamaaStringsArFemn extends NamaaStringsAr {
+  NamaaStringsArFemn() : super('ar_Femn');
+
+  @override
+  String get close => 'اقفلي';
+
+  @override
+  String get clear => 'امسحي';
+
+  @override
+  String get retry => 'جرّبي تاني';
+
+  @override
+  String get undo => 'رجّعيها';
+
+  @override
+  String get markDone => 'علّمي إنها خلصت';
+
+  @override
+  String get dateEmpty => 'التاريخ فاضي. اختاري اليوم';
+
+  @override
+  String get dateUnclear => 'التاريخ مش مفهوم. اكتبيه كده: 23/12/2026';
+
+  @override
+  String get datePast => 'اليوم ده فات. اختاري النهارده أو بعده';
+
+  @override
+  String get chooseDate => 'اختاري التاريخ';
+
+  @override
+  String get chooseTime => 'اختاري الوقت';
+
+  @override
+  String get timeUnclear => 'الوقت مش مفهوم. اكتبيه كده: 4:52';
+
+  @override
+  String get progressStopped => 'وقف. جرّبي تاني';
+
+  @override
+  String get add => 'ضيفي';
+
+  @override
+  String get openSidebar => 'افتحي الشريط';
+
+  @override
+  String get foldSidebar => 'اقفلي الشريط';
+
+  @override
+  String get windowMinimize => 'صغّري';
+
+  @override
+  String get windowMaximize => 'كبّري';
+
+  @override
+  String get windowRestore => 'رجّعي الحجم';
+
+  @override
+  String get windowClose => 'اقفلي';
+
+  @override
+  String get pageMissingHint => 'ارجعي وكمّلي عادي';
+
+  @override
+  String get commonUnexpected => 'حصلت مشكلة. جرّبي تاني.';
+
+  @override
+  String get signOutButton => 'اخرجي';
+
+  @override
+  String get signOutTitle => 'تخرجي من حسابك؟';
+
+  @override
+  String get signOutSaved => 'حاجتك محفوظة على حسابك، وهتلاقيها لما ترجعي.';
+
+  @override
+  String signOutSavesFirst(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'فيه $count حاجة لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرجي.',
+      many:
+          'فيه $count حاجة لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرجي.',
+      few:
+          'فيه $count حاجات لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرجي.',
+      two: 'فيه حاجتين لسه ما اتحفظوش. هنحفظهم على حسابك الأول، وبعدها تخرجي.',
+      one: 'فيه حاجة واحدة لسه ما اتحفظتش. هنحفظها على حسابك الأول، وبعدها تخرجي.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String signOutOffline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'فيه $count حاجة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخلي تاني منه.',
+      many:
+          'فيه $count حاجة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخلي تاني منه.',
+      few:
+          'فيه $count حاجات لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخلي تاني منه.',
+      two: 'فيه حاجتين لسه ما اتحفظوش على حسابك. هيفضلوا على الجهاز ده لحد ما تدخلي تاني منه.',
+      one: 'فيه حاجة واحدة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخلي تاني منه.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get onboardingFirstNameMissing => 'اكتبي اسمك الأول';
+
+  @override
+  String get onboardingFamilyNameMissing => 'اكتبي اسم العيلة';
+
+  @override
+  String get onboardingMainButton => 'كمّلي';
+
+  @override
+  String get onboardingBirthWhy => 'عشان نقولك كل سنة وإنتي طيبة';
+
+  @override
+  String get onboardingBirthYearMissing => 'اكتبي السنة كمان';
+}
+
+/// The translations for Arabic (`ar_Masc`).
+class NamaaStringsArMasc extends NamaaStringsAr {
+  NamaaStringsArMasc() : super('ar_Masc');
+
+  @override
+  String get onboardingFirstNameMissing => 'اكتب اسمك الأول';
+
+  @override
+  String get onboardingFamilyNameMissing => 'اكتب اسم العيلة';
+
+  @override
+  String get onboardingMainButton => 'كمّل';
+
+  @override
+  String get onboardingBirthWhy => 'عشان نقولك كل سنة وإنت طيب';
+
+  @override
+  String get onboardingBirthYearMissing => 'اكتب السنة كمان';
 }

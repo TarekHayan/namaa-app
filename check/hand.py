@@ -34,7 +34,7 @@ while window and not ours(window):
 if not window:
     sys.exit('the app has no window')
 
-KEYS = {'tab': 0x09, 'esc': 0x1B, 'space': 0x20, 'enter': 0x0D, 'left': 0x25, 'up': 0x26, 'right': 0x27, 'down': 0x28}
+KEYS = {'backspace': 0x08, 'tab': 0x09, 'esc': 0x1B, 'space': 0x20, 'enter': 0x0D, 'left': 0x25, 'up': 0x26, 'right': 0x27, 'down': 0x28}
 
 
 def to(x, y):
@@ -55,9 +55,30 @@ def key(name):
     time.sleep(.035)
 
 
+class Key(ctypes.Structure):
+    _fields_ = [('code', wintypes.WORD), ('scan', wintypes.WORD), ('flags', wintypes.DWORD),
+                ('time', wintypes.DWORD), ('extra', ctypes.c_size_t), ('rest', ctypes.c_byte * 8)]
+
+
+class Input(ctypes.Structure):
+    _fields_ = [('kind', wintypes.DWORD), ('key', Key)]
+
+
+def unicode(letter):
+    for flags in (4, 6):
+        one = Input(1, Key(0, ord(letter), flags, 0, 0))
+        if user.SendInput(1, ctypes.byref(one), ctypes.sizeof(Input)) != 1:
+            sys.exit(f'not typed: {letter}')
+        time.sleep(.035)
+
+
 def write(text):
     for letter in text:
         what = user.VkKeyScanW(ctypes.c_wchar(letter))
+        if what & 0xFFFF == 0xFFFF:
+            # No key of this keyboard has it, such as Arabic on an English one.
+            unicode(letter)
+            continue
         shift = what >> 8 & 1
         if shift:
             user.keybd_event(0x10, user.MapVirtualKeyW(0x10, 0), 0, 0)

@@ -37,7 +37,7 @@ void main() {
   }
 
   void expectOpen() {
-    expect(device.account.state, isA<SignedIn>());
+    expect(device.account.state, isA<Onboarding>());
     expect(device.settings.state.endedByServer, isFalse);
     expect(device.session.accountId, me);
   }

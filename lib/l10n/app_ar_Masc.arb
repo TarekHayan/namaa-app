@@ -1,0 +1,8 @@
+{
+  "@@locale": "ar_Masc",
+  "onboardingFirstNameMissing": "اكتب اسمك الأول",
+  "onboardingFamilyNameMissing": "اكتب اسم العيلة",
+  "onboardingMainButton": "كمّل",
+  "onboardingBirthWhy": "عشان نقولك كل سنة وإنت طيب",
+  "onboardingBirthYearMissing": "اكتب السنة كمان"
+}

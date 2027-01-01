@@ -1,0 +1,2590 @@
+{
+ "_about": "x, y, width, height in logical pixels from the top left, measured in Arabic (right to left). English is the mirror for everything except the words, whose widths differ: see 'english'. words: center_x, baseline_y, width and font_size of a big word after every motion has ended; stretched = it can be stretched with the kashida. text is [size, line height]. day, month and year are the boxes of the digits; their bottom edge is the line. Example name: سارة محمود / Sara Hassan.",
+ "mobile_390x844": {
+  "lead_in": {
+   "words": {
+    "word_1": {
+     "center_x": 276.2,
+     "baseline_y": 316.4,
+     "width": 171.6,
+     "font_size": 89.3,
+     "stretched": false
+    },
+    "word_2": {
+     "center_x": 195,
+     "baseline_y": 434.3,
+     "width": 334,
+     "font_size": 89.3,
+     "stretched": true
+    },
+    "word_3": {
+     "center_x": 299,
+     "baseline_y": 552.3,
+     "width": 126,
+     "font_size": 89.3,
+     "stretched": false
+    }
+   }
+  },
+  "name_empty": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [24, 72, 342, 40],
+    "text": [28, 40]
+   },
+   "first_line": {
+    "box": [24, 254, 342, 148]
+   },
+   "first_label": {
+    "box": [303.2, 232, 62.8, 22],
+    "text": [14, 22]
+   },
+   "family_line": {
+    "box": [24, 436, 342, 148]
+   },
+   "family_label": {
+    "box": [306.1, 414, 59.9, 22],
+    "text": [14, 22]
+   },
+   "main_button": {
+    "box": [24, 728, 342, 56],
+    "text": [16, 24]
+   },
+   "sign_out_line": {
+    "box": [24, 784, 342, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 197,
+     "baseline_y": 359.9,
+     "width": 322,
+     "font_size": 122.5,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 197,
+     "baseline_y": 541.9,
+     "width": 322,
+     "font_size": 127.6,
+     "stretched": true
+    }
+   }
+  },
+  "name_filled": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [24, 72, 342, 40],
+    "text": [28, 40]
+   },
+   "first_line": {
+    "box": [24, 254, 342, 148]
+   },
+   "first_label": {
+    "box": [303.2, 232, 62.8, 22],
+    "text": [14, 22]
+   },
+   "family_line": {
+    "box": [24, 436, 342, 148]
+   },
+   "family_label": {
+    "box": [306.1, 414, 59.9, 22],
+    "text": [14, 22]
+   },
+   "main_button": {
+    "box": [24, 728, 342, 56],
+    "text": [16, 24]
+   },
+   "sign_out_line": {
+    "box": [24, 784, 342, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 197,
+     "baseline_y": 359.9,
+     "width": 322,
+     "font_size": 127.6,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 197,
+     "baseline_y": 541.9,
+     "width": 322,
+     "font_size": 108.8,
+     "stretched": true
+    }
+   }
+  },
+  "gender": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [318, 8, 56, 56]
+   },
+   "name_place": {
+    "box": [24, 72, 342, 48]
+   },
+   "question": {
+    "box": [24, 120, 342, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [0, 160, 390, 342]
+   },
+   "female_area": {
+    "box": [0, 502, 390, 342]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 195,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 195,
+     "baseline_y": 357,
+     "width": 136.2,
+     "font_size": 104,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 195,
+     "baseline_y": 699,
+     "width": 159.3,
+     "font_size": 104,
+     "stretched": true
+    }
+   }
+  },
+  "gender_came_back": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [318, 8, 56, 56]
+   },
+   "name_place": {
+    "box": [24, 72, 342, 48]
+   },
+   "question": {
+    "box": [24, 120, 342, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [0, 160, 390, 342]
+   },
+   "female_area": {
+    "box": [0, 502, 390, 342]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 195,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 195,
+     "baseline_y": 357,
+     "width": 136.2,
+     "font_size": 104,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 195,
+     "baseline_y": 699,
+     "width": 247,
+     "font_size": 104,
+     "stretched": true
+    }
+   }
+  },
+  "birthday_filled": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [318, 8, 56, 56]
+   },
+   "name_place": {
+    "box": [24, 72, 342, 48]
+   },
+   "question": {
+    "box": [24, 120, 342, 34],
+    "text": [22, 34]
+   },
+   "day": {
+    "box": [287.5, 367.2, 78.5, 77.7],
+    "text": [62.6263, 62.6263]
+   },
+   "month": {
+    "box": [193, 367.2, 78.5, 77.7],
+    "text": [62.6263, 62.6263]
+   },
+   "year": {
+    "box": [24, 367.2, 153, 77.7],
+    "text": [62.6263, 62.6263]
+   },
+   "day_label": {
+    "box": [313.7, 452.8, 26.2, 22],
+    "text": [14, 22]
+   },
+   "month_label": {
+    "box": [217.8, 452.8, 28.9, 22],
+    "text": [14, 22]
+   },
+   "year_label": {
+    "box": [85.1, 452.8, 30.8, 22],
+    "text": [14, 22]
+   },
+   "helper": {
+    "box": [24, 494.8, 342, 44],
+    "text": [14, 22]
+   },
+   "clear_button": {
+    "box": [46, 494.8, 44, 44]
+   },
+   "main_button": {
+    "box": [24, 776, 342, 56],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 195,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    }
+   }
+  },
+  "greeting": {
+   "sentence": {
+    "box": [24, 277, 342, 42],
+    "text": [30, 42]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 195,
+     "baseline_y": 465,
+     "width": 342,
+     "font_size": 140,
+     "stretched": true
+    }
+   }
+  },
+  "app": {
+   "sentence": {
+    "box": [236, 80, 130, 38],
+    "text": [26, 38]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 204.6,
+     "baseline_y": 108.1,
+     "width": 48.2,
+     "font_size": 26,
+     "stretched": true
+    }
+   }
+  },
+  "gender_chosen_moment": {
+   "words": {
+    "first_name": {
+     "center_x": 195,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 195,
+     "baseline_y": 517,
+     "width": 334,
+     "font_size": 140,
+     "stretched": true
+    }
+   }
+  },
+  "name_keyboard_300": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "first_line": {
+    "box": [24, 86, 342, 148]
+   },
+   "first_label": {
+    "box": [303.2, 64, 62.8, 22],
+    "text": [14, 22]
+   },
+   "family_line": {
+    "box": [24, 260, 342, 148]
+   },
+   "family_label": {
+    "box": [306.1, 238, 59.9, 22],
+    "text": [14, 22]
+   },
+   "main_button": {
+    "box": [24, 432, 342, 56],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 197,
+     "baseline_y": 191.9,
+     "width": 322,
+     "font_size": 127.6,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 197,
+     "baseline_y": 365.9,
+     "width": 322,
+     "font_size": 127.6,
+     "stretched": true
+    }
+   }
+  },
+  "birthday_keyboard_300": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [318, 8, 56, 56]
+   },
+   "question": {
+    "box": [24, 64, 342, 34],
+    "text": [22, 34]
+   },
+   "day": {
+    "box": [287.5, 197.2, 78.5, 77.7],
+    "text": [62.6263, 62.6263]
+   },
+   "month": {
+    "box": [193, 197.2, 78.5, 77.7],
+    "text": [62.6263, 62.6263]
+   },
+   "year": {
+    "box": [24, 197.2, 153, 77.7],
+    "text": [62.6263, 62.6263]
+   },
+   "day_label": {
+    "box": [313.7, 282.8, 26.2, 22],
+    "text": [14, 22]
+   },
+   "month_label": {
+    "box": [217.8, 282.8, 28.9, 22],
+    "text": [14, 22]
+   },
+   "year_label": {
+    "box": [85.1, 282.8, 30.8, 22],
+    "text": [14, 22]
+   },
+   "helper": {
+    "box": [24, 308.8, 342, 44],
+    "text": [14, 22]
+   },
+   "clear_button": {
+    "box": [46, 308.8, 44, 44]
+   },
+   "main_button": {
+    "box": [24, 476, 342, 56],
+    "text": [16, 24]
+   },
+   "words": {}
+  }
+ },
+ "mobile_360x640": {
+  "lead_in": {
+   "words": {
+    "word_1": {
+     "center_x": 253.9,
+     "baseline_y": 223,
+     "width": 156.2,
+     "font_size": 81.3,
+     "stretched": false
+    },
+    "word_2": {
+     "center_x": 180,
+     "baseline_y": 330.3,
+     "width": 304,
+     "font_size": 81.3,
+     "stretched": true
+    },
+    "word_3": {
+     "center_x": 274.7,
+     "baseline_y": 437.7,
+     "width": 114.7,
+     "font_size": 81.3,
+     "stretched": false
+    }
+   }
+  },
+  "name_empty": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [24, 72, 312, 40],
+    "text": [28, 40]
+   },
+   "first_line": {
+    "box": [24, 152, 312, 148]
+   },
+   "first_label": {
+    "box": [273.2, 130, 62.8, 22],
+    "text": [14, 22]
+   },
+   "family_line": {
+    "box": [24, 334, 312, 148]
+   },
+   "family_label": {
+    "box": [276.1, 312, 59.9, 22],
+    "text": [14, 22]
+   },
+   "main_button": {
+    "box": [24, 524, 312, 56],
+    "text": [16, 24]
+   },
+   "sign_out_line": {
+    "box": [24, 580, 312, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 182,
+     "baseline_y": 257.9,
+     "width": 292,
+     "font_size": 111.1,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 182,
+     "baseline_y": 439.9,
+     "width": 292,
+     "font_size": 117.2,
+     "stretched": true
+    }
+   }
+  },
+  "name_filled": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [24, 72, 312, 40],
+    "text": [28, 40]
+   },
+   "first_line": {
+    "box": [24, 152, 312, 148]
+   },
+   "first_label": {
+    "box": [273.2, 130, 62.8, 22],
+    "text": [14, 22]
+   },
+   "family_line": {
+    "box": [24, 334, 312, 148]
+   },
+   "family_label": {
+    "box": [276.1, 312, 59.9, 22],
+    "text": [14, 22]
+   },
+   "main_button": {
+    "box": [24, 524, 312, 56],
+    "text": [16, 24]
+   },
+   "sign_out_line": {
+    "box": [24, 580, 312, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 182,
+     "baseline_y": 257.9,
+     "width": 292,
+     "font_size": 127.6,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 182,
+     "baseline_y": 439.9,
+     "width": 292,
+     "font_size": 98.7,
+     "stretched": true
+    }
+   }
+  },
+  "gender": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [288, 8, 56, 56]
+   },
+   "name_place": {
+    "box": [24, 72, 312, 48]
+   },
+   "question": {
+    "box": [24, 120, 312, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [0, 160, 360, 240]
+   },
+   "female_area": {
+    "box": [0, 400, 360, 240]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 180,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 180,
+     "baseline_y": 306,
+     "width": 136.2,
+     "font_size": 104,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 180,
+     "baseline_y": 546,
+     "width": 159.3,
+     "font_size": 104,
+     "stretched": true
+    }
+   }
+  },
+  "gender_came_back": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [288, 8, 56, 56]
+   },
+   "name_place": {
+    "box": [24, 72, 312, 48]
+   },
+   "question": {
+    "box": [24, 120, 312, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [0, 160, 360, 240]
+   },
+   "female_area": {
+    "box": [0, 400, 360, 240]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 180,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 180,
+     "baseline_y": 306,
+     "width": 136.2,
+     "font_size": 104,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 180,
+     "baseline_y": 546,
+     "width": 247,
+     "font_size": 104,
+     "stretched": true
+    }
+   }
+  },
+  "birthday_filled": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [288, 8, 56, 56]
+   },
+   "name_place": {
+    "box": [24, 72, 312, 48]
+   },
+   "question": {
+    "box": [24, 120, 312, 34],
+    "text": [22, 34]
+   },
+   "day": {
+    "box": [265.1, 268.9, 70.9, 70.1],
+    "text": [56.5657, 56.5657]
+   },
+   "month": {
+    "box": [178.2, 268.9, 70.9, 70.1],
+    "text": [56.5657, 56.5657]
+   },
+   "year": {
+    "box": [24, 268.9, 138.2, 70.1],
+    "text": [56.5657, 56.5657]
+   },
+   "day_label": {
+    "box": [287.5, 347.1, 26.2, 22],
+    "text": [14, 22]
+   },
+   "month_label": {
+    "box": [199.2, 347.1, 28.9, 22],
+    "text": [14, 22]
+   },
+   "year_label": {
+    "box": [77.7, 347.1, 30.8, 22],
+    "text": [14, 22]
+   },
+   "helper": {
+    "box": [24, 389.1, 312, 44],
+    "text": [14, 22]
+   },
+   "clear_button": {
+    "box": [31, 389.1, 44, 44]
+   },
+   "main_button": {
+    "box": [24, 572, 312, 56],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 180,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    }
+   }
+  },
+  "greeting": {
+   "sentence": {
+    "box": [24, 175, 312, 42],
+    "text": [30, 42]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 180,
+     "baseline_y": 363,
+     "width": 312,
+     "font_size": 140,
+     "stretched": true
+    }
+   }
+  },
+  "app": {
+   "sentence": {
+    "box": [206, 80, 130, 38],
+    "text": [26, 38]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 174.6,
+     "baseline_y": 108.1,
+     "width": 48.2,
+     "font_size": 26,
+     "stretched": true
+    }
+   }
+  },
+  "gender_chosen_moment": {
+   "words": {
+    "first_name": {
+     "center_x": 180,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 180,
+     "baseline_y": 408.8,
+     "width": 304,
+     "font_size": 115.2,
+     "stretched": true
+    }
+   }
+  },
+  "name_keyboard_300": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "first_line": {
+    "box": [24, 86, 312, 62]
+   },
+   "first_label": {
+    "box": [273.2, 64, 62.8, 22],
+    "text": [14, 22]
+   },
+   "family_line": {
+    "box": [24, 174, 312, 62]
+   },
+   "family_label": {
+    "box": [276.1, 152, 59.9, 22],
+    "text": [14, 22]
+   },
+   "main_button": {
+    "box": [24, 260, 312, 56],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 182,
+     "baseline_y": 130.4,
+     "width": 292,
+     "font_size": 53.4,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 182,
+     "baseline_y": 218.4,
+     "width": 292,
+     "font_size": 53.4,
+     "stretched": true
+    }
+   }
+  },
+  "birthday_keyboard_300": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [288, 8, 56, 56]
+   },
+   "question": {
+    "box": [24, 64, 312, 34],
+    "text": [22, 34]
+   },
+   "day": {
+    "box": [265.1, 98.9, 70.9, 70.1],
+    "text": [56.5657, 56.5657]
+   },
+   "month": {
+    "box": [178.2, 98.9, 70.9, 70.1],
+    "text": [56.5657, 56.5657]
+   },
+   "year": {
+    "box": [24, 98.9, 138.2, 70.1],
+    "text": [56.5657, 56.5657]
+   },
+   "day_label": {
+    "box": [287.5, 177.1, 26.2, 22],
+    "text": [14, 22]
+   },
+   "month_label": {
+    "box": [199.2, 177.1, 28.9, 22],
+    "text": [14, 22]
+   },
+   "year_label": {
+    "box": [77.7, 177.1, 30.8, 22],
+    "text": [14, 22]
+   },
+   "helper": {
+    "box": [24, 203.1, 312, 44],
+    "text": [14, 22]
+   },
+   "clear_button": {
+    "box": [31, 203.1, 44, 44]
+   },
+   "main_button": {
+    "box": [24, 272, 312, 56],
+    "text": [16, 24]
+   },
+   "words": {}
+  }
+ },
+ "mobile_430x932": {
+  "lead_in": {
+   "words": {
+    "word_1": {
+     "center_x": 305.9,
+     "baseline_y": 348.9,
+     "width": 192.2,
+     "font_size": 100,
+     "stretched": false
+    },
+    "word_2": {
+     "center_x": 215,
+     "baseline_y": 481,
+     "width": 374,
+     "font_size": 100,
+     "stretched": true
+    },
+    "word_3": {
+     "center_x": 331.5,
+     "baseline_y": 613.1,
+     "width": 141.1,
+     "font_size": 100,
+     "stretched": false
+    }
+   }
+  },
+  "name_empty": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [24, 72, 382, 40],
+    "text": [28, 40]
+   },
+   "first_line": {
+    "box": [24, 298, 382, 148]
+   },
+   "first_label": {
+    "box": [343.2, 276, 62.8, 22],
+    "text": [14, 22]
+   },
+   "family_line": {
+    "box": [24, 480, 382, 148]
+   },
+   "family_label": {
+    "box": [346.1, 458, 59.9, 22],
+    "text": [14, 22]
+   },
+   "main_button": {
+    "box": [24, 816, 382, 56],
+    "text": [16, 24]
+   },
+   "sign_out_line": {
+    "box": [24, 872, 382, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 217,
+     "baseline_y": 403.9,
+     "width": 362,
+     "font_size": 127.6,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 217,
+     "baseline_y": 585.9,
+     "width": 362,
+     "font_size": 127.6,
+     "stretched": true
+    }
+   }
+  },
+  "name_filled": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [24, 72, 382, 40],
+    "text": [28, 40]
+   },
+   "first_line": {
+    "box": [24, 298, 382, 148]
+   },
+   "first_label": {
+    "box": [343.2, 276, 62.8, 22],
+    "text": [14, 22]
+   },
+   "family_line": {
+    "box": [24, 480, 382, 148]
+   },
+   "family_label": {
+    "box": [346.1, 458, 59.9, 22],
+    "text": [14, 22]
+   },
+   "main_button": {
+    "box": [24, 816, 382, 56],
+    "text": [16, 24]
+   },
+   "sign_out_line": {
+    "box": [24, 872, 382, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 217,
+     "baseline_y": 403.9,
+     "width": 362,
+     "font_size": 127.6,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 217,
+     "baseline_y": 585.9,
+     "width": 362,
+     "font_size": 122.3,
+     "stretched": true
+    }
+   }
+  },
+  "gender": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [358, 8, 56, 56]
+   },
+   "name_place": {
+    "box": [24, 72, 382, 48]
+   },
+   "question": {
+    "box": [24, 120, 382, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [0, 160, 430, 386]
+   },
+   "female_area": {
+    "box": [0, 546, 430, 386]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 215,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 215,
+     "baseline_y": 379,
+     "width": 136.2,
+     "font_size": 104,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 215,
+     "baseline_y": 765,
+     "width": 159.3,
+     "font_size": 104,
+     "stretched": true
+    }
+   }
+  },
+  "gender_came_back": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [358, 8, 56, 56]
+   },
+   "name_place": {
+    "box": [24, 72, 382, 48]
+   },
+   "question": {
+    "box": [24, 120, 382, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [0, 160, 430, 386]
+   },
+   "female_area": {
+    "box": [0, 546, 430, 386]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 215,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 215,
+     "baseline_y": 379,
+     "width": 136.2,
+     "font_size": 104,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 215,
+     "baseline_y": 765,
+     "width": 247,
+     "font_size": 104,
+     "stretched": true
+    }
+   }
+  },
+  "birthday_filled": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [358, 8, 56, 56]
+   },
+   "name_place": {
+    "box": [24, 72, 382, 48]
+   },
+   "question": {
+    "box": [24, 120, 382, 34],
+    "text": [22, 34]
+   },
+   "day": {
+    "box": [317.4, 410.3, 88.6, 79.4],
+    "text": [64, 64]
+   },
+   "month": {
+    "box": [212.8, 410.3, 88.6, 79.4],
+    "text": [64, 64]
+   },
+   "year": {
+    "box": [24, 410.3, 172.8, 79.4],
+    "text": [64, 64]
+   },
+   "day_label": {
+    "box": [348.6, 497.7, 26.2, 22],
+    "text": [14, 22]
+   },
+   "month_label": {
+    "box": [242.6, 497.7, 28.9, 22],
+    "text": [14, 22]
+   },
+   "year_label": {
+    "box": [95, 497.7, 30.8, 22],
+    "text": [14, 22]
+   },
+   "helper": {
+    "box": [24, 539.7, 382, 44],
+    "text": [14, 22]
+   },
+   "clear_button": {
+    "box": [66, 539.7, 44, 44]
+   },
+   "main_button": {
+    "box": [24, 864, 382, 56],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 215,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    }
+   }
+  },
+  "greeting": {
+   "sentence": {
+    "box": [24, 321, 382, 42],
+    "text": [30, 42]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 215,
+     "baseline_y": 509,
+     "width": 382,
+     "font_size": 140,
+     "stretched": true
+    }
+   }
+  },
+  "app": {
+   "sentence": {
+    "box": [276, 80, 130, 38],
+    "text": [26, 38]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 244.6,
+     "baseline_y": 108.1,
+     "width": 48.2,
+     "font_size": 26,
+     "stretched": true
+    }
+   }
+  },
+  "gender_chosen_moment": {
+   "words": {
+    "first_name": {
+     "center_x": 215,
+     "baseline_y": 105.5,
+     "width": 70.5,
+     "font_size": 38,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 215,
+     "baseline_y": 561,
+     "width": 374,
+     "font_size": 140,
+     "stretched": true
+    }
+   }
+  },
+  "name_keyboard_300": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "first_line": {
+    "box": [24, 86, 382, 148]
+   },
+   "first_label": {
+    "box": [343.2, 64, 62.8, 22],
+    "text": [14, 22]
+   },
+   "family_line": {
+    "box": [24, 260, 382, 148]
+   },
+   "family_label": {
+    "box": [346.1, 238, 59.9, 22],
+    "text": [14, 22]
+   },
+   "main_button": {
+    "box": [24, 432, 382, 56],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 217,
+     "baseline_y": 191.9,
+     "width": 362,
+     "font_size": 127.6,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 217,
+     "baseline_y": 365.9,
+     "width": 362,
+     "font_size": 127.6,
+     "stretched": true
+    }
+   }
+  },
+  "birthday_keyboard_300": {
+   "language_button": {
+    "box": [24, 12, 112, 48],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [358, 8, 56, 56]
+   },
+   "question": {
+    "box": [24, 64, 382, 34],
+    "text": [22, 34]
+   },
+   "day": {
+    "box": [317.4, 240.3, 88.6, 79.4],
+    "text": [64, 64]
+   },
+   "month": {
+    "box": [212.8, 240.3, 88.6, 79.4],
+    "text": [64, 64]
+   },
+   "year": {
+    "box": [24, 240.3, 172.8, 79.4],
+    "text": [64, 64]
+   },
+   "day_label": {
+    "box": [348.6, 327.7, 26.2, 22],
+    "text": [14, 22]
+   },
+   "month_label": {
+    "box": [242.6, 327.7, 28.9, 22],
+    "text": [14, 22]
+   },
+   "year_label": {
+    "box": [95, 327.7, 30.8, 22],
+    "text": [14, 22]
+   },
+   "helper": {
+    "box": [24, 353.7, 382, 44],
+    "text": [14, 22]
+   },
+   "clear_button": {
+    "box": [66, 353.7, 44, 44]
+   },
+   "main_button": {
+    "box": [24, 564, 382, 56],
+    "text": [16, 24]
+   },
+   "words": {}
+  }
+ },
+ "desktop_1280x720": {
+  "lead_in": {
+   "words": {
+    "word_1": {
+     "center_x": 1099.2,
+     "baseline_y": 392.5,
+     "width": 249.6,
+     "font_size": 129.9,
+     "stretched": false
+    },
+    "word_2": {
+     "center_x": 606.8,
+     "baseline_y": 392.5,
+     "width": 657.3,
+     "font_size": 129.9,
+     "stretched": true
+    },
+    "word_3": {
+     "center_x": 147.6,
+     "baseline_y": 392.5,
+     "width": 183.2,
+     "font_size": 129.9,
+     "stretched": false
+    }
+   }
+  },
+  "name_empty": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [56, 72, 1168, 58],
+    "text": [44, 58]
+   },
+   "first_line": {
+    "box": [627.4, 263.4, 596.6, 223.2]
+   },
+   "first_label": {
+    "box": [1152.3, 490.6, 71.8, 24],
+    "text": [16, 24]
+   },
+   "family_line": {
+    "box": [56, 263.4, 539.7, 223.2]
+   },
+   "family_label": {
+    "box": [527.3, 490.6, 68.5, 24],
+    "text": [16, 24]
+   },
+   "main_button": {
+    "box": [56, 620, 240, 60],
+    "text": [18, 28]
+   },
+   "enter_hint": {
+    "box": [312, 637, 48.1, 26],
+    "text": [12, 18]
+   },
+   "sign_out_line": {
+    "box": [1036, 626, 188, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 941.5,
+     "baseline_y": 421.5,
+     "width": 565,
+     "font_size": 186,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 325.9,
+     "baseline_y": 421.5,
+     "width": 539.7,
+     "font_size": 186,
+     "stretched": true
+    }
+   }
+  },
+  "name_filled": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [56, 72, 1168, 58],
+    "text": [44, 58]
+   },
+   "first_line": {
+    "box": [742.7, 263.4, 481.3, 223.2]
+   },
+   "first_label": {
+    "box": [1152.3, 490.6, 71.8, 24],
+    "text": [16, 24]
+   },
+   "family_line": {
+    "box": [56, 263.4, 655, 223.2]
+   },
+   "family_label": {
+    "box": [642.6, 490.6, 68.5, 24],
+    "text": [16, 24]
+   },
+   "main_button": {
+    "box": [56, 620, 240, 60],
+    "text": [18, 28]
+   },
+   "enter_hint": {
+    "box": [312, 637, 48.1, 26],
+    "text": [12, 18]
+   },
+   "sign_out_line": {
+    "box": [1036, 626, 188, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 999.1,
+     "baseline_y": 421.5,
+     "width": 449.7,
+     "font_size": 186,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 383.5,
+     "baseline_y": 421.5,
+     "width": 655,
+     "font_size": 186,
+     "stretched": true
+    }
+   }
+  },
+  "gender": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [1212, 8, 44, 44]
+   },
+   "name_place": {
+    "box": [56, 72, 1168, 72]
+   },
+   "question": {
+    "box": [56, 146, 1168, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [640, 196, 640, 524]
+   },
+   "female_area": {
+    "box": [0, 196, 640, 524]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 1172.1,
+     "baseline_y": 122,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 960,
+     "baseline_y": 479.5,
+     "width": 196.5,
+     "font_size": 150,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 320,
+     "baseline_y": 479.5,
+     "width": 229.8,
+     "font_size": 150,
+     "stretched": true
+    }
+   }
+  },
+  "gender_came_back": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [1212, 8, 44, 44]
+   },
+   "name_place": {
+    "box": [56, 72, 1168, 72]
+   },
+   "question": {
+    "box": [56, 146, 1168, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [640, 196, 640, 524]
+   },
+   "female_area": {
+    "box": [0, 196, 640, 524]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 1172.1,
+     "baseline_y": 122,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 960,
+     "baseline_y": 479.5,
+     "width": 196.5,
+     "font_size": 150,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 320,
+     "baseline_y": 479.5,
+     "width": 356.2,
+     "font_size": 150,
+     "stretched": true
+    }
+   }
+  },
+  "birthday_filled": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [1212, 8, 44, 44]
+   },
+   "name_place": {
+    "box": [56, 72, 1168, 72]
+   },
+   "question": {
+    "box": [56, 146, 1168, 34],
+    "text": [22, 34]
+   },
+   "day": {
+    "box": [1011.8, 262, 212.2, 187.9],
+    "text": [151.552, 151.552]
+   },
+   "month": {
+    "box": [493.6, 262, 482.2, 187.9],
+    "text": [151.552, 151.552]
+   },
+   "year": {
+    "box": [56, 262, 401.6, 187.9],
+    "text": [151.552, 151.552]
+   },
+   "day_label": {
+    "box": [1194, 458, 30, 24],
+    "text": [16, 24]
+   },
+   "month_label": {
+    "box": [942.8, 458, 33.1, 24],
+    "text": [16, 24]
+   },
+   "year_label": {
+    "box": [422.4, 458, 35.2, 24],
+    "text": [16, 24]
+   },
+   "helper": {
+    "box": [56, 494, 1168, 44],
+    "text": [16, 24]
+   },
+   "clear_button": {
+    "box": [917.8, 494, 44, 44]
+   },
+   "main_button": {
+    "box": [56, 620, 240, 60],
+    "text": [18, 28]
+   },
+   "enter_hint": {
+    "box": [312, 637, 48.1, 26],
+    "text": [12, 18]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 1172.1,
+     "baseline_y": 122,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "month_name": {
+     "center_x": 734.7,
+     "baseline_y": 409.1,
+     "width": 470.2,
+     "font_size": 151.6,
+     "stretched": true
+    }
+   }
+  },
+  "greeting": {
+   "sentence": {
+    "box": [56, 142, 1168, 58],
+    "text": [44, 58]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 640,
+     "baseline_y": 422,
+     "width": 1168,
+     "font_size": 216,
+     "stretched": true
+    }
+   }
+  },
+  "app": {
+   "sentence": {
+    "box": [1082, 84, 150, 42],
+    "text": [30, 42]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 1045.8,
+     "baseline_y": 115.5,
+     "width": 55.7,
+     "font_size": 30,
+     "stretched": true
+    }
+   }
+  },
+  "gender_chosen_moment": {
+   "words": {
+    "first_name": {
+     "center_x": 1172.1,
+     "baseline_y": 122,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 640,
+     "baseline_y": 494.5,
+     "width": 1168,
+     "font_size": 210,
+     "stretched": true
+    }
+   }
+  }
+ },
+ "desktop_880x600": {
+  "lead_in": {
+   "words": {
+    "word_1": {
+     "center_x": 741.9,
+     "baseline_y": 321.4,
+     "width": 164.1,
+     "font_size": 85.4,
+     "stretched": false
+    },
+    "word_2": {
+     "center_x": 418.2,
+     "baseline_y": 321.4,
+     "width": 432.2,
+     "font_size": 85.4,
+     "stretched": true
+    },
+    "word_3": {
+     "center_x": 116.2,
+     "baseline_y": 321.4,
+     "width": 120.5,
+     "font_size": 85.4,
+     "stretched": false
+    }
+   }
+  },
+  "name_empty": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [40, 60, 800, 48],
+    "text": [36, 48]
+   },
+   "first_line": {
+    "box": [430, 217, 410, 186]
+   },
+   "first_label": {
+    "box": [768.3, 407, 71.8, 24],
+    "text": [16, 24]
+   },
+   "family_line": {
+    "box": [40, 217, 365.1, 186]
+   },
+   "family_label": {
+    "box": [336.6, 407, 68.5, 24],
+    "text": [16, 24]
+   },
+   "main_button": {
+    "box": [40, 512, 240, 60],
+    "text": [18, 28]
+   },
+   "enter_hint": {
+    "box": [296, 529, 48.1, 26],
+    "text": [12, 18]
+   },
+   "sign_out_line": {
+    "box": [652, 518, 188, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 647.5,
+     "baseline_y": 348.8,
+     "width": 385.1,
+     "font_size": 146.5,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 222.6,
+     "baseline_y": 348.8,
+     "width": 365.1,
+     "font_size": 146.5,
+     "stretched": true
+    }
+   }
+  },
+  "name_filled": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [40, 60, 800, 48],
+    "text": [36, 48]
+   },
+   "first_line": {
+    "box": [525.6, 217, 314.4, 186]
+   },
+   "first_label": {
+    "box": [768.3, 407, 71.8, 24],
+    "text": [16, 24]
+   },
+   "family_line": {
+    "box": [40, 217, 459.2, 186]
+   },
+   "family_label": {
+    "box": [430.7, 407, 68.5, 24],
+    "text": [16, 24]
+   },
+   "main_button": {
+    "box": [40, 512, 240, 60],
+    "text": [18, 28]
+   },
+   "enter_hint": {
+    "box": [296, 529, 48.1, 26],
+    "text": [12, 18]
+   },
+   "sign_out_line": {
+    "box": [652, 518, 188, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 696,
+     "baseline_y": 348.8,
+     "width": 288.1,
+     "font_size": 155,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 269.6,
+     "baseline_y": 348.8,
+     "width": 459.2,
+     "font_size": 155,
+     "stretched": true
+    }
+   }
+  },
+  "gender": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [812, 8, 44, 44]
+   },
+   "name_place": {
+    "box": [40, 60, 800, 60]
+   },
+   "question": {
+    "box": [40, 122, 800, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [440, 160, 440, 440]
+   },
+   "female_area": {
+    "box": [0, 160, 440, 440]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 788.1,
+     "baseline_y": 104,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 660,
+     "baseline_y": 401.5,
+     "width": 196.5,
+     "font_size": 150,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 220,
+     "baseline_y": 401.5,
+     "width": 229.8,
+     "font_size": 150,
+     "stretched": true
+    }
+   }
+  },
+  "gender_came_back": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [812, 8, 44, 44]
+   },
+   "name_place": {
+    "box": [40, 60, 800, 60]
+   },
+   "question": {
+    "box": [40, 122, 800, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [440, 160, 440, 440]
+   },
+   "female_area": {
+    "box": [0, 160, 440, 440]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 788.1,
+     "baseline_y": 104,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 660,
+     "baseline_y": 401.5,
+     "width": 196.5,
+     "font_size": 150,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 220,
+     "baseline_y": 401.5,
+     "width": 356.2,
+     "font_size": 150,
+     "stretched": true
+    }
+   }
+  },
+  "birthday_filled": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [812, 8, 44, 44]
+   },
+   "name_place": {
+    "box": [40, 60, 800, 60]
+   },
+   "question": {
+    "box": [40, 122, 800, 34],
+    "text": [22, 34]
+   },
+   "day": {
+    "box": [699.5, 227.8, 140.5, 124.4],
+    "text": [100.352, 100.352]
+   },
+   "month": {
+    "box": [341.9, 227.8, 321.6, 124.4],
+    "text": [100.352, 100.352]
+   },
+   "year": {
+    "box": [40, 227.8, 265.9, 124.4],
+    "text": [100.352, 100.352]
+   },
+   "day_label": {
+    "box": [810, 360.2, 30, 24],
+    "text": [16, 24]
+   },
+   "month_label": {
+    "box": [630.4, 360.2, 33.1, 24],
+    "text": [16, 24]
+   },
+   "year_label": {
+    "box": [270.8, 360.2, 35.2, 24],
+    "text": [16, 24]
+   },
+   "helper": {
+    "box": [40, 396.2, 800, 44],
+    "text": [16, 24]
+   },
+   "clear_button": {
+    "box": [533.8, 396.2, 44, 44]
+   },
+   "main_button": {
+    "box": [40, 512, 240, 60],
+    "text": [18, 28]
+   },
+   "enter_hint": {
+    "box": [296, 529, 48.1, 26],
+    "text": [12, 18]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 788.1,
+     "baseline_y": 104,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "month_name": {
+     "center_x": 502.7,
+     "baseline_y": 325.1,
+     "width": 309.6,
+     "font_size": 100.4,
+     "stretched": true
+    }
+   }
+  },
+  "greeting": {
+   "sentence": {
+    "box": [56, 108, 768, 58],
+    "text": [44, 58]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 440,
+     "baseline_y": 353,
+     "width": 768,
+     "font_size": 180,
+     "stretched": true
+    }
+   }
+  },
+  "app": {
+   "sentence": {
+    "box": [682, 84, 150, 42],
+    "text": [30, 42]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 645.8,
+     "baseline_y": 115.5,
+     "width": 55.7,
+     "font_size": 30,
+     "stretched": true
+    }
+   }
+  },
+  "gender_chosen_moment": {
+   "words": {
+    "first_name": {
+     "center_x": 788.1,
+     "baseline_y": 104,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 440,
+     "baseline_y": 410.2,
+     "width": 768,
+     "font_size": 184.8,
+     "stretched": true
+    }
+   }
+  }
+ },
+ "desktop_1920x1000": {
+  "lead_in": {
+   "words": {
+    "word_1": {
+     "center_x": 1670.8,
+     "baseline_y": 550.3,
+     "width": 386.3,
+     "font_size": 201.1,
+     "stretched": false
+    },
+    "word_2": {
+     "center_x": 908.6,
+     "baseline_y": 550.3,
+     "width": 1017.5,
+     "font_size": 201.1,
+     "stretched": true
+    },
+    "word_3": {
+     "center_x": 197.8,
+     "baseline_y": 550.3,
+     "width": 283.6,
+     "font_size": 201.1,
+     "stretched": false
+    }
+   }
+  },
+  "name_empty": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [56, 72, 1808, 58],
+    "text": [44, 58]
+   },
+   "first_line": {
+    "box": [943, 365, 921, 300]
+   },
+   "first_label": {
+    "box": [1792.3, 669, 71.8, 24],
+    "text": [16, 24]
+   },
+   "family_line": {
+    "box": [56, 365, 844.5, 300]
+   },
+   "family_label": {
+    "box": [832, 669, 68.5, 24],
+    "text": [16, 24]
+   },
+   "main_button": {
+    "box": [56, 900, 240, 60],
+    "text": [18, 28]
+   },
+   "enter_hint": {
+    "box": [312, 917, 48.1, 26],
+    "text": [12, 18]
+   },
+   "sign_out_line": {
+    "box": [1676, 906, 188, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 1424.8,
+     "baseline_y": 577.5,
+     "width": 878.5,
+     "font_size": 250,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 478.3,
+     "baseline_y": 577.5,
+     "width": 844.5,
+     "font_size": 250,
+     "stretched": true
+    }
+   }
+  },
+  "name_filled": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "question": {
+    "box": [56, 72, 1808, 58],
+    "text": [44, 58]
+   },
+   "first_line": {
+    "box": [1098, 365, 766, 300]
+   },
+   "first_label": {
+    "box": [1792.3, 669, 71.8, 24],
+    "text": [16, 24]
+   },
+   "family_line": {
+    "box": [56, 365, 999.5, 300]
+   },
+   "family_label": {
+    "box": [987, 669, 68.5, 24],
+    "text": [16, 24]
+   },
+   "main_button": {
+    "box": [56, 900, 240, 60],
+    "text": [18, 28]
+   },
+   "enter_hint": {
+    "box": [312, 917, 48.1, 26],
+    "text": [12, 18]
+   },
+   "sign_out_line": {
+    "box": [1676, 906, 188, 48],
+    "text": [16, 24]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 1502.3,
+     "baseline_y": 577.5,
+     "width": 723.5,
+     "font_size": 250,
+     "stretched": true
+    },
+    "family_name": {
+     "center_x": 555.8,
+     "baseline_y": 577.5,
+     "width": 999.5,
+     "font_size": 250,
+     "stretched": true
+    }
+   }
+  },
+  "gender": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [1852, 8, 44, 44]
+   },
+   "name_place": {
+    "box": [56, 72, 1808, 72]
+   },
+   "question": {
+    "box": [56, 146, 1808, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [960, 196, 960, 804]
+   },
+   "female_area": {
+    "box": [0, 196, 960, 804]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 1812.1,
+     "baseline_y": 122,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 1440,
+     "baseline_y": 619.5,
+     "width": 196.5,
+     "font_size": 150,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 480,
+     "baseline_y": 619.5,
+     "width": 229.8,
+     "font_size": 150,
+     "stretched": true
+    }
+   }
+  },
+  "gender_came_back": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [1852, 8, 44, 44]
+   },
+   "name_place": {
+    "box": [56, 72, 1808, 72]
+   },
+   "question": {
+    "box": [56, 146, 1808, 34],
+    "text": [22, 34]
+   },
+   "male_area": {
+    "box": [960, 196, 960, 804]
+   },
+   "female_area": {
+    "box": [0, 196, 960, 804]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 1812.1,
+     "baseline_y": 122,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "male": {
+     "center_x": 1440,
+     "baseline_y": 619.5,
+     "width": 196.5,
+     "font_size": 150,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 480,
+     "baseline_y": 619.5,
+     "width": 356.2,
+     "font_size": 150,
+     "stretched": true
+    }
+   }
+  },
+  "birthday_filled": {
+   "language_button": {
+    "box": [96, 8, 102, 36],
+    "text": [14, 28]
+   },
+   "back_button": {
+    "box": [1852, 8, 44, 44]
+   },
+   "name_place": {
+    "box": [56, 72, 1808, 72]
+   },
+   "question": {
+    "box": [56, 146, 1808, 34],
+    "text": [22, 34]
+   },
+   "day": {
+    "box": [1537.1, 351.3, 326.9, 289.5],
+    "text": [233.472, 233.472]
+   },
+   "month": {
+    "box": [710.7, 351.3, 790.5, 289.5],
+    "text": [233.472, 233.472]
+   },
+   "year": {
+    "box": [56, 351.3, 618.7, 289.5],
+    "text": [233.472, 233.472]
+   },
+   "day_label": {
+    "box": [1834, 648.8, 30, 24],
+    "text": [16, 24]
+   },
+   "month_label": {
+    "box": [1468.1, 648.8, 33.1, 24],
+    "text": [16, 24]
+   },
+   "year_label": {
+    "box": [639.5, 648.8, 35.2, 24],
+    "text": [16, 24]
+   },
+   "helper": {
+    "box": [56, 684.8, 1808, 44],
+    "text": [16, 24]
+   },
+   "clear_button": {
+    "box": [1557.8, 684.8, 44, 44]
+   },
+   "main_button": {
+    "box": [56, 900, 240, 60],
+    "text": [18, 28]
+   },
+   "enter_hint": {
+    "box": [312, 917, 48.1, 26],
+    "text": [12, 18]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 1812.1,
+     "baseline_y": 122,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "month_name": {
+     "center_x": 1105.9,
+     "baseline_y": 577.7,
+     "width": 778.5,
+     "font_size": 233.5,
+     "stretched": true
+    }
+   }
+  },
+  "greeting": {
+   "sentence": {
+    "box": [56, 272, 1808, 58],
+    "text": [44, 58]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 960,
+     "baseline_y": 565.5,
+     "width": 1808,
+     "font_size": 230,
+     "stretched": true
+    }
+   }
+  },
+  "app": {
+   "sentence": {
+    "box": [1722, 84, 150, 42],
+    "text": [30, 42]
+   },
+   "words": {
+    "first_name": {
+     "center_x": 1685.8,
+     "baseline_y": 115.5,
+     "width": 55.7,
+     "font_size": 30,
+     "stretched": true
+    }
+   }
+  },
+  "gender_chosen_moment": {
+   "words": {
+    "first_name": {
+     "center_x": 1812.1,
+     "baseline_y": 122,
+     "width": 103.9,
+     "font_size": 56,
+     "stretched": true
+    },
+    "female": {
+     "center_x": 960,
+     "baseline_y": 634.5,
+     "width": 1808,
+     "font_size": 210,
+     "stretched": true
+    }
+   }
+  }
+ },
+ "english": {
+  "mobile_390x844": {
+   "lead_in": {
+    "words": {
+     "word_1": {
+      "center_x": 141.6,
+      "baseline_y": 290.2,
+      "width": 227.1,
+      "font_size": 58.6,
+      "stretched": false
+     },
+     "word_2": {
+      "center_x": 137.2,
+      "baseline_y": 367.6,
+      "width": 218.3,
+      "font_size": 58.6,
+      "stretched": false
+     },
+     "word_3": {
+      "center_x": 195,
+      "baseline_y": 550.4,
+      "width": 334,
+      "font_size": 199.3,
+      "stretched": false
+     }
+    }
+   },
+   "name_empty": {
+    "words": {
+     "first_name": {
+      "center_x": 169.4,
+      "baseline_y": 359.9,
+      "width": 274.8,
+      "font_size": 127.6,
+      "stretched": false
+     },
+     "family_name": {
+      "center_x": 193,
+      "baseline_y": 541.9,
+      "width": 322,
+      "font_size": 103.3,
+      "stretched": false
+     }
+    }
+   },
+   "name_filled": {
+    "words": {
+     "first_name": {
+      "center_x": 166.7,
+      "baseline_y": 359.9,
+      "width": 269.5,
+      "font_size": 127.6,
+      "stretched": false
+     },
+     "family_name": {
+      "center_x": 193,
+      "baseline_y": 541.9,
+      "width": 322,
+      "font_size": 94,
+      "stretched": false
+     }
+    }
+   },
+   "gender": {
+    "words": {
+     "first_name": {
+      "center_x": 195,
+      "baseline_y": 105.5,
+      "width": 80.3,
+      "font_size": 38,
+      "stretched": false
+     },
+     "male": {
+      "center_x": 195,
+      "baseline_y": 347,
+      "width": 143.4,
+      "font_size": 64.1,
+      "stretched": false
+     },
+     "female": {
+      "center_x": 195,
+      "baseline_y": 689,
+      "width": 218.4,
+      "font_size": 64.1,
+      "stretched": false
+     }
+    }
+   },
+   "gender_came_back": {
+    "words": {
+     "first_name": {
+      "center_x": 195,
+      "baseline_y": 105.5,
+      "width": 80.3,
+      "font_size": 38,
+      "stretched": false
+     },
+     "male": {
+      "center_x": 195,
+      "baseline_y": 347,
+      "width": 143.4,
+      "font_size": 64.1,
+      "stretched": false
+     },
+     "female": {
+      "center_x": 195,
+      "baseline_y": 690.3,
+      "width": 235.9,
+      "font_size": 69.2,
+      "stretched": false
+     }
+    }
+   },
+   "birthday_filled": {
+    "words": {
+     "first_name": {
+      "center_x": 195,
+      "baseline_y": 105.5,
+      "width": 80.3,
+      "font_size": 38,
+      "stretched": false
+     }
+    }
+   },
+   "greeting": {
+    "words": {
+     "first_name": {
+      "center_x": 195,
+      "baseline_y": 469.2,
+      "width": 331.2,
+      "font_size": 156.8,
+      "stretched": false
+     }
+    }
+   },
+   "app": {
+    "words": {
+     "first_name": {
+      "center_x": 229.7,
+      "baseline_y": 108.1,
+      "width": 54.9,
+      "font_size": 26,
+      "stretched": false
+     }
+    }
+   },
+   "gender_chosen_moment": {
+    "words": {
+     "first_name": {
+      "center_x": 195,
+      "baseline_y": 105.5,
+      "width": 80.3,
+      "font_size": 38,
+      "stretched": false
+     },
+     "female": {
+      "center_x": 195,
+      "baseline_y": 506.5,
+      "width": 334,
+      "font_size": 98,
+      "stretched": false
+     }
+    }
+   }
+  },
+  "desktop_1280x720": {
+   "lead_in": {
+    "words": {
+     "word_1": {
+      "center_x": 203.9,
+      "baseline_y": 409.3,
+      "width": 284.2,
+      "font_size": 73.3,
+      "stretched": false
+     },
+     "word_2": {
+      "center_x": 504.5,
+      "baseline_y": 409.3,
+      "width": 273.2,
+      "font_size": 73.3,
+      "stretched": false
+     },
+     "word_3": {
+      "center_x": 940.6,
+      "baseline_y": 409.3,
+      "width": 555.1,
+      "font_size": 331.2,
+      "stretched": false
+     }
+    }
+   },
+   "name_empty": {
+    "words": {
+     "first_name": {
+      "center_x": 280.2,
+      "baseline_y": 421.5,
+      "width": 448.5,
+      "font_size": 208.2,
+      "stretched": false
+     },
+     "family_name": {
+      "center_x": 899.6,
+      "baseline_y": 421.5,
+      "width": 648.8,
+      "font_size": 208.2,
+      "stretched": false
+     }
+    }
+   },
+   "name_filled": {
+    "words": {
+     "first_name": {
+      "center_x": 265.9,
+      "baseline_y": 421.5,
+      "width": 419.7,
+      "font_size": 198.7,
+      "stretched": false
+     },
+     "family_name": {
+      "center_x": 883.7,
+      "baseline_y": 421.5,
+      "width": 680.7,
+      "font_size": 198.7,
+      "stretched": false
+     }
+    }
+   },
+   "gender": {
+    "words": {
+     "first_name": {
+      "center_x": 115.1,
+      "baseline_y": 122,
+      "width": 118.3,
+      "font_size": 56,
+      "stretched": false
+     },
+     "male": {
+      "center_x": 320,
+      "baseline_y": 468.3,
+      "width": 235.3,
+      "font_size": 105.2,
+      "stretched": false
+     },
+     "female": {
+      "center_x": 960,
+      "baseline_y": 468.3,
+      "width": 358.4,
+      "font_size": 105.2,
+      "stretched": false
+     }
+    }
+   },
+   "gender_came_back": {
+    "words": {
+     "first_name": {
+      "center_x": 115.1,
+      "baseline_y": 122,
+      "width": 118.3,
+      "font_size": 56,
+      "stretched": false
+     },
+     "male": {
+      "center_x": 320,
+      "baseline_y": 468.3,
+      "width": 235.3,
+      "font_size": 105.2,
+      "stretched": false
+     },
+     "female": {
+      "center_x": 960,
+      "baseline_y": 470.4,
+      "width": 387.1,
+      "font_size": 113.6,
+      "stretched": false
+     }
+    }
+   },
+   "birthday_filled": {
+    "words": {
+     "first_name": {
+      "center_x": 115.1,
+      "baseline_y": 122,
+      "width": 118.3,
+      "font_size": 56,
+      "stretched": false
+     },
+     "month_name": {
+      "center_x": 439.9,
+      "baseline_y": 409.1,
+      "width": 263.4,
+      "font_size": 151.6,
+      "stretched": false
+     }
+    }
+   },
+   "greeting": {
+    "words": {
+     "first_name": {
+      "center_x": 311.5,
+      "baseline_y": 428.5,
+      "width": 510.9,
+      "font_size": 241.9,
+      "stretched": false
+     }
+    }
+   },
+   "app": {
+    "words": {
+     "first_name": {
+      "center_x": 285.3,
+      "baseline_y": 115.5,
+      "width": 63.4,
+      "font_size": 30,
+      "stretched": false
+     }
+    }
+   },
+   "gender_chosen_moment": {
+    "words": {
+     "first_name": {
+      "center_x": 115.1,
+      "baseline_y": 122,
+      "width": 118.3,
+      "font_size": 56,
+      "stretched": false
+     },
+     "female": {
+      "center_x": 640,
+      "baseline_y": 500.8,
+      "width": 801.6,
+      "font_size": 235.2,
+      "stretched": false
+     }
+    }
+   }
+  }
+ }
+}

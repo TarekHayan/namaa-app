@@ -26,7 +26,7 @@ func mouse(_ type: CGEventType, _ to: CGPoint) {
   event.post(tap: .cghidEventTap)
 }
 let codes: [String: CGKeyCode] = [
-  "tab": 48, "esc": 53, "space": 49, "enter": 36, "up": 126, "down": 125, "left": 123, "right": 124,
+  "tab": 48, "esc": 53, "space": 49, "enter": 36, "backspace": 51, "up": 126, "down": 125, "left": 123, "right": 124,
   "1": 18, "2": 19, "3": 20, "4": 21, "5": 23, "6": 22, "7": 26, "8": 28,
 ]
 func key(_ name: String) {

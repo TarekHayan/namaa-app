@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:namaa/foundation/account/about_user.dart';
 import 'package:namaa/foundation/account/account_state.dart';
 import 'package:namaa/foundation/account/browser_return.dart';
 import 'package:namaa/foundation/account/google_window.dart';
@@ -13,6 +14,7 @@ import 'package:namaa/foundation/account/server_session.dart';
 import 'package:namaa/foundation/account/sign_in_problem.dart';
 import 'package:namaa/foundation/database/account_files.dart';
 import 'package:namaa/foundation/errors/error_reporter.dart';
+import 'package:namaa/foundation/first_of.dart';
 import 'package:namaa/foundation/settings/device_settings_cubit.dart';
 import 'package:namaa/foundation/sync/sync_cubit.dart';
 import 'package:namaa/foundation/sync/sync_server.dart';
@@ -111,15 +113,21 @@ class AccountCubit extends Cubit<AccountState> {
   ({CodeKind kind, String email})? _accepted;
 
   StreamSubscription<String?>? _language;
+
+  /// Waits for an account to say who the user is.
+  StreamSubscription<AboutUser>? _answers;
   late final StreamSubscription<void> _ends;
 
   /// Waits for the data of an account that is getting ready.
   StreamSubscription<void>? _arriving;
   Future<void> _last = Future.value();
 
+  /// Tells the reporter of the app, for a part that is given only this cubit.
+  void report(Object error, StackTrace stack) => _reporter.report(error, stack);
+
   /// Opens the account that was open last.
   Future<void> open() => _alone(() async {
-    if (state is SignedIn || state is GettingReady) return;
+    if (state is AccountHere) return;
     final id = _settings.state.accountId;
     if (id == null) {
       final saved = _settings.state;
@@ -214,7 +222,7 @@ class AccountCubit extends Cubit<AccountState> {
       var entered = false;
       final problem = await _attempt(() async {
         // Nothing opens once the app has closed, or somebody else got in.
-        if (isClosed || state is SignedIn || state is GettingReady) return;
+        if (isClosed || state is AccountHere) return;
         final id = await _session.takeToken(token.idToken, token.nonce);
         if (isClosed) return _session.signOut();
         await _enterAs(id);
@@ -349,7 +357,7 @@ class AccountCubit extends Cubit<AccountState> {
     // Decided now, and not in turn: a sign-in under way must not take the
     // choice to an account which has a language.
     final account = switch (state) {
-      SignedIn(:final account) || GettingReady(:final account) => account,
+      AccountHere(:final account) => account,
       _ => null,
     };
     final onDevice = _settings.change((s) => s.copyWith(language: language));
@@ -364,7 +372,7 @@ class AccountCubit extends Cubit<AccountState> {
   /// Closes the account on this device. What was not sent stays in its file and
   /// goes out when the account signs in here again.
   Future<void> signOut() => _alone(() async {
-    if (state case SignedIn(:final account) || GettingReady(:final account)) {
+    if (state case AccountHere(:final account)) {
       await _leave(account);
       _accepted = null;
       await _session.signOut();
@@ -374,7 +382,7 @@ class AccountCubit extends Cubit<AccountState> {
   Future<void> _endedByServer() async {
     // Somebody may have signed in again meanwhile.
     if (_session.accountId != null) return;
-    if (state case SignedIn(:final account) || GettingReady(:final account)) {
+    if (state case AccountHere(:final account)) {
       _accepted = null;
       try {
         await _leave(account, byServer: true);
@@ -447,7 +455,7 @@ class AccountCubit extends Cubit<AccountState> {
 
   /// Opens the account that the server has just signed in.
   Future<void> _enterAs(String id) async {
-    if (state case SignedIn(:final account) || GettingReady(:final account)) {
+    if (state case AccountHere(:final account)) {
       if (account.id != id) {
         await _leave(account);
         await _enter(id);
@@ -505,9 +513,12 @@ class AccountCubit extends Cubit<AccountState> {
     }
   });
 
-  /// The language of the account is the one of the app. An account without one
-  /// takes the one of this device: chosen here, or the last one used here.
+  /// The data of the account is here. Its language is the one of the app. An
+  /// account without one takes the one of this device: chosen here, or the last
+  /// one used here. The app opens if it has said who the user is.
   Future<void> _signedIn(OpenAccount account) async {
+    // First, so that nothing is left listening when it fails.
+    final about = await firstOf(account.settings.about);
     final saved = await account.settings.language.first;
     final chosen = _settings.state.language;
     if (saved != null) {
@@ -521,12 +532,31 @@ class AccountCubit extends Cubit<AccountState> {
         .listen(
           (language) => _settings.change((s) => s.copyWith(language: language)),
         );
-    emit(SignedIn(account));
+    if (about.onboarded) {
+      emit(SignedIn(account, about: about));
+      return;
+    }
+    emit(Onboarding(account, googleName: _session.fullName, about: about));
+    // Saved here, or arrived from another device.
+    _answers = account.settings.about.listen((about) {
+      if (!about.onboarded) return;
+      unawaited(_alone(() async => _answered(account, about)));
+    }, onError: (Object e, StackTrace stack) => _reporter.report(e, stack));
+  }
+
+  void _answered(OpenAccount account, AboutUser about) {
+    if (isClosed) return;
+    if (state case Onboarding(account: final asked)
+        when identical(asked, account)) {
+      unawaited(_answers?.cancel());
+      emit(SignedIn(account, about: about));
+    }
   }
 
   Future<void> _leave(OpenAccount account, {bool byServer = false}) async {
     unawaited(_arriving?.cancel());
     unawaited(_language?.cancel());
+    unawaited(_answers?.cancel());
     emit(SignedOut(byServer: byServer, usedBefore: true));
     try {
       await _settings.change(
@@ -543,6 +573,7 @@ class AccountCubit extends Cubit<AccountState> {
     await _ends.cancel();
     await _arriving?.cancel();
     await _language?.cancel();
+    unawaited(_answers?.cancel());
     return super.close();
   }
 

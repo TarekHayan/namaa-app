@@ -20,10 +20,13 @@ import 'package:namaa/core/sign_in/stage/account_stage.dart';
 import 'package:namaa/core/welcome/logic/welcome_state.dart';
 import 'package:namaa/core/welcome/stage/welcome_scope.dart';
 import 'package:namaa/core/welcome/welcome_page.dart';
+import 'package:namaa/core/onboarding/logic/birth_date_rule.dart';
+import 'package:namaa/core/onboarding/logic/onboarding_cubit.dart';
+import 'package:namaa/core/onboarding/logic/onboarding_draft.dart';
+import 'package:namaa/core/onboarding/onboarding_page.dart';
+import 'package:namaa/foundation/account/about_user.dart';
 import 'package:namaa/foundation/account/account_cubit.dart';
 import 'package:namaa/foundation/account/account_state.dart';
-import 'package:namaa/foundation/account/password_rule.dart';
-import 'package:namaa/foundation/sync/sync_cubit.dart';
 import 'package:namaa/foundation/settings/device_settings_cubit.dart';
 import 'package:namaa/l10n/namaa_strings.dart';
 import 'package:namaa/main.dart' as app;
@@ -49,35 +52,34 @@ var _errors = 0;
 
 /// Each run has its own accounts.
 late final String _name;
-String get _email => '$_name@example.com';
-const _first = 'first1-secret', _second = 'second2@secret';
 
-/// In the public list of leaked passwords, and longer than the server takes.
-const _leaked = 'Password1!';
-final _long = 'a1-${'x' * 70}';
+/// Nothing of a run before is here.
+late final bool _fresh;
+String get _email => '$_name@example.com';
+const _password = 'first1-secret';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Also waits until the system lets the app reach this computer.
   final all = await _run();
   final [run, language, theme] = all.split(' ');
-  _name = all.replaceAll(' ', '-');
-  if (run != 'after') await SharedPreferencesAsync().clear();
+  // The runs of one language are one person.
+  _name = 'nour-$language-$theme';
+  _fresh = run == 'new' || run == 'still';
+  if (_fresh) await SharedPreferencesAsync().clear();
   _since.reset();
   await app.main();
   await WidgetsBinding.instance.endOfFrame;
   _listen();
   try {
-    // The account got the other language at the end of the run before.
-    final before = language == 'ar' ? 'en' : 'ar';
-    await _settle(run == 'after' ? before : language, theme);
+    await _settle(language, theme);
     switch (run) {
-      case 'all':
-        await _all();
-      case 'after':
-        await _after();
-      case 'waiting':
-        await _waiting();
+      case 'new':
+        await _new();
+      case 'middle':
+        await _middle();
+      case 'next':
+        await _next();
       case 'still':
         await _still();
       default:
@@ -96,13 +98,23 @@ Future<void> main() async {
 }
 
 String _where() {
-  final page = find.byType(AccountStage).evaluate();
   final account = dependencies<AccountCubit>().state.runtimeType;
-  if (page.isEmpty) return 'no page of the account, $account';
-  final state = _state;
-  return '$account, ${state.screen}, busy ${state.busy}, news ${state.news}, '
-      'message ${state.message}, email ${state.emailProblem}, '
-      'password ${state.passwordProblem}';
+  if (find.byType(OnboardingPage).evaluate().isNotEmpty) {
+    final d = _asked.draft;
+    return '$account, ${_part()}, names ${d?.firstName} ${d?.familyName}, '
+        'gender ${d?.gender}, date ${d?.day}/${d?.month}/${d?.year}, '
+        'missing ${_asked.missing}, error ${_asked.dateError}, '
+        'save ${_asked.save}, focus ${FocusManager.instance.primaryFocus}';
+  }
+  if (find.byType(AccountStage).evaluate().isEmpty) return 'no page, $account';
+  return '$account, ${_state.screen}, news ${_state.news}';
+}
+
+/// What of the steps is on the screen, for the count of the frames.
+String _part() {
+  if (find.byKey(const Key('greeting')).evaluate().isNotEmpty) return 'greeting';
+  if (find.byKey(const Key('opening')).evaluate().isNotEmpty) return 'opening';
+  return _asked.draft?.step.name ?? 'reading';
 }
 
 void _listen() {
@@ -119,8 +131,8 @@ void _listen() {
     return other?.call(error, stack) ?? true;
   };
   WidgetsBinding.instance.addTimingsCallback((frames) {
-    if (find.byType(AccountStage).evaluate().isEmpty) return;
-    final of = _slow.putIfAbsent(_state.screen.name, () => []);
+    if (find.byType(OnboardingPage).evaluate().isEmpty) return;
+    final of = _slow.putIfAbsent(_part(), () => []);
     for (final frame in frames) {
       of.add(
         frame.buildDuration.inMilliseconds +
@@ -150,6 +162,7 @@ Future<void> _settle(String language, String theme) async {
     () =>
         find.byType(WelcomePage).evaluate().isNotEmpty ||
         find.byType(AccountStage).evaluate().isNotEmpty ||
+        find.byType(OnboardingPage).evaluate().isNotEmpty ||
         find.byType(PlaceholderPage).evaluate().isNotEmpty,
     'the first page',
     20,
@@ -176,19 +189,16 @@ Future<void> _settle(String language, String theme) async {
   await _say('NOTE the system did not give $language $theme, the app was told');
 }
 
+OnboardingState get _asked =>
+    (_c
+                .widget(find.byType(BlocConsumer<OnboardingCubit, OnboardingState>))
+            as BlocConsumer<OnboardingCubit, OnboardingState>)
+        .bloc!
+        .state;
 SignInState get _state =>
     _c.element(find.byType(AccountStage)).read<SignInCubit>().state;
 NamaaStrings get _strings =>
     NamaaStrings.of(_c.element(find.byType(Navigator).first));
-
-/// Everything an account does, one after the other.
-Future<void> _all() async {
-  await _create();
-  await _signOut('40');
-  await _signIn();
-  await _forgot();
-  await _signOutOffline();
-}
 
 /// Welcome to the page of creating an account, with the plant on its way.
 Future<void> _start() async {
@@ -211,353 +221,387 @@ Future<void> _start() async {
   );
 }
 
-Future<void> _create() async {
+/// A new account: its first sign-in, the opening and the steps as far as the
+/// birth date. The app is killed there.
+Future<void> _new() async {
   await _start();
   await _at(SignInScreen.create);
-  await _wait(1500);
-  await _picture('01-create');
-
-  // Pressed with nothing written.
-  await _press('main_button');
-  await _until(() => _state.emailProblem != null, 'an email is asked for');
-  await _wait(700);
-  await _picture('02-empty');
-
+  await _wait(1200);
   await _write('field_email', _email);
-  if (Platform.isAndroid) {
-    final keyboard = await _hand('keyboard');
-    await _say('the keyboard is $keyboard');
-  }
-  await _picture('03-email');
-  await _sizes();
-  await _refused(
-    'short-one',
-    {PasswordRule.length, PasswordRule.symbol},
-    PasswordProblem.incomplete,
-    '03a-incomplete',
-  );
-  await _refused(_leaked, _all3, PasswordProblem.leaked, '03b-leaked');
-  await _refused(_long, _all3, PasswordProblem.long, '03c-long');
-  await _write('field_password', _first, clear: true);
-  await _wait(900);
-  await _picture('04-password');
-  _expect(_state.metRules.length == 3, 'all three rules are met');
-  _expect(_state.passwordProblem == null, 'writing takes the problem away');
-  _expect(_state.email == _email, 'the email arrives as it was typed');
-  _expect(_state.letters == _first.length, 'the password, too');
-
-  // To signing in and back: the email goes along, the password does not.
+  await _write('field_password', _password);
   if (_mobile) await _hideKeyboard();
-  await _press('bottom_line', link: true);
-  await _at(SignInScreen.signIn);
-  await _wait(1300);
-  await _picture('05-sign-in-with-email');
-  _expect(_text('field_email') == _email, 'the email goes along');
-  _expect(_text('field_password').isEmpty, 'the password does not');
-  if (Platform.isAndroid) {
-    if (await _hand('keyboard') == 'shown') await _hand('back');
-    await _wait(500);
-    await _hand('back');
-  } else {
-    // The keyboard covers it on a phone.
-    if (_mobile) await _hideKeyboard();
-    await _press('bottom_line', link: true);
-  }
-  await _at(SignInScreen.create);
-  await _wait(1300);
-  _expect(_text('field_email') == _email, 'and back');
-  await _ok('moving between the two');
+  await _press('main_button');
+  await _at(SignInScreen.code);
+  await _wait(1000);
+  await _typeCode(await _codeOf('signup'));
+  await _asks();
+  await _opening();
+  await _names();
+  await _gender();
+  await _dateAndBack();
+  await _ok('a new account is asked, as far as the birth date');
+}
 
-  await _write('field_password', _first);
+/// The steps come, and not the app.
+Future<void> _asks() async {
+  await _until(
+    () => find.byType(OnboardingPage).evaluate().isNotEmpty,
+    'the steps',
+    20,
+  );
+  _expect(
+    dependencies<AccountCubit>().state is Onboarding,
+    'the account has not said who it is',
+  );
+}
+
+Future<void> _opening() async {
+  await _until(() => _part() == 'opening', 'the opening');
+  final from = _since.elapsedMilliseconds;
+  await _wait(900);
+  await _picture('01-opening');
+  await _wait(900);
+  await _picture('02-opening-later');
+  await _until(() => _part() == 'names', 'the opening ends', 15);
+  await _say('the opening took ${_since.elapsedMilliseconds - from} ms');
+  await _until(
+    () => find.byType(AccountStage).evaluate().isEmpty,
+    'the page of the account is gone',
+  );
+  await _wait(1500);
+  await _picture('03-names');
+}
+
+/// Written by the keyboard, except where it has no Arabic.
+Future<void> _name1(String key, String name, {bool press = true}) async {
+  if (press) await _press(key);
+  await _until(() => _focused(key), 'the focus in $key');
+  await _wait(_mobile ? 900 : 250);
+  if (Platform.isAndroid && _language == 'ar') {
+    for (final letter in name.characters) {
+      _enter((now) => '$now$letter');
+      await _wait(120);
+    }
+  } else {
+    await _type(name);
+  }
+  await _until(() => _text(key) == name, 'typed into $key: ${_text(key)}', 15);
+}
+
+bool _focused(String key) {
+  final at = _input(key).evaluate();
+  return at.isNotEmpty && (at.first.widget as EditableText).focusNode.hasFocus;
+}
+
+Future<void> _names() async {
+  final arabic = _language == 'ar';
+  final first = arabic ? 'نور' : 'Nour', family = arabic ? 'حسن' : 'Hassan';
+  // A computer is ready to be written into, and a phone opens no keyboard.
+  if (_mobile) {
+    _expect(!_focused('field_first'), 'no keyboard by itself');
+  } else {
+    await _until(() => _focused('field_first'), 'the focus by itself');
+  }
+
+  // Not this account? The question, and staying.
+  await _press('bottom_line', link: true);
+  await _until(() => _shows('sign_out_message'), 'the question of leaving');
+  await _wait(1000);
+  await _picture('04-not-yours');
+  if (_mobile) {
+    await _press('sign_out_stay');
+  } else {
+    await _hand('key esc');
+  }
+  await _until(() => !_shows('sign_out_message'), 'staying');
+  await _wait(700);
+
+  await _press('main_button');
+  await _until(() => _asked.missing.length == 2, 'both names are missing');
+  await _wait(900);
+  await _picture('05-missing');
+  await _name1('field_first', first);
+  _expect(_asked.missing.length == 1, 'writing takes the message away');
+  // A digit does not enter.
+  await _type('7');
+  await _until(() => _asked.notices.isNotEmpty, 'a digit is refused');
+  _expect(_text('field_first') == first, 'the name stays as it was');
+  await _wait(500);
+  await _picture('06-digit');
+  _above(['field_first', 'field_family', 'main_button']);
+  await _name1('field_family', family);
+  await _wait(900);
+  await _picture('07-names-written');
+  _expect(
+    _asked.draft!.firstName == first && _asked.draft!.familyName == family,
+    'both names are kept',
+  );
   if (_mobile) {
     await _hideKeyboard();
     await _press('main_button');
   } else {
     await _hand('key enter');
   }
-  await _at(SignInScreen.code);
-  await _wait(1500);
-  await _picture('06-code');
-  final code = await _codeOf('signup');
-  await _typeCode(code == '000000' ? '111111' : '000000');
-  await _until(() => _state.message == CodeMessage.wrong, 'a wrong code');
-  await _wait(700);
-  await _picture('07-wrong-code');
-  // The boxes take nothing until the wrong digits are gone.
-  await _wait(400);
-  await _typeCode(code);
-  await _in('08');
-  await _ok('an account is made');
+  await _step(OnboardingStep.gender);
+  await _ok('the names');
 }
 
-final _all3 = {...PasswordRule.values};
-
-/// A new password that is not taken, and what is said about it.
-Future<void> _refused(
-  String password,
-  Set<PasswordRule> met,
-  PasswordProblem problem,
-  String picture,
-) async {
-  await _write('field_password', password, clear: true);
-  await _wait(700);
-  await _picture('$picture-written');
-  _expect(
-    _state.metRules.length == met.length && _state.metRules.containsAll(met),
-    'the rules of $picture: ${_state.metRules}',
-  );
-  if (_mobile) await _hideKeyboard();
-  await _press('main_button');
-  await _until(() => _state.passwordProblem == problem, picture, 15);
-  await _wait(900);
-  await _picture(picture);
-  _expect(_state.screen == SignInScreen.create, '$picture stays here');
-  await _ok(picture);
-}
-
-/// The form of an iPad, and the language on a low phone, with the keyboard.
-Future<void> _sizes() async {
-  final view = MediaQuery.of(_c.element(find.byType(AccountStage)));
-  final field = _c.getRect(find.byKey(const Key('field_email')).first);
-  final keyboard = view.viewInsets.bottom;
-  final language = find
-      .byKey(const Key('language_button'))
-      .hitTestable()
-      .evaluate()
-      .isNotEmpty;
-  await _say(
-    'sizes: page ${view.size.width} x ${view.size.height}, keyboard '
-    '$keyboard, form ${field.left} to ${field.right}, language '
-    '${language ? 'shows' : 'is away'}',
-  );
-  if (!_mobile) return;
-  if (view.size.width > 552) {
-    _expect((field.width - 520).abs() < 1, 'the form is 520 wide');
-    _expect((field.center.dx - view.size.width / 2).abs() < 1, 'in the middle');
-  }
-  if (keyboard > 0) {
-    _expect(language == view.size.height > 680, 'the language on a low phone');
-  }
-  if (keyboard > 0 && view.size.height <= 680) {
-    await _hideKeyboard();
-    final from = _since.elapsedMilliseconds;
-    await _until(() => _shows('language_button'), 'the language is back');
-    await _say(
-      'the language is back, ${_since.elapsedMilliseconds - from} ms later',
+/// What the keyboard of a phone leaves room for.
+void _above(List<String> keys) {
+  final view = MediaQuery.of(_c.element(find.byType(OnboardingPage)));
+  final bottom = view.size.height - view.viewInsets.bottom;
+  for (final key in keys) {
+    final at = find.byKey(Key(key)).evaluate().isEmpty
+        ? null
+        : _c.getRect(find.byKey(Key(key)).first);
+    unawaited(
+      _say(
+        'with a keyboard of ${view.viewInsets.bottom}: $key ends at '
+        '${at?.bottom}, free to $bottom',
+      ),
     );
-    await _picture('03-language-back');
   }
 }
 
-/// The code was taken: getting ready, and then the app.
-Future<void> _in(String number) async {
+Future<void> _step(OnboardingStep step) =>
+    _until(() => _asked.draft?.step == step && !_asked.choosing, '$step', 12);
+
+Gender get _mine => _language == 'ar' ? Gender.male : Gender.female;
+
+Future<void> _gender() async {
+  await _wait(1600);
+  await _picture('10-gender');
+  await _press('gender_${_mine.name}');
+  await _wait(500);
+  await _picture('11-chosen');
+  await _step(OnboardingStep.birthDate);
+  _expect(_asked.draft!.gender == _mine, 'the gender is kept');
+  await _ok('the gender');
+}
+
+String _typed(DateBox box) => _asked.draft!.textOf(box);
+
+/// On a phone each digit is a press of its own.
+Future<void> _digits(String digits) async {
+  if (!_mobile) return _type(digits);
+  for (final digit in digits.split('')) {
+    await _type(digit);
+    await _wait(180);
+  }
+}
+
+Future<void> _rubOut() async {
+  if (!Platform.isIOS) {
+    await _hand('key backspace');
+    return;
+  }
+  final before = (_asked.draft!.date, FocusManager.instance.primaryFocus);
+  if (await _hand('key backspace') != 'no') {
+    for (var i = 0; i < 40; i++) {
+      if (before != (_asked.draft!.date, FocusManager.instance.primaryFocus)) {
+        return;
+      }
+      await _wait(100);
+    }
+  }
+  await _say('NOTE no keyboard of the Mac here: the app rubs out itself');
+  _enter((now) => now.isEmpty ? now : now.characters.skipLast(1).string);
+}
+
+Future<void> _dateAndBack() async {
+  await _until(() => _focused('field_day'), 'the day has the focus', 12);
+  await _wait(1500);
+  await _picture('20-date');
+  if (Platform.isAndroid) {
+    await _say('the keyboard is ${await _hand('keyboard')}');
+  }
+  _above(['box_day', 'finish_button']);
+
+  // The day and the month move on by themselves.
+  await _digits('31');
+  await _until(() => _focused('field_month'), 'on to the month');
+  await _digits('02');
+  await _until(() => _focused('field_year'), 'on to the year');
   await _until(
-    () =>
-        find.byType(AccountStage).evaluate().isEmpty ||
-        _state.screen == SignInScreen.ready,
-    'it goes on',
-    15,
+    () => _asked.dateError == DateState.noSuchDay,
+    'there is no 31 February',
   );
-  await _picture('$number-ready');
+  await _wait(900);
+  await _picture('21-no-such-day');
+  // Backspace in an empty box goes to the one before.
+  await _rubOut();
+  await _until(() => _focused('field_month'), 'back to the month');
+  await _rubOut();
+  await _until(() => _typed(DateBox.month) == '0', 'the 2 is gone');
+  _expect(_asked.dateError == null, 'the message, too');
+  await _digits('3');
+  await _until(() => _focused('field_year'), 'on to the year again');
+  await _digits('1998');
+  await _until(() => _typed(DateBox.year) == '1998', 'the year');
+  await _wait(900);
+  await _picture('22-date-written');
+  _expect(
+    '${_asked.draft!.date}' == '(day: 31, month: 03, year: 1998)',
+    'the date: ${_asked.draft!.date}',
+  );
+
+  // Back, and the same choice again.
+  if (Platform.isAndroid) {
+    if (await _hand('keyboard') == 'shown') {
+      await _hand('back');
+      await _wait(600);
+      _expect(
+        _asked.draft!.step == OnboardingStep.birthDate,
+        'the first back puts the keyboard away',
+      );
+    }
+    await _hand('back');
+  } else if (_mobile) {
+    await _hideKeyboard();
+    await _press('back_button');
+  } else {
+    await _hand('key esc');
+  }
+  await _step(OnboardingStep.gender);
+  await _wait(1300);
+  await _picture('23-gender-again');
+  await _press('gender_${_mine.name}');
+  await _step(OnboardingStep.birthDate);
+  await _wait(1500);
+  _expect(_typed(DateBox.year) == '1998', 'the date is still there');
+  await _ok('the birth date, and back');
+}
+
+/// The app was killed in the last step. It opens there, and ends without the
+/// internet.
+Future<void> _middle() async {
+  await _asks();
+  await _until(() => _asked.draft != null, 'what was written is read');
+  await _wait(1800);
+  _expect(_part() == 'birthDate', 'no opening, and the last step: ${_part()}');
+  final draft = _asked.draft!;
+  _expect(draft.firstName.isNotEmpty, 'the names are there');
+  _expect(draft.gender == _mine, 'the gender is there');
+  _expect(
+    '${draft.date}' == '(day: 31, month: 03, year: 1998)',
+    'the date is there: ${draft.date}',
+  );
+  await _picture('30-opened-again');
+  await _hand('net off');
+  if (_mobile) {
+    await _hideKeyboard();
+    await _wait(600);
+    await _picture('31-no-keyboard');
+    await _press('finish_button');
+  } else {
+    await _until(() => _focused('field_year'), 'the year has the focus');
+    await _hand('key enter');
+  }
+  await _greeted('32');
+  final account = (dependencies<AccountCubit>().state as SignedIn).account;
+  await _say('unsent without the internet: ${account.sync.state.unsent}');
+  _expect(account.sync.state.unsent > 0, 'the answers wait');
+  await _hand('net on');
+  await account.sync.tryNow();
+  await _until(() => account.sync.state.unsent == 0, 'they are sent', 70);
+  await _ok('ended without the internet, and sent when it is back');
+}
+
+Future<void> _greeted(String number) async {
+  await _until(() => _part() == 'greeting', 'the ending', 12);
+  final from = _since.elapsedMilliseconds;
+  await _wait(1300);
+  await _picture('$number-greeting');
   await _opened();
-  await _picture('$number-in');
+  await _say('the ending took ${_since.elapsedMilliseconds - from} ms');
+  await _picture('$number-app');
 }
 
 Future<void> _opened() async {
   await _until(
-    () => find.byType(PlaceholderPage).evaluate().isNotEmpty,
+    () =>
+        find.byType(PlaceholderPage).evaluate().isNotEmpty &&
+        find.byType(OnboardingPage).evaluate().isEmpty,
     'the app opens',
     20,
   );
-  await _wait(1200);
+  await _wait(1000);
   _expect(
     dependencies<AccountCubit>().state is SignedIn,
     'the account is open',
   );
-  _expect(
-    find.byType(AccountStage).evaluate().isEmpty,
-    'the page of the account is gone',
-  );
 }
 
-/// With all saved.
-Future<void> _signOut(String number) async {
-  final spoken = _language;
+/// The next time it opens the app itself, and another device that the account
+/// signs in on is not asked either: everything of it is fetched.
+Future<void> _next() async {
+  var asked = false;
+  final watch = dependencies<AccountCubit>().stream.listen(
+    (state) => asked |= state is Onboarding,
+  );
+  await _opened();
+  _expect(!asked, 'the next time nothing is asked');
+  await _picture('40-next-start');
   await _press('placeholder_out');
   await _until(() => _shows('sign_out_message'), 'the question');
-  await _wait(1200);
-  await _picture('$number-question');
-  if (Platform.isAndroid) {
-    await _hand('back');
-  } else if (_mobile) {
-    await _press('sign_out_stay');
-  } else {
-    await _hand('key esc');
-  }
-  await _until(() => !_shows('sign_out_message'), 'staying');
-  await _wait(900);
-  _expect(
-    dependencies<AccountCubit>().state is SignedIn,
-    'staying keeps the account open',
-  );
-  await _press('placeholder_out');
-  await _until(() => _shows('sign_out_message'), 'the question again');
   await _wait(900);
   await _press('sign_out_yes');
-  await _wait(700);
-  await _picture('$number-leaving');
-  await _at(SignInScreen.signIn, 12);
-  await _wait(1800);
-  await _picture('$number-out');
-  _expect(_text('field_email').isEmpty, 'nothing of the account stays');
-  _expect(dependencies<AccountCubit>().state is SignedOut, 'signed out');
-  _expect(_language == spoken, 'the language stays');
-  await _ok('signing out');
-}
-
-Future<void> _signIn() async {
-  await _write('field_email', _email);
-  await _write('field_password', 'not-the-one');
-  if (_mobile) await _hideKeyboard();
-  await _press('main_button');
-  await _until(() => _state.news == SignInNews.wrong, 'a wrong password');
-  await _wait(900);
-  await _picture('10-wrong');
-
-  // The internet goes.
-  await _hand('net off');
-  await _write('field_password', _first, clear: true);
-  if (_mobile) await _hideKeyboard();
-  await _press('main_button');
-  await _until(() => _state.news == SignInNews.offline, 'no internet', 40);
-  await _wait(900);
-  await _picture('11-offline');
-  await _hand('net on');
-  await _press('main_button');
-  await _in('12');
-  await _ok('signing in');
-}
-
-Future<void> _forgot() async {
-  await _signOut('41');
-  await _press('forgot_link', link: true);
-  await _at(SignInScreen.forgot);
-  await _wait(1500);
-  await _picture('20-forgot');
-  await _write('field_email', _email);
-  if (_mobile) await _hideKeyboard();
-  await _press('main_button');
-  await _at(SignInScreen.code);
-  await _wait(1500);
-  await _picture('21-forgot-code');
-  await _typeCode(await _codeOf('recovery'));
-  await _at(SignInScreen.newPassword, 12);
-  await _wait(1800);
-  await _picture('22-new-password');
-  await _write('field_password', _second);
-  await _wait(700);
-  await _picture('23-new-password-written');
-  if (_mobile) await _hideKeyboard();
-  await _press('main_button');
-  await _in('24');
-  await _ok('a forgotten password');
-}
-
-/// Something unsent, and no server.
-Future<void> _signOutOffline() async {
-  await _hand('net off');
-  final account = dependencies<AccountCubit>().state as SignedIn;
-  await account.account.settings.setLanguage(_language == 'ar' ? 'en' : 'ar');
-  await _until(() => account.account.sync.state.unsent > 0, 'one unsent');
-  await _until(
-    () => account.account.sync.state.stage == SyncStage.waiting,
-    'the server is gone',
-    40,
-  );
-  await _wait(600);
-  await _press('placeholder_out');
-  await _until(() => _shows('sign_out_message'), 'the question');
-  await _wait(1200);
-  await _picture('42-offline-question');
-  await _hand('net on');
-  await _press('sign_out_stay');
-  await _until(() => !_shows('sign_out_message'), 'staying');
-  await _until(() => account.account.sync.state.unsent == 0, 'it is sent', 70);
-  await _ok('what was unsent is sent when the internet is back');
-}
-
-/// The next time the app opens.
-Future<void> _after() async {
-  await _opened();
-  _expect(find.byType(WelcomePage).evaluate().isEmpty, 'no Welcome');
-  await _picture('30-next-start');
-  await _ok('the app opens signed in');
-
-  // The server ends the session, as it does when the password changes on
-  // another device.
-  final spoken = _language;
-  final account = (dependencies<AccountCubit>().state as SignedIn).account;
-  await http.post(
-    Uri.parse('$_server/admin/auth'),
-    body: jsonEncode({'forget': account.id}),
-  );
-  await account.sync.tryNow();
   await _at(SignInScreen.signIn, 15);
   await _wait(1800);
-  _expect(_state.safety, 'it says that the account was closed for safety');
-  await _picture('70-ended-by-server');
-  _expect(_language == spoken, 'the language stays, also then');
-  await _write('field_email', _email.replaceFirst('after', 'all'));
-  await _write('field_password', _second);
-  if (_mobile) await _hideKeyboard();
-  await _press('main_button');
-  await _in('71');
-  await _ok('an ended session, and signing in again');
-}
-
-/// A first sign-in whose data does not arrive.
-Future<void> _waiting() async {
-  await _start();
-  await _at(SignInScreen.create);
-  await _wait(1200);
   await _write('field_email', _email);
-  await _write('field_password', _first);
+  await _write('field_password', _password);
   if (_mobile) await _hideKeyboard();
   await _press('main_button');
-  await _at(SignInScreen.code);
-  await _wait(1200);
-  final code = await _codeOf('signup');
-  await _hand('net rpc');
-  await _typeCode(code);
-  await _at(SignInScreen.ready, 15);
-  await _wait(400);
-  await _picture('50-arriving');
-  await _until(() => _shows('ready_again_offline'), 'it says so', 60);
-  await _wait(1200);
-  await _picture('51-no-internet');
-  await _hand('net on');
-  await _press('ready_again_offline');
   await _opened();
-  await _ok('the data arrives when the internet is back');
+  _expect(!asked, 'an account that has answered is not asked on a new device');
+  final about =
+      (dependencies<AccountCubit>().state as AccountWithData).about;
+  await _say(
+    'from the server: ${about.firstName} ${about.familyName}, '
+    '${about.gender?.name}, ${about.birthDate}',
+  );
+  _expect(about.onboarded, 'the names and the gender came');
+  _expect(about.gender == _mine, 'the same gender');
+  _expect('${about.birthDate}' == '1998-03-31', 'the same birth date');
+  await _picture('41-new-device');
+  await watch.cancel();
+  await _ok('asked once only');
 }
 
-/// With less motion.
+/// With less motion, and no birth date.
 Future<void> _still() async {
   final context = _c.element(find.byType(Navigator).first);
   _expect(MediaQuery.disableAnimationsOf(context), 'motion is reduced');
   await _start();
   await _at(SignInScreen.create);
   await _wait(600);
-  await _picture('60-still-create');
   await _write('field_email', _email);
-  await _write('field_password', _first);
+  await _write('field_password', _password);
   if (_mobile) await _hideKeyboard();
   await _press('main_button');
   await _at(SignInScreen.code);
   await _typeCode(await _codeOf('signup'));
-  await _opened();
-  await _picture('61-still-in');
-  await _ok('with less motion');
+  await _asks();
+  await _wait(300);
+  await _picture('60-still-opening');
+  await _until(() => _part() == 'names', 'the opening ends', 15);
+  await _wait(400);
+  await _picture('61-still-names');
+  await _name1('field_first', _language == 'ar' ? 'منى' : 'Mona');
+  await _name1('field_family', _language == 'ar' ? 'علي' : 'Ali');
+  if (_mobile) await _hideKeyboard();
+  await _press('main_button');
+  await _step(OnboardingStep.gender);
+  await _wait(400);
+  await _picture('62-still-gender');
+  await _press('gender_female');
+  await _step(OnboardingStep.birthDate);
+  await _wait(600);
+  await _picture('63-still-date');
+  if (_mobile) await _hideKeyboard();
+  await _press('finish_button');
+  await _greeted('64');
+  await _ok('with less motion, and no birth date');
 }
 
 String get _language =>
@@ -656,6 +700,14 @@ Future<void> _type(String text) async {
     return;
   }
   // The simulator hears the keyboard of the Mac only when it is allowed to.
+  for (final letter in text.characters) {
+    _enter((now) => '$now$letter');
+    await _wait(120);
+  }
+}
+
+/// What the keyboard of a phone tells the field that has the focus.
+void _enter(String Function(String now) change) {
   EditableTextState? it;
   FocusManager.instance.primaryFocus!.context!.visitAncestorElements((e) {
     if (e case StatefulElement(state: final EditableTextState state)) {
@@ -663,17 +715,14 @@ Future<void> _type(String text) async {
     }
     return it == null;
   });
-  for (var i = 0; i < text.length; i++) {
-    final now = it!.textEditingValue.text + text[i];
-    it!.userUpdateTextEditingValue(
-      TextEditingValue(
-        text: now,
-        selection: TextSelection.collapsed(offset: now.length),
-      ),
-      SelectionChangedCause.keyboard,
-    );
-    await _wait(40);
-  }
+  final now = change(it!.textEditingValue.text);
+  it!.userUpdateTextEditingValue(
+    TextEditingValue(
+      text: now,
+      selection: TextSelection.collapsed(offset: now.length),
+    ),
+    SelectionChangedCause.keyboard,
+  );
 }
 
 Future<void> _typeCode(String code) async {

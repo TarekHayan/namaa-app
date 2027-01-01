@@ -355,5 +355,102 @@
         "type": "int"
       }
     }
+  },
+  "onboardingOpeningWord1": "خلّينا",
+  "@onboardingOpeningWord1": {
+    "description": "Lead-in, the first word"
+  },
+  "onboardingOpeningWord2": "نعرفك",
+  "@onboardingOpeningWord2": {
+    "description": "In Arabic it stretches after the letter ain"
+  },
+  "onboardingOpeningWord3": "أكتر",
+  "@onboardingOpeningWord3": {
+    "description": "In English it is the one that grows"
+  },
+  "onboardingOpeningSentence": "خلّينا نعرفك أكتر",
+  "@onboardingOpeningSentence": {
+    "description": "For the screen reader"
+  },
+  "onboardingNameTitle": "اسمك إيه؟",
+  "@onboardingNameTitle": {
+    "description": "The question of step 1"
+  },
+  "onboardingFirstNameLabel": "الاسم الأول",
+  "onboardingFamilyNameLabel": "اسم العيلة",
+  "onboardingFirstNameGhost": "اسمك",
+  "@onboardingFirstNameGhost": {
+    "description": "The faint word in the empty line. Hidden from the screen reader"
+  },
+  "onboardingFamilyNameGhost": "عيلتك",
+  "@onboardingFamilyNameGhost": {
+    "description": "Like the one above"
+  },
+  "onboardingFirstNameMissing": "الاسم الأول ناقص",
+  "onboardingFamilyNameMissing": "اسم العيلة ناقص",
+  "onboardingNameLettersOnly": "الاسم حروف بس",
+  "onboardingNameTooLong": "أطول اسم 20 حرف",
+  "onboardingMainButton": "نكمّل",
+  "@onboardingMainButton": {
+    "description": "In steps 1 and 3"
+  },
+  "onboardingMainButtonDone": "اتحفظ",
+  "onboardingNotYourAccount": "مش حسابك؟",
+  "onboardingSignOutLink": "تسجيل الخروج",
+  "onboardingGenderTitle": "نكلّمك إزاي؟",
+  "@onboardingGenderTitle": {
+    "description": "The question of step 2"
+  },
+  "onboardingGenderMale": "ذكر",
+  "onboardingGenderFemale": "أنثى",
+  "onboardingBirthTitle": "عيد ميلادك إمتى؟",
+  "@onboardingBirthTitle": {
+    "description": "The question of step 3"
+  },
+  "onboardingBirthDay": "اليوم",
+  "onboardingBirthMonth": "الشهر",
+  "onboardingBirthYear": "السنة",
+  "onboardingBirthOptional": "اختياري.",
+  "@onboardingBirthOptional": {
+    "description": "Weight 500, followed by birthWhy"
+  },
+  "onboardingBirthWhy": "عشان نحتفل بعيد ميلادك",
+  "onboardingBirthClear": "مسح التاريخ",
+  "@onboardingBirthClear": {
+    "description": "For the screen reader"
+  },
+  "onboardingBirthYearMissing": "السنة ناقصة",
+  "onboardingBirthNotComplete": "التاريخ مش كامل",
+  "onboardingBirthNotRight": "التاريخ مش مظبوط",
+  "onboardingBirthYearDigits": "السنة 4 أرقام، زي 1998",
+  "onboardingBirthNoSuchDay": "{month} مفيهوش يوم {day}",
+  "@onboardingBirthNoSuchDay": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingBirthNoSuchDayInYear": "{month} {year} مفيهوش يوم {day}",
+  "@onboardingBirthNoSuchDayInYear": {
+    "description": "29 February only",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingGreeting": "اتشرفنا يا",
+  "@onboardingGreeting": {
+    "description": "Followed by the first name as a big word"
   }
 }
