@@ -478,6 +478,29 @@ void main() {
     await host.close();
   });
 
+  testWidgets('the keyboard that comes up is the one that writes', (
+    tester,
+  ) async {
+    for (final (draft, field, text) in [
+      (null, 'first', 'نور'),
+      (null, 'family', 'حسن'),
+      (const OnboardingDraft(step: OnboardingStep.birthDate), 'day', '12'),
+    ]) {
+      final host = await pumpOnboarding(tester, draft: draft);
+      await tester.tap(find.byKey(Key('field_$field')));
+      await tester.pump();
+      for (final height in [300.0, 0.0, 300.0]) {
+        tester.view.viewInsets = FakeViewPadding(bottom: height);
+        await tester.pump();
+        expect(tester.testTextInput.isVisible, isTrue, reason: field);
+      }
+      tester.testTextInput.enterText(text);
+      await tester.pump();
+      expect(host.text(field).text, endsWith(text));
+      await host.close();
+    }
+  });
+
   testWidgets('the parts are where the design has them', (tester) async {
     for (final (platform, size, at) in [
       (

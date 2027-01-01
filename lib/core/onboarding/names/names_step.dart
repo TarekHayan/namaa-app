@@ -181,6 +181,18 @@ class NamesStep extends StatelessWidget {
         child: AutofillGroup(
           child: Stack(
             children: [
+              line(NameField.first, plan.firstLine),
+              line(NameField.family, plan.familyLine),
+              label(NameField.first, plan.firstLabel),
+              label(NameField.family, plan.familyLabel),
+              placeStepButton(
+                plan,
+                button,
+                rise: (child) => _rise(3, child),
+                button: mainButton,
+              ),
+              // Last: these leave while the keyboard is up, and a field that
+              // changes its place here is made anew and loses the keyboard.
               if (!plan.keyboard)
                 Positioned(
                   left: plan.question.left,
@@ -203,16 +215,6 @@ class NamesStep extends StatelessWidget {
                     ),
                   ),
                 ),
-              line(NameField.first, plan.firstLine),
-              line(NameField.family, plan.familyLine),
-              label(NameField.first, plan.firstLabel),
-              label(NameField.family, plan.familyLabel),
-              placeStepButton(
-                plan,
-                button,
-                rise: (child) => _rise(3, child),
-                button: mainButton,
-              ),
               if (!plan.keyboard) _foot(context, plan, strings),
             ],
           ),
