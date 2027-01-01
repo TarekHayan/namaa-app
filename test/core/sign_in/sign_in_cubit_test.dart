@@ -678,6 +678,8 @@ void main() {
 
     final open = SignedIn(SomeAccount());
     final arriving = GettingReady(SomeAccount());
+    // Its data is here, and it has not said who the user is: it has arrived.
+    final asked = Onboarding(SomeAccount());
     const left = SignedOut(usedBefore: true);
 
     const colors = (
@@ -827,6 +829,15 @@ void main() {
     for (final (name, who, still, screen, arrived, entered) in [
       ('open', open, false, SignInScreen.ready, true, false),
       ('open, without motion', open, true, SignInScreen.code, false, true),
+      ('to be asked', asked, false, SignInScreen.ready, true, false),
+      (
+        'to be asked, without motion',
+        asked,
+        true,
+        SignInScreen.code,
+        false,
+        true,
+      ),
       ('getting ready', arriving, false, SignInScreen.ready, false, false),
       (
         'getting ready, without motion',
@@ -879,6 +890,13 @@ void main() {
       expect(state().entered, isTrue);
     });
 
+    test('the data of an account to be asked arrives as of another', () async {
+      await told(arriving);
+      await told(asked);
+      expect((state().screen, state().arrived), (SignInScreen.ready, true));
+      expect(cubit.account, same(asked.account));
+    });
+
     final screens = <String, Future<void> Function()>{
       'creating': () async {},
       'signing in': () async => toSignIn(),
@@ -890,6 +908,12 @@ void main() {
       test('an account opening by another way on $name lets in', () async {
         await go();
         await told(open);
+        expect(state().entered, isTrue);
+      });
+
+      test('an account to be asked on $name lets in', () async {
+        await go();
+        await told(asked);
         expect(state().entered, isTrue);
       });
 

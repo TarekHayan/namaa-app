@@ -729,4 +729,110 @@ class NamaaStringsEn extends NamaaStrings {
     );
     return '$_temp0';
   }
+
+  @override
+  String get onboardingOpeningWord1 => 'Let’s get';
+
+  @override
+  String get onboardingOpeningWord2 => 'to know';
+
+  @override
+  String get onboardingOpeningWord3 => 'you';
+
+  @override
+  String get onboardingOpeningSentence => 'Let’s get to know you';
+
+  @override
+  String get onboardingNameTitle => 'What’s your name?';
+
+  @override
+  String get onboardingFirstNameLabel => 'First name';
+
+  @override
+  String get onboardingFamilyNameLabel => 'Family name';
+
+  @override
+  String get onboardingFirstNameGhost => 'First';
+
+  @override
+  String get onboardingFamilyNameGhost => 'Family';
+
+  @override
+  String get onboardingFirstNameMissing => 'Write your first name';
+
+  @override
+  String get onboardingFamilyNameMissing => 'Write your family name';
+
+  @override
+  String get onboardingNameLettersOnly => 'Letters only in a name';
+
+  @override
+  String get onboardingNameTooLong => '20 letters at most';
+
+  @override
+  String get onboardingMainButton => 'Let’s keep going';
+
+  @override
+  String get onboardingMainButtonDone => 'Saved';
+
+  @override
+  String get onboardingNotYourAccount => 'Not your account?';
+
+  @override
+  String get onboardingSignOutLink => 'Sign out';
+
+  @override
+  String get onboardingGenderTitle => 'How should we talk to you?';
+
+  @override
+  String get onboardingGenderMale => 'Male';
+
+  @override
+  String get onboardingGenderFemale => 'Female';
+
+  @override
+  String get onboardingBirthTitle => 'When is your birthday?';
+
+  @override
+  String get onboardingBirthDay => 'Day';
+
+  @override
+  String get onboardingBirthMonth => 'Month';
+
+  @override
+  String get onboardingBirthYear => 'Year';
+
+  @override
+  String get onboardingBirthOptional => 'Optional.';
+
+  @override
+  String get onboardingBirthWhy => 'So we can wish you a happy birthday';
+
+  @override
+  String get onboardingBirthClear => 'Clear the date';
+
+  @override
+  String get onboardingBirthYearMissing => 'Add the year too';
+
+  @override
+  String get onboardingBirthNotComplete => 'This date is not complete';
+
+  @override
+  String get onboardingBirthNotRight => 'This date is not right';
+
+  @override
+  String get onboardingBirthYearDigits => 'Four digits, like 1998';
+
+  @override
+  String onboardingBirthNoSuchDay(String month, String day) {
+    return 'There is no $day in $month';
+  }
+
+  @override
+  String onboardingBirthNoSuchDayInYear(String month, String year, String day) {
+    return 'There is no $day in $month $year';
+  }
+
+  @override
+  String get onboardingGreeting => 'Nice to meet you,';
 }

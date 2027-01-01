@@ -92,6 +92,8 @@ abstract class NamaaStrings {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ar'),
+    Locale.fromSubtags(languageCode: 'ar', scriptCode: 'Femn'),
+    Locale.fromSubtags(languageCode: 'ar', scriptCode: 'Masc'),
     Locale('en'),
   ];
 
@@ -1408,6 +1410,210 @@ abstract class NamaaStrings {
   /// In ar, this message translates to:
   /// **'{count, plural, one{فيه حاجة واحدة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.} two{فيه حاجتين لسه ما اتحفظوش على حسابك. هيفضلوا على الجهاز ده لحد ما تدخل تاني منه.} few{فيه {count} حاجات لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.} many{فيه {count} حاجة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.} other{فيه {count} حاجة لسه ما اتحفظتش على حسابك. هتفضل على الجهاز ده لحد ما تدخل تاني منه.}}'**
   String signOutOffline(int count);
+
+  /// Lead-in, the first word
+  ///
+  /// In ar, this message translates to:
+  /// **'خلّينا'**
+  String get onboardingOpeningWord1;
+
+  /// In Arabic it stretches after the letter ain
+  ///
+  /// In ar, this message translates to:
+  /// **'نعرفك'**
+  String get onboardingOpeningWord2;
+
+  /// In English it is the one that grows
+  ///
+  /// In ar, this message translates to:
+  /// **'أكتر'**
+  String get onboardingOpeningWord3;
+
+  /// For the screen reader
+  ///
+  /// In ar, this message translates to:
+  /// **'خلّينا نعرفك أكتر'**
+  String get onboardingOpeningSentence;
+
+  /// The question of step 1
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمك إيه؟'**
+  String get onboardingNameTitle;
+
+  /// No description provided for @onboardingFirstNameLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم الأول'**
+  String get onboardingFirstNameLabel;
+
+  /// No description provided for @onboardingFamilyNameLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم العيلة'**
+  String get onboardingFamilyNameLabel;
+
+  /// The faint word in the empty line. Hidden from the screen reader
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمك'**
+  String get onboardingFirstNameGhost;
+
+  /// Like the one above
+  ///
+  /// In ar, this message translates to:
+  /// **'عيلتك'**
+  String get onboardingFamilyNameGhost;
+
+  /// No description provided for @onboardingFirstNameMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم الأول ناقص'**
+  String get onboardingFirstNameMissing;
+
+  /// No description provided for @onboardingFamilyNameMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم العيلة ناقص'**
+  String get onboardingFamilyNameMissing;
+
+  /// No description provided for @onboardingNameLettersOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم حروف بس'**
+  String get onboardingNameLettersOnly;
+
+  /// No description provided for @onboardingNameTooLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'أطول اسم 20 حرف'**
+  String get onboardingNameTooLong;
+
+  /// In steps 1 and 3
+  ///
+  /// In ar, this message translates to:
+  /// **'نكمّل'**
+  String get onboardingMainButton;
+
+  /// No description provided for @onboardingMainButtonDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتحفظ'**
+  String get onboardingMainButtonDone;
+
+  /// No description provided for @onboardingNotYourAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'مش حسابك؟'**
+  String get onboardingNotYourAccount;
+
+  /// No description provided for @onboardingSignOutLink.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل الخروج'**
+  String get onboardingSignOutLink;
+
+  /// The question of step 2
+  ///
+  /// In ar, this message translates to:
+  /// **'نكلّمك إزاي؟'**
+  String get onboardingGenderTitle;
+
+  /// No description provided for @onboardingGenderMale.
+  ///
+  /// In ar, this message translates to:
+  /// **'ذكر'**
+  String get onboardingGenderMale;
+
+  /// No description provided for @onboardingGenderFemale.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنثى'**
+  String get onboardingGenderFemale;
+
+  /// The question of step 3
+  ///
+  /// In ar, this message translates to:
+  /// **'عيد ميلادك إمتى؟'**
+  String get onboardingBirthTitle;
+
+  /// No description provided for @onboardingBirthDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم'**
+  String get onboardingBirthDay;
+
+  /// No description provided for @onboardingBirthMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشهر'**
+  String get onboardingBirthMonth;
+
+  /// No description provided for @onboardingBirthYear.
+  ///
+  /// In ar, this message translates to:
+  /// **'السنة'**
+  String get onboardingBirthYear;
+
+  /// Weight 500, followed by birthWhy
+  ///
+  /// In ar, this message translates to:
+  /// **'اختياري.'**
+  String get onboardingBirthOptional;
+
+  /// No description provided for @onboardingBirthWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'عشان نحتفل بعيد ميلادك'**
+  String get onboardingBirthWhy;
+
+  /// For the screen reader
+  ///
+  /// In ar, this message translates to:
+  /// **'مسح التاريخ'**
+  String get onboardingBirthClear;
+
+  /// No description provided for @onboardingBirthYearMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'السنة ناقصة'**
+  String get onboardingBirthYearMissing;
+
+  /// No description provided for @onboardingBirthNotComplete.
+  ///
+  /// In ar, this message translates to:
+  /// **'التاريخ مش كامل'**
+  String get onboardingBirthNotComplete;
+
+  /// No description provided for @onboardingBirthNotRight.
+  ///
+  /// In ar, this message translates to:
+  /// **'التاريخ مش مظبوط'**
+  String get onboardingBirthNotRight;
+
+  /// No description provided for @onboardingBirthYearDigits.
+  ///
+  /// In ar, this message translates to:
+  /// **'السنة 4 أرقام، زي 1998'**
+  String get onboardingBirthYearDigits;
+
+  /// No description provided for @onboardingBirthNoSuchDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'{month} مفيهوش يوم {day}'**
+  String onboardingBirthNoSuchDay(String month, String day);
+
+  /// 29 February only
+  ///
+  /// In ar, this message translates to:
+  /// **'{month} {year} مفيهوش يوم {day}'**
+  String onboardingBirthNoSuchDayInYear(String month, String year, String day);
+
+  /// Followed by the first name as a big word
+  ///
+  /// In ar, this message translates to:
+  /// **'اتشرفنا يا'**
+  String get onboardingGreeting;
 }
 
 class _NamaaStringsDelegate extends LocalizationsDelegate<NamaaStrings> {
@@ -1427,6 +1633,20 @@ class _NamaaStringsDelegate extends LocalizationsDelegate<NamaaStrings> {
 }
 
 NamaaStrings lookupNamaaStrings(Locale locale) {
+  // Lookup logic when language+script codes are specified.
+  switch (locale.languageCode) {
+    case 'ar':
+      {
+        switch (locale.scriptCode) {
+          case 'Femn':
+            return NamaaStringsArFemn();
+          case 'Masc':
+            return NamaaStringsArMasc();
+        }
+        break;
+      }
+  }
+
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
     case 'ar':

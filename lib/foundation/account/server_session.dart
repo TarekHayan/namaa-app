@@ -83,6 +83,15 @@ class ServerSession implements SyncSession {
   /// The email of [accountId].
   String? get email => _auth.currentUser?.email;
 
+  /// The whole name of [accountId], in one piece, as Google gave it.
+  String? get fullName {
+    final data = _auth.currentUser?.userMetadata;
+    for (final name in [data?['full_name'], data?['name']]) {
+      if (name is String && name.trim().isNotEmpty) return name;
+    }
+    return null;
+  }
+
   @override
   Stream<void> get changes =>
       _auth.onAuthStateChange

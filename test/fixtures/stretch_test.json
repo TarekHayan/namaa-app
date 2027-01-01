@@ -1,0 +1,448 @@
+{
+ "_about": "Thmanyah Sans Medium (500), widths in 1/1000 of the font size. Index counts UTF-16 units from 0. The word is stretched right after the letter at stretch_after_index. When it is null the word is not stretched. leadInWord2 (نعرفك) is the one exception: it is stretched after ع, index 1, by choice.",
+ "tatweel": {
+  "advance": 226,
+  "bottom_above_baseline": 0,
+  "top_above_baseline": 133
+ },
+ "words": [
+  {
+   "text": "سارة",
+   "stretch_after_index": 0,
+   "letter": "س",
+   "width_with_one_tatweel": 2081,
+   "part_on_the_left": 1006,
+   "part_on_the_right": 849,
+   "natural_width": 1855
+  },
+  {
+   "text": "عمر",
+   "stretch_after_index": 1,
+   "letter": "م",
+   "width_with_one_tatweel": 1728,
+   "part_on_the_left": 283,
+   "part_on_the_right": 1219,
+   "natural_width": 1502
+  },
+  {
+   "text": "محمود",
+   "stretch_after_index": 2,
+   "letter": "م",
+   "width_with_one_tatweel": 3185,
+   "part_on_the_left": 1024,
+   "part_on_the_right": 1935,
+   "natural_width": 2959
+  },
+  {
+   "text": "محمد",
+   "stretch_after_index": 2,
+   "letter": "م",
+   "width_with_one_tatweel": 2747,
+   "part_on_the_left": 586,
+   "part_on_the_right": 1935,
+   "natural_width": 2521
+  },
+  {
+   "text": "أحمد",
+   "stretch_after_index": 2,
+   "letter": "م",
+   "width_with_one_tatweel": 2363,
+   "part_on_the_left": 586,
+   "part_on_the_right": 1551,
+   "natural_width": 2137
+  },
+  {
+   "text": "علي",
+   "stretch_after_index": 1,
+   "letter": "ل",
+   "width_with_one_tatweel": 1747,
+   "part_on_the_left": 621,
+   "part_on_the_right": 900,
+   "natural_width": 1521
+  },
+  {
+   "text": "عبد الرحمن",
+   "stretch_after_index": 8,
+   "letter": "م",
+   "width_with_one_tatweel": 4804,
+   "part_on_the_left": 698,
+   "part_on_the_right": 3880,
+   "natural_width": 4578
+  },
+  {
+   "text": "إبراهيم",
+   "stretch_after_index": 5,
+   "letter": "ي",
+   "width_with_one_tatweel": 3029,
+   "part_on_the_left": 713,
+   "part_on_the_right": 2090,
+   "natural_width": 2803
+  },
+  {
+   "text": "مصطفى",
+   "stretch_after_index": 1,
+   "letter": "ص",
+   "width_with_one_tatweel": 3623,
+   "part_on_the_left": 1831,
+   "part_on_the_right": 1566,
+   "natural_width": 3397
+  },
+  {
+   "text": "فاطمة",
+   "stretch_after_index": 3,
+   "letter": "م",
+   "width_with_one_tatweel": 2816,
+   "part_on_the_left": 525,
+   "part_on_the_right": 2065,
+   "natural_width": 2590
+  },
+  {
+   "text": "مريم",
+   "stretch_after_index": 2,
+   "letter": "ي",
+   "width_with_one_tatweel": 2241,
+   "part_on_the_left": 713,
+   "part_on_the_right": 1302,
+   "natural_width": 2015
+  },
+  {
+   "text": "نور",
+   "stretch_after_index": 0,
+   "letter": "ن",
+   "width_with_one_tatweel": 1261,
+   "part_on_the_left": 725,
+   "part_on_the_right": 310,
+   "natural_width": 1035
+  },
+  {
+   "text": "آدم",
+   "stretch_after_index": null,
+   "letter": null,
+   "natural_width": 1378
+  },
+  {
+   "text": "رنا",
+   "stretch_after_index": 1,
+   "letter": "ن",
+   "width_with_one_tatweel": 1020,
+   "part_on_the_left": 237,
+   "part_on_the_right": 557,
+   "natural_width": 794
+  },
+  {
+   "text": "ريم",
+   "stretch_after_index": 1,
+   "letter": "ي",
+   "width_with_one_tatweel": 1616,
+   "part_on_the_left": 713,
+   "part_on_the_right": 677,
+   "natural_width": 1390
+  },
+  {
+   "text": "مينا",
+   "stretch_after_index": 2,
+   "letter": "ن",
+   "width_with_one_tatweel": 1752,
+   "part_on_the_left": 237,
+   "part_on_the_right": 1289,
+   "natural_width": 1526
+  },
+  {
+   "text": "جرجس",
+   "stretch_after_index": 2,
+   "letter": "ج",
+   "width_with_one_tatweel": 3037,
+   "part_on_the_left": 1200,
+   "part_on_the_right": 1611,
+   "natural_width": 2811
+  },
+  {
+   "text": "خالد",
+   "stretch_after_index": 2,
+   "letter": "ل",
+   "width_with_one_tatweel": 1991,
+   "part_on_the_left": 586,
+   "part_on_the_right": 1179,
+   "natural_width": 1765
+  },
+  {
+   "text": "هنا",
+   "stretch_after_index": 1,
+   "letter": "ن",
+   "width_with_one_tatweel": 1462,
+   "part_on_the_left": 237,
+   "part_on_the_right": 999,
+   "natural_width": 1236
+  },
+  {
+   "text": "ليلى",
+   "stretch_after_index": 1,
+   "letter": "ي",
+   "width_with_one_tatweel": 1792,
+   "part_on_the_left": 938,
+   "part_on_the_right": 628,
+   "natural_width": 1566
+  },
+  {
+   "text": "شهد",
+   "stretch_after_index": 0,
+   "letter": "ش",
+   "width_with_one_tatweel": 2149,
+   "part_on_the_left": 1074,
+   "part_on_the_right": 849,
+   "natural_width": 1923
+  },
+  {
+   "text": "يوسف",
+   "stretch_after_index": 2,
+   "letter": "س",
+   "width_with_one_tatweel": 2827,
+   "part_on_the_left": 964,
+   "part_on_the_right": 1637,
+   "natural_width": 2601
+  },
+  {
+   "text": "منى",
+   "stretch_after_index": 1,
+   "letter": "ن",
+   "width_with_one_tatweel": 1786,
+   "part_on_the_left": 621,
+   "part_on_the_right": 939,
+   "natural_width": 1560
+  },
+  {
+   "text": "سلمى",
+   "stretch_after_index": 0,
+   "letter": "س",
+   "width_with_one_tatweel": 2649,
+   "part_on_the_left": 1574,
+   "part_on_the_right": 849,
+   "natural_width": 2423
+  },
+  {
+   "text": "زياد",
+   "stretch_after_index": 1,
+   "letter": "ي",
+   "width_with_one_tatweel": 1686,
+   "part_on_the_left": 783,
+   "part_on_the_right": 677,
+   "natural_width": 1460
+  },
+  {
+   "text": "آية",
+   "stretch_after_index": 1,
+   "letter": "ي",
+   "width_with_one_tatweel": 1312,
+   "part_on_the_left": 525,
+   "part_on_the_right": 561,
+   "natural_width": 1086
+  },
+  {
+   "text": "ندى",
+   "stretch_after_index": 0,
+   "letter": "ن",
+   "width_with_one_tatweel": 1912,
+   "part_on_the_left": 1376,
+   "part_on_the_right": 310,
+   "natural_width": 1686
+  },
+  {
+   "text": "كريم",
+   "stretch_after_index": 2,
+   "letter": "ي",
+   "width_with_one_tatweel": 2122,
+   "part_on_the_left": 713,
+   "part_on_the_right": 1183,
+   "natural_width": 1896
+  },
+  {
+   "text": "السيد",
+   "stretch_after_index": 2,
+   "letter": "س",
+   "width_with_one_tatweel": 2523,
+   "part_on_the_left": 936,
+   "part_on_the_right": 1361,
+   "natural_width": 2297
+  },
+  {
+   "text": "الشافعي",
+   "stretch_after_index": 2,
+   "letter": "ش",
+   "width_with_one_tatweel": 3502,
+   "part_on_the_left": 1915,
+   "part_on_the_right": 1361,
+   "natural_width": 3276
+  },
+  {
+   "text": "هبة",
+   "stretch_after_index": 1,
+   "letter": "ب",
+   "width_with_one_tatweel": 1750,
+   "part_on_the_left": 525,
+   "part_on_the_right": 999,
+   "natural_width": 1524
+  },
+  {
+   "text": "Omar",
+   "stretch_after_index": null,
+   "letter": null,
+   "natural_width": 2592
+  },
+  {
+   "text": "Sara Ann",
+   "stretch_after_index": null,
+   "letter": null,
+   "natural_width": 4270
+  },
+  {
+   "text": "Al-Sayed",
+   "stretch_after_index": null,
+   "letter": null,
+   "natural_width": 4161
+  },
+  {
+   "text": "اسمك",
+   "stretch_after_index": 1,
+   "letter": "س",
+   "width_with_one_tatweel": 2854,
+   "part_on_the_left": 1528,
+   "part_on_the_right": 1100,
+   "natural_width": 2628
+  },
+  {
+   "text": "عيلتك",
+   "stretch_after_index": 3,
+   "letter": "ت",
+   "width_with_one_tatweel": 2718,
+   "part_on_the_left": 892,
+   "part_on_the_right": 1600,
+   "natural_width": 2492
+  },
+  {
+   "text": "ذكر",
+   "stretch_after_index": 1,
+   "letter": "ك",
+   "width_with_one_tatweel": 1536,
+   "part_on_the_left": 283,
+   "part_on_the_right": 1027,
+   "natural_width": 1310
+  },
+  {
+   "text": "أنثى",
+   "stretch_after_index": 1,
+   "letter": "ن",
+   "width_with_one_tatweel": 1758,
+   "part_on_the_left": 971,
+   "part_on_the_right": 561,
+   "natural_width": 1532
+  },
+  {
+   "text": "يناير",
+   "stretch_after_index": 3,
+   "letter": "ي",
+   "width_with_one_tatweel": 1716,
+   "part_on_the_left": 283,
+   "part_on_the_right": 1207,
+   "natural_width": 1490
+  },
+  {
+   "text": "فبراير",
+   "stretch_after_index": 4,
+   "letter": "ي",
+   "width_with_one_tatweel": 2191,
+   "part_on_the_left": 283,
+   "part_on_the_right": 1682,
+   "natural_width": 1965
+  },
+  {
+   "text": "مارس",
+   "stretch_after_index": 0,
+   "letter": "م",
+   "width_with_one_tatweel": 2514,
+   "part_on_the_left": 1699,
+   "part_on_the_right": 589,
+   "natural_width": 2288
+  },
+  {
+   "text": "أبريل",
+   "stretch_after_index": 3,
+   "letter": "ي",
+   "width_with_one_tatweel": 2148,
+   "part_on_the_left": 648,
+   "part_on_the_right": 1274,
+   "natural_width": 1922
+  },
+  {
+   "text": "مايو",
+   "stretch_after_index": 2,
+   "letter": "ي",
+   "width_with_one_tatweel": 1840,
+   "part_on_the_left": 478,
+   "part_on_the_right": 1136,
+   "natural_width": 1614
+  },
+  {
+   "text": "يونيو",
+   "stretch_after_index": 3,
+   "letter": "ي",
+   "width_with_one_tatweel": 2152,
+   "part_on_the_left": 478,
+   "part_on_the_right": 1448,
+   "natural_width": 1926
+  },
+  {
+   "text": "يوليو",
+   "stretch_after_index": 3,
+   "letter": "ي",
+   "width_with_one_tatweel": 2120,
+   "part_on_the_left": 478,
+   "part_on_the_right": 1416,
+   "natural_width": 1894
+  },
+  {
+   "text": "أغسطس",
+   "stretch_after_index": 2,
+   "letter": "س",
+   "width_with_one_tatweel": 3790,
+   "part_on_the_left": 1898,
+   "part_on_the_right": 1666,
+   "natural_width": 3564
+  },
+  {
+   "text": "سبتمبر",
+   "stretch_after_index": 0,
+   "letter": "س",
+   "width_with_one_tatweel": 3044,
+   "part_on_the_left": 1969,
+   "part_on_the_right": 849,
+   "natural_width": 2818
+  },
+  {
+   "text": "أكتوبر",
+   "stretch_after_index": 4,
+   "letter": "ب",
+   "width_with_one_tatweel": 2478,
+   "part_on_the_left": 283,
+   "part_on_the_right": 1969,
+   "natural_width": 2252
+  },
+  {
+   "text": "نوفمبر",
+   "stretch_after_index": 4,
+   "letter": "ب",
+   "width_with_one_tatweel": 2775,
+   "part_on_the_left": 283,
+   "part_on_the_right": 2266,
+   "natural_width": 2549
+  },
+  {
+   "text": "ديسمبر",
+   "stretch_after_index": 2,
+   "letter": "س",
+   "width_with_one_tatweel": 3183,
+   "part_on_the_left": 1269,
+   "part_on_the_right": 1688,
+   "natural_width": 2957
+  }
+ ]
+}

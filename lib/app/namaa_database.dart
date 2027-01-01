@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:namaa/app/namaa_database.drift.dart';
+import 'package:namaa/core/onboarding/logic/onboarding_draft_store.dart';
 import 'package:namaa/foundation/account/account_settings.dart';
 import 'package:namaa/foundation/sync/sync_schema.dart';
 import 'package:namaa/foundation/sync/sync_tables.dart';
@@ -9,12 +10,14 @@ import 'package:namaa/foundation/sync/sync_tables.dart';
 ///
 /// A change of any table raises [schemaVersion] and adds its step to
 /// [migration].
-@DriftDatabase(tables: [SyncClock, Outbox, SyncScopes, AccountSettings])
+@DriftDatabase(
+  tables: [SyncClock, Outbox, SyncScopes, AccountSettings, OnboardingDrafts],
+)
 class NamaaDatabase extends $NamaaDatabase {
   NamaaDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => syncedMigration(
@@ -29,6 +32,7 @@ class NamaaDatabase extends $NamaaDatabase {
           await m.addColumn(syncClock, syncClock.complete);
         }
       }
+      if (from < 3) await m.createTable(onboardingDrafts);
     },
   );
 

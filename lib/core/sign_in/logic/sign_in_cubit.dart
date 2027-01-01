@@ -39,7 +39,7 @@ class SignInCubit extends Cubit<SignInState> {
     final byServer = who is SignedOut && who.byServer;
     final usedBefore = switch (who) {
       SignedOut(:final usedBefore) => usedBefore,
-      GettingReady() || SignedIn() => true,
+      AccountHere() => true,
       AccountOpening() || AccountFailed() => false,
     };
     // A new person begins with creating.
@@ -53,13 +53,17 @@ class SignInCubit extends Cubit<SignInState> {
           : SignInScreen.create,
       asleep: signIn && !ready,
       safety: byServer,
-      entered: who is SignedIn,
+      entered: _isIn(who),
     );
   }
 
+  /// The account is open with its data: the app, or what is asked before it,
+  /// comes next.
+  static bool _isIn(AccountState who) => who is AccountWithData;
+
   /// The account that is open, also while its data is on its way.
   OpenAccount? get account => switch (_account.state) {
-    SignedIn(:final account) || GettingReady(:final account) => account,
+    AccountHere(:final account) => account,
     AccountOpening() || AccountFailed() || SignedOut() => null,
   };
 
@@ -74,7 +78,7 @@ class SignInCubit extends Cubit<SignInState> {
       return;
     }
     if (state.screen == SignInScreen.ready) {
-      if (account is SignedIn) emit(state.copyWith(arrived: true));
+      if (_isIn(account)) emit(state.copyWith(arrived: true));
       return;
     }
     // A code or a sign-in of this page goes on in its own time.
@@ -87,7 +91,7 @@ class SignInCubit extends Cubit<SignInState> {
                 state.screen == SignInScreen.newPassword);
     if (ours) return;
     // An account that opened by another way.
-    if (account is SignedIn) enter();
+    if (_isIn(account)) enter();
     if (account is GettingReady) _getReady(ReadyWay.signIn);
   }
 
@@ -104,7 +108,7 @@ class SignInCubit extends Cubit<SignInState> {
     if (state.screen != SignInScreen.code) return enter();
     if (state.flow == CodeFlow.forgot) return _askNewPassword();
     // Without a drop, an account that is open needs no waiting.
-    if (still && _account.state is SignedIn) return enter();
+    if (still && _isIn(_account.state)) return enter();
     _getReady(ReadyWay.code);
   }
 
@@ -534,7 +538,7 @@ class SignInCubit extends Cubit<SignInState> {
       state.copyWith(
         screen: SignInScreen.ready,
         way: way,
-        arrived: _account.state is SignedIn,
+        arrived: _isIn(_account.state),
         busy: false,
         withGoogle: false,
         googleChosen: false,

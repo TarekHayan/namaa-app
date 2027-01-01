@@ -113,7 +113,7 @@ void main() {
     expect(await db.select(db.notes).get(), hasLength(1100));
 
     await device.start(offline: true);
-    expect(device.account.state, isA<SignedIn>());
+    expect(device.account.state, isA<Onboarding>());
     expect(device.heard.errors, isEmpty);
   });
 
@@ -165,7 +165,7 @@ void main() {
     await device.account.signOut();
     cutAfter('token');
     expect(await device.enter(me), isNull);
-    expect(device.account.state, isA<SignedIn>());
+    expect(device.account.state, isA<Onboarding>());
   });
 
   test('a damaged file waits for its data again', () async {

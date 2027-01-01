@@ -1,3 +1,4 @@
+import 'package:namaa/foundation/account/about_user.dart';
 import 'package:namaa/foundation/account/open_account.dart';
 
 /// Who uses the app on this device.
@@ -36,15 +37,34 @@ final class SignedOut extends AccountState {
   int get hashCode => Object.hash(byServer, usedBefore);
 }
 
-/// The account is open, and its data is on its way here for the first time.
-final class GettingReady extends AccountState {
-  const GettingReady(this.account);
+/// An account is open on this device.
+sealed class AccountHere extends AccountState {
+  const AccountHere(this.account);
 
   final OpenAccount account;
 }
 
-final class SignedIn extends AccountState {
-  const SignedIn(this.account);
+/// Its data is on its way here for the first time.
+final class GettingReady extends AccountHere {
+  const GettingReady(super.account);
+}
 
-  final OpenAccount account;
+/// Its data is here, so the account is open with it.
+sealed class AccountWithData extends AccountHere {
+  const AccountWithData(super.account, {this.about = const AboutUser()});
+
+  /// What the account had saved when it was read.
+  final AboutUser about;
+}
+
+/// It has not said who the user is. The app opens once it has.
+final class Onboarding extends AccountWithData {
+  const Onboarding(super.account, {this.googleName, super.about});
+
+  /// Google's whole name of the user.
+  final String? googleName;
+}
+
+final class SignedIn extends AccountWithData {
+  const SignedIn(super.account, {super.about});
 }

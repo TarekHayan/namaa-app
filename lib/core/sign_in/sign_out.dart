@@ -37,8 +37,7 @@ Future<bool> askToSignOut(
   final accounts = context.read<AccountCubit>();
   final cubit = SignOutCubit(account.sync, accounts);
   bool isOpen(AccountState state) => switch (state) {
-    SignedIn(account: final open) ||
-    GettingReady(account: final open) => identical(open, account),
+    AccountHere(account: final open) => identical(open, account),
     AccountOpening() || AccountFailed() || SignedOut() => false,
   };
   final voyage = PlantVoyage.begin(pot);
@@ -54,7 +53,9 @@ Future<bool> askToSignOut(
   navigator.overlay!.insert(layer);
 
   NamaaDialogNow now(SignOutState state) => NamaaDialogNow(
-    description: _Line(state),
+    // The words of the opening: the voice turns neutral as the account closes,
+    // while the question still fades.
+    description: _Line(state, strings),
     room: state.line == SignOutLine.allHere
         ? null
         : mobile
@@ -164,13 +165,13 @@ Future<bool> askToSignOut(
 
 /// What the question says now.
 class _Line extends StatelessWidget {
-  const _Line(this.state);
+  const _Line(this.state, this.strings);
 
   final SignOutState state;
+  final NamaaStrings strings;
 
   @override
   Widget build(BuildContext context) {
-    final strings = NamaaStrings.of(context);
     final count = state.count;
     if (state.line == SignOutLine.allSaved) {
       return Text.rich(

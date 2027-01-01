@@ -11,14 +11,24 @@ import 'package:sqlite3/sqlite3.dart';
 
 const _account = '6f1c2b9a-3d4e-4f5a-8b6c-7d8e9f0a1b2c';
 
-/// The tables of version 2: each column as `name type notnull default`.
-const _version2 = <String, List<String>>{
+/// The tables of version 3: each column as `name type notnull default`.
+const _version3 = <String, List<String>>{
   'account_settings': [
     'id TEXT 1 null',
     'scope_id TEXT 1 (account_id())',
     'created_by TEXT 1 (account_id())',
     'deleted INTEGER 1 0',
     'value TEXT 0 null',
+  ],
+  'onboarding_drafts': [
+    'id INTEGER 1 0',
+    'step TEXT 1 null',
+    'first_name TEXT 1 null',
+    'family_name TEXT 1 null',
+    'gender TEXT 0 null',
+    'day TEXT 1 null',
+    'month TEXT 1 null',
+    'year TEXT 1 null',
   ],
   'outbox': [
     'kind TEXT 1 null',
@@ -112,6 +122,7 @@ void main() {
       if (!withComplete) {
         raw.execute('alter table sync_clock drop column complete');
       }
+      raw.execute('drop table onboarding_drafts');
       raw.execute('pragma user_version = 1');
     });
   }
@@ -126,9 +137,35 @@ void main() {
       expect(await AccountSettingsStore(db, _account).language.first, 'ar');
       expect(await db.select(db.outbox).get(), hasLength(1));
       await db.close();
-      expect(onRaw('old', (raw) => raw.userVersion), 2);
+      expect(onRaw('old', (raw) => raw.userVersion), 3);
     });
   }
+
+  test('a version 2 file with an unsent edit opens with everything', () async {
+    var db = open('old');
+    await AccountSettingsStore(db, _account).setLanguage('ar');
+    await db.customStatement('update sync_clock set complete = 1');
+    final unsent = await db.select(db.outbox).get();
+    await db.close();
+    onRaw('old', (raw) {
+      raw.execute('drop table onboarding_drafts');
+      raw.execute('pragma user_version = 2');
+    });
+
+    db = open('old');
+    expect(await AccountSettingsStore(db, _account).language.first, 'ar');
+    expect(await db.select(db.outbox).get(), unsent);
+    expect(unsent, hasLength(1));
+    expect(await complete(db), isTrue);
+    expect(await db.select(db.onboardingDrafts).get(), isEmpty);
+    await db.close();
+    expect(onRaw('old', (raw) => raw.userVersion), 3);
+
+    db = open('new');
+    await complete(db);
+    await db.close();
+    expect(shape('old'), shape('new'));
+  });
 
   test('an upgraded file is the same as a new one', () async {
     await makeVersion1('old', withComplete: false);
@@ -140,13 +177,13 @@ void main() {
     expect(shape('old'), shape('new'));
   });
 
-  test('the tables are those of version 2', () async {
+  test('the tables are those of version 3', () async {
     final db = open('new');
     await complete(db);
     await db.close();
     expect(
       onRaw('new', tables),
-      _version2,
+      _version3,
       reason:
           'A table changed. Raise NamaaDatabase.schemaVersion, add the upgrade '
           'step to its migration, and only then update this literal.',

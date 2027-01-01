@@ -77,7 +77,12 @@ class AccountDevice {
   AccountCubit? _account;
 
   AccountCubit get account => _account!;
-  OpenAccount get opened => (account.state as SignedIn).account;
+
+  /// The account with its data, whether or not it was asked who the user is.
+  OpenAccount get opened => switch (account.state) {
+    AccountWithData(:final account) => account,
+    final other => throw StateError('not open: $other'),
+  };
   OpenAccount get waiting => (account.state as GettingReady).account;
   NamaaDatabase get db => opened.db as NamaaDatabase;
 
@@ -145,8 +150,7 @@ class AccountDevice {
     if (_account == null) return;
     // An account that is closing by itself ends first: this only takes its turn.
     if (account.state is SignedOut) await account.signOut();
-    if (account.state
-        case SignedIn(:final account) || GettingReady(:final account)) {
+    if (account.state case AccountHere(:final account)) {
       await account.close();
     }
     await account.close();
@@ -170,10 +174,12 @@ class AccountDevice {
         password: password ?? SigningIn.password,
       );
 
+  /// Waits until the data of the account is here.
   Future<void> ready() async {
-    if (account.state is SignedIn) return;
+    bool arrived(AccountState state) => state is AccountWithData;
+    if (arrived(account.state)) return;
     await account.stream
-        .firstWhere((state) => state is SignedIn)
+        .firstWhere(arrived)
         .timeout(
           const Duration(seconds: 20),
           onTimeout: () => fail('the account stays ${account.state}'),
